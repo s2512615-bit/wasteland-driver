@@ -1572,7 +1572,7 @@ let hudClock = 0;
 
 const input = {
   keys: {},
-  mouse: { x: 0, y: 0, down: false },
+  mouse: { x: 0, y: 0, down: false, seen: false },
   fire: false,
   loot: false,
   nitro: false,
@@ -1584,15 +1584,30 @@ const input = {
 function resizeCanvas() {
   if (!canvas) return;
   const rect = canvas.getBoundingClientRect();
-  CW = Math.max(320, rect.width);
-  CH = Math.max(240, rect.height);
+  // fall back to the viewport if the canvas is still display:none (rect 0×0)
+  const cssW = rect.width > 0 ? rect.width : (document.documentElement.clientWidth || window.innerWidth || 960);
+  const cssH = rect.height > 0 ? rect.height : (document.documentElement.clientHeight || window.innerHeight || 540);
+  const newW = Math.max(320, Math.round(cssW));
+  const newH = Math.max(240, Math.round(cssH));
   DPR = Math.min(2, window.devicePixelRatio || 1);
-  canvas.width = Math.round(CW * DPR);
-  canvas.height = Math.round(CH * DPR);
+  CW = newW; CH = newH;
+  const bw = Math.round(newW * DPR);
+  const bh = Math.round(newH * DPR);
+  if (canvas.width !== bw || canvas.height !== bh) {
+    canvas.width = bw;
+    canvas.height = bh;
+  }
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  ctx.imageSmoothingEnabled = false;
+  ctx.imageSmoothingEnabled = true;
 }
 window.addEventListener('resize', () => { if (run && !run.finished) resizeCanvas(); });
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', () => { if (run && !run.finished) resizeCanvas(); });
+}
+if (window.ResizeObserver) {
+  const ro = new ResizeObserver(() => { if (run && !run.finished) resizeCanvas(); });
+  ro.observe(canvas);
+}
 
 /* ---------------- geometry helpers ---------------- */
 function circleRectResolve(cx, cy, r, rect) {
@@ -1691,9 +1706,15 @@ function buildCity(zone) {
     }
   }
 
-  // spawn at a corner intersection (before wrecks so we can keep it clear)
-  const corners = [[1, blocks], [blocks, 1], [1, 1], [blocks, blocks]];
-  const ci = pick(corners);
+  // spawn at a road intersection near the middle so the camera can centre on the car
+  const midSpots = [];
+  for (let i = 1; i < blocks; i++) {
+    for (let j = 1; j < blocks; j++) {
+      const x = roadX[i], y = roadY[j];
+      if (Math.abs(x - size / 2) < size * 0.22 && Math.abs(y - size / 2) < size * 0.22) midSpots.push([i, j]);
+    }
+  }
+  const ci = midSpots.length ? pick(midSpots) : [Math.max(1, Math.floor(blocks / 2)), Math.max(1, Math.floor(blocks / 2))];
   const spawn = { x: roadX[ci[0]], y: roadY[ci[1]] };
   run.car.x = spawn.x; run.car.y = spawn.y;
   // face along the road toward the centre of the map
@@ -1847,9 +1868,10 @@ function spawnWave(n, around) {
 function startRun(zoneId) {
   const zone = ZONE_BY_ID[zoneId] || ZONES[0];
   const st = computeStats();
-  resizeCanvas();
   $('baseScreen').classList.add('hidden');
   $('runScreen').classList.remove('hidden');
+  resizeCanvas();
+  requestAnimationFrame(() => { if (run && !run.finished) resizeCanvas(); });
   $('resultModal').classList.add('hidden');
   $('pauseModal').classList.add('hidden');
   $('dmgFlash').style.opacity = '0';
@@ -2023,7 +2045,8 @@ function updateRun(dt) {
   const autoTarget = nearestEnemy(car.x, car.y, 760);
   if (input.touch && autoTarget) aim = Math.atan2(autoTarget.y - car.y, autoTarget.x - car.x);
   else aim = Math.atan2(input.mouse.y - carSY, input.mouse.x - carSX);
-  car.turret += angleDiff(car.turret, aim) * Math.min(1, 16 * dt);
+  car.turret += angleDiff(car.turret, aim) * Math.min(1, 22 * dt);
+  if (Math.abs(angleDiff(car.turret, aim)) < 0.015) car.turret = aim;
 
   if (car.fireCd > 0) car.fireCd -= dt;
   if (run.ammoWarn > 0) run.ammoWarn -= dt;
@@ -2454,7 +2477,7 @@ function updateParticles(dt) {
 
 function updateCamera(dt, spd) {
   const car = run.car;
-  const baseZoom = clamp(Math.min(CW, CH) / 900, 0.62, 1.06);
+  const baseZoom = clamp(Math.min(CW, CH) / 780, 0.62, 1.18);
   const ratio = clamp(spd / (335 * run.stats.speed), 0, 1.1);
   const target = baseZoom * (1 - ratio * 0.10) * (car.boost > 0.15 ? 0.95 : 1);
   run.cam.zoom = lerp(run.cam.zoom || baseZoom, target, 1 - Math.pow(0.002, dt));
@@ -2764,6 +2787,7 @@ canvas.addEventListener('mousemove', (e) => {
   const r = canvas.getBoundingClientRect();
   input.mouse.x = e.clientX - r.left;
   input.mouse.y = e.clientY - r.top;
+  input.mouse.seen = true;
 });
 canvas.addEventListener('mousedown', (e) => {
   if (e.button !== 0) return;
@@ -2771,6 +2795,7 @@ canvas.addEventListener('mousedown', (e) => {
   const r = canvas.getBoundingClientRect();
   input.mouse.x = e.clientX - r.left;
   input.mouse.y = e.clientY - r.top;
+  input.mouse.seen = true;
 });
 window.addEventListener('mouseup', () => { input.mouse.down = false; });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -2903,6 +2928,7 @@ function renderRun() {
   drawLoot(left, right, top, bottom);
   drawEnemies(left, right, top, bottom);
   drawCar(car);
+  drawReticle();
   drawBullets();
   drawParticles();
   drawCompass();
@@ -3380,6 +3406,30 @@ function hpBar(x, y, w, ratio, color) {
   ctx.fillRect(x - w / 2, y, w, 3.5);
   ctx.fillStyle = color;
   ctx.fillRect(x - w / 2, y, w * clamp(ratio, 0, 1), 3.5);
+}
+
+function drawReticle() {
+  if (!run) return;
+  let wx, wy, auto = null;
+  if (input.touch) auto = nearestEnemy(run.car.x, run.car.y, 760);
+  if (auto) {
+    wx = auto.x; wy = auto.y;
+  } else if (input.mouse.seen && !input.touch) {
+    const z = run.cam.zoom || 1;
+    wx = run.cam.x + (input.mouse.x - CW / 2) / z;
+    wy = run.cam.y + (input.mouse.y - CH / 2) / z;
+  } else return;
+  ctx.save();
+  ctx.strokeStyle = auto ? 'rgba(255,96,96,.85)' : 'rgba(255,214,150,.6)';
+  ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.arc(wx, wy, 8, 0, 6.283); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(wx - 13, wy); ctx.lineTo(wx - 4, wy);
+  ctx.moveTo(wx + 4, wy); ctx.lineTo(wx + 13, wy);
+  ctx.moveTo(wx, wy - 13); ctx.lineTo(wx, wy - 4);
+  ctx.moveTo(wx, wy + 4); ctx.lineTo(wx, wy + 13);
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawCar(car) {
