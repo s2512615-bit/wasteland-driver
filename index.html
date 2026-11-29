@@ -1,0 +1,3853 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#12100e">
+<title>废土车手：市区搜刮 v0.3</title>
+<style>/* ============================================================
+   废土车手：市区搜刮 — v0.3 UI
+   Self-contained stylesheet. No external fonts / CDN.
+   ============================================================ */
+:root{
+  --bg:#0e0c0a;
+  --bg2:#141110;
+  --panel:#1b1714;
+  --panel2:#221d19;
+  --panel3:#2a241f;
+  --line:#3b3229;
+  --line-hi:#5c4b3a;
+  --rust:#e2672a;
+  --rust-dk:#93401a;
+  --amber:#f2b134;
+  --teal:#38d6c0;
+  --green:#4ade80;
+  --red:#f0525c;
+  --blue:#60a5fa;
+  --purple:#c084fc;
+  --txt:#efe9e2;
+  --muted:#a89d90;
+  --dim:#7b7167;
+  --radius:10px;
+  --shadow:0 10px 30px rgba(0,0,0,.45);
+  --font:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"Cascadia Mono","Consolas","Courier New",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--bg);
+  color:var(--txt);
+  font-family:var(--font);
+  font-size:13px;
+  overflow:hidden;
+  -webkit-user-select:none;user-select:none;
+  -webkit-tap-highlight-color:transparent;
+  overscroll-behavior:none;
+}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+.hidden{display:none !important}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.dim{color:var(--dim)}
+.muted{color:var(--muted)}
+.good{color:var(--green)}
+.warn{color:var(--amber)}
+.bad{color:var(--red)}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column}
+.scan::after{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:5;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px);
+  mix-blend-mode:multiply;opacity:.55;
+}
+/* ---------- base ---------- */
+#baseScreen{background:
+  radial-gradient(1200px 700px at 15% -10%,rgba(226,103,42,.12),transparent 60%),
+  radial-gradient(900px 600px at 95% 110%,rgba(56,214,192,.07),transparent 60%),
+  var(--bg);
+  overflow:hidden;
+}
+.topbar{display:flex;align-items:center;gap:14px;padding:10px 14px;border-bottom:2px solid var(--line);
+  background:linear-gradient(180deg,#191512,#12100e);flex-shrink:0;z-index:6}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand .mark{width:42px;height:42px;border-radius:9px;display:grid;place-items:center;font-size:22px;
+  background:linear-gradient(160deg,#3a2a1e,#221a14);border:1px solid var(--line-hi);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.brand h1{font-size:18px;line-height:1.15;letter-spacing:.06em;font-weight:800;white-space:nowrap}
+.brand h1 em{font-style:normal;color:var(--rust)}
+.brand .ver{font-size:9px;font-weight:700;color:#1a1512;background:var(--amber);padding:1px 5px;border-radius:3px;vertical-align:2px;letter-spacing:.08em}
+#ticker{font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw}
+.wallet{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:nowrap}
+.wcard{display:flex;align-items:center;gap:7px;background:#100d0b;border:1px solid var(--line);border-radius:8px;padding:4px 9px;min-width:82px}
+.wcard .ic{font-size:15px;line-height:1}
+.wcard .lb{font-size:9px;color:var(--dim);letter-spacing:.06em;line-height:1.2}
+.wcard .vl{font-family:var(--mono);font-size:15px;font-weight:700;line-height:1.1}
+.wcard.cr{border-color:#6b4a1c}.wcard.cr .vl{color:var(--amber)}
+.wcard.sc{border-color:#1f5a55}.wcard.sc .vl{color:var(--teal)}
+.iconbtn{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:#171310;display:grid;place-items:center;font-size:15px;transition:.12s}
+.iconbtn:hover{border-color:var(--rust);background:#211a14}
+.tabbar{display:none;gap:4px;padding:6px 10px;background:#100d0b;border-bottom:1px solid var(--line);flex-shrink:0;overflow-x:auto;z-index:6}
+.tabbar button{flex:1;min-width:64px;padding:6px 8px;border-radius:7px;font-size:12px;font-weight:700;color:var(--muted);border:1px solid transparent;white-space:nowrap}
+.tabbar button.on{color:#ffd27a;background:linear-gradient(180deg,#3a2c1a,#241a11);border-color:var(--amber);box-shadow:inset 0 -2px 0 var(--amber)}
+.bgrid{flex:1;display:flex;gap:10px;padding:10px 14px;min-height:0;overflow:hidden}
+.bcol{display:flex;flex-direction:column;gap:10px;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#3b3229 transparent}
+.bcol.left{width:294px;flex-shrink:0}
+.bcol.mid{flex:1;min-width:0}
+.bcol.right{width:352px;flex-shrink:0;overflow:hidden}
+.bcol.right .panel[data-tab="jobs"]{flex:1 1 auto;min-height:112px}
+.bcol.right .panel[data-tab="jobs"] .pbody{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin}
+.bcol.right .panel[data-tab="jobs"] .pbody::-webkit-scrollbar{width:6px}
+.bcol.right .panel[data-tab="jobs"] .pbody::-webkit-scrollbar-thumb{background:#3b3229;border-radius:3px}
+.bcol.right .panel[data-tab="cargo"],
+.bcol.right .panel[data-tab="launch"]{flex:0 0 auto}
+#baseCargoList{max-height:162px;overflow-y:auto;scrollbar-width:thin}
+.bcol::-webkit-scrollbar{width:7px}
+.bcol::-webkit-scrollbar-thumb{background:#3b3229;border-radius:4px}
+.panel{display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(34,29,25,.96),rgba(24,20,17,.96));
+  border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);flex-shrink:0;overflow:hidden}
+.panel.grow{flex:1}
+.phead{display:flex;align-items:center;gap:7px;padding:7px 10px;border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(255,255,255,.035),transparent);flex-shrink:0}
+.phead h2{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.phead .tag{margin-left:auto;font-size:10px;color:var(--dim);font-family:var(--mono)}
+.phead .hazard{width:22px;height:8px;border-radius:2px;background:repeating-linear-gradient(45deg,var(--amber) 0 3px,#1a1512 3px 6px);opacity:.8}
+.pbody{padding:9px 10px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.pbody.tight{padding:7px 8px;gap:6px}
+.pbody.scroll{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#3b3229 transparent}
+.pbody.scroll::-webkit-scrollbar{width:6px}
+.pbody.scroll::-webkit-scrollbar-thumb{background:#3b3229;border-radius:3px}
+/* vehicle */
+.vehcard{display:flex;gap:10px;align-items:center;background:#13100d;border:1px solid #2d2620;border-radius:8px;padding:8px}
+.vehcard .big{font-size:30px;line-height:1;filter:drop-shadow(0 3px 5px rgba(0,0,0,.6))}
+.vehcard .nm{font-weight:800;font-size:13px;letter-spacing:.03em}
+.vehcard .slots{font-size:10px;color:var(--dim);margin-top:2px;font-family:var(--mono)}
+.bars{display:flex;flex-direction:column;gap:7px}
+.barrow .lab{display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px}
+.barrow .lab b{font-family:var(--mono);font-weight:700}
+.bar{height:7px;border-radius:4px;background:#120f0d;border:1px solid #2f2822;overflow:hidden;position:relative}
+.bar > i{display:block;height:100%;width:0;border-radius:3px;transition:width .18s ease-out}
+.bar.hp > i{background:linear-gradient(90deg,#2f8f5b,#4ade80)}
+.bar.fuel > i{background:linear-gradient(90deg,#a5651b,#f2b134)}
+.bar.ammo > i{background:linear-gradient(90deg,#28638f,#60a5fa)}
+.bar.noise > i{background:linear-gradient(90deg,#2f8f5b,#4ade80)}
+.bar.noise.warn > i{background:linear-gradient(90deg,#a5651b,#f2b134)}
+.bar.noise.bad > i{background:linear-gradient(90deg,#a12a32,#f0525c)}
+.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:11px;background:#13100d;border:1px solid #2d2620;border-radius:8px;padding:7px 9px}
+.statgrid div{display:flex;justify-content:space-between;gap:6px}
+.statgrid span:first-child{color:var(--dim)}
+.statgrid b{font-family:var(--mono);color:#e8dfd4;font-weight:600}
+.btnrow{display:flex;gap:6px}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 9px;border-radius:8px;
+  border:1px solid var(--line-hi);background:linear-gradient(180deg,#332b24,#241e19);
+  box-shadow:0 3px 0 #0d0a08,inset 0 1px 0 rgba(255,255,255,.07);font-size:12px;font-weight:700;
+  transition:transform .08s,filter .12s,border-color .12s;flex:1;min-width:0;color:#f3ece3}
+.btn:hover:not(:disabled){filter:brightness(1.15);border-color:var(--rust)}
+.btn:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #0d0a08}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn .sub{font-size:10px;font-weight:600;color:var(--amber);font-family:var(--mono)}
+.btn.col{flex-direction:column;gap:1px}
+.btn.primary{background:linear-gradient(180deg,#f0762f,#a83c10);border-color:#ffbd8a;box-shadow:0 3px 0 #5e2208,inset 0 1px 0 rgba(255,255,255,.25);color:#fff}
+.btn.primary:hover:not(:disabled){filter:brightness(1.1)}
+.btn.teal{background:linear-gradient(180deg,#1f4f49,#143531);border-color:#2f8a80;color:#c9fff7}
+.btn.ghost{background:#171310;box-shadow:none;border-color:var(--line)}
+.btn.dangersm{background:linear-gradient(180deg,#4a1d22,#2c1114);border-color:#7a2b33;color:#ffb9be}
+.btn.big{padding:12px;font-size:15px;letter-spacing:.12em;border-radius:10px}
+.btn.sm{padding:4px 7px;font-size:11px;flex:0 0 auto}
+.link{font-size:11px;color:var(--muted);text-decoration:underline;text-underline-offset:2px}
+.link:hover{color:var(--amber)}
+/* mods */
+.slotblock{border:1px solid #322a23;border-radius:8px;background:#151210;overflow:hidden;flex-shrink:0}
+.slotheada{display:flex;align-items:center;gap:6px;padding:5px 8px;background:#1e1915;border-bottom:1px solid #322a23}
+.slotheada .ic{font-size:12px}
+.slotheada .nm{font-size:11px;font-weight:800;letter-spacing:.08em;color:#d9cec1}
+.slotheada .cur{margin-left:auto;font-size:10px;color:var(--teal);font-weight:700;max-width:52%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.modopt{display:flex;gap:8px;align-items:center;padding:6px 8px;border-bottom:1px solid #262019;cursor:pointer;transition:background .12s}
+.modopt:last-child{border-bottom:none}
+.modopt:hover{background:#1e1915}
+.modopt.equipped{background:linear-gradient(90deg,rgba(56,214,192,.12),rgba(56,214,192,.02));box-shadow:inset 2px 0 0 var(--teal)}
+.modopt.locked{opacity:.66}
+.modopt .mi{flex:1;min-width:0}
+.modopt .mt{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700}
+.modopt .mt .bp{font-size:9px;padding:0 4px;border-radius:3px;background:#3b2a55;color:#d8b4fe;font-weight:700}
+.modopt .md{font-size:10.5px;color:var(--dim);margin-top:2px;line-height:1.35}
+.modopt .mc{flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-family:var(--mono);font-size:10px}
+.modopt .mc .cr{color:var(--amber)}
+.modopt .mc .sc{color:var(--teal)}
+.modopt .mc .ok{color:var(--teal);font-weight:700}
+.modopt .mc .lk{color:var(--dim);font-weight:700}
+.modopt .mc button{margin-top:2px}
+/* cargo */
+.cargo-wrap{display:flex;flex-direction:column;gap:4px;min-height:74px}
+.cargo-row{display:flex;align-items:center;gap:7px;background:#151210;border:1px solid #2b241e;border-radius:7px;padding:4px 7px;font-size:11.5px}
+.cargo-row .ic{font-size:14px}
+.cargo-row .nm{flex:1;font-weight:600}
+.cargo-row .ct{font-family:var(--mono);color:var(--muted);font-size:10.5px}
+.cargo-row .vl{font-family:var(--mono);color:var(--amber);font-size:11px}
+.empty{color:var(--dim);text-align:center;font-size:11.5px;padding:16px 6px;line-height:1.6}
+/* facilities */
+.facgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}
+.fac{background:#151210;border:1px solid #2e2721;border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:3px;cursor:pointer;transition:.12s}
+.fac:hover{border-color:var(--line-hi);background:#1d1813}
+.fac.maxed{border-color:#2f6b4a;background:linear-gradient(180deg,rgba(74,222,128,.08),#151210)}
+.fac .top{display:flex;align-items:center;gap:4px;font-size:11px;font-weight:800}
+.fac .top .lv{margin-left:auto;font-family:var(--mono);font-size:9.5px;color:var(--amber)}
+.fac .ds{font-size:10px;color:var(--dim);line-height:1.35}
+.fac .cost{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:2px}
+.fac .cost b{color:var(--amber)}
+/* jobs */
+.job{background:#151210;border:1px solid #2e2721;border-left:3px solid var(--rust);border-radius:8px;padding:7px 9px;display:flex;flex-direction:column;gap:4px}
+.job.done{border-left-color:var(--green);background:linear-gradient(90deg,rgba(74,222,128,.09),#151210)}
+.job .t{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700}
+.job .t .zt{margin-left:auto;font-size:9px;padding:0 4px;border-radius:3px;background:#2b231c;color:var(--muted);font-family:var(--mono)}
+.job .d{font-size:10.5px;color:var(--dim);line-height:1.4}
+.job .bar{height:5px}
+.job .bar > i{background:linear-gradient(90deg,#a5651b,var(--amber))}
+.job .ft{display:flex;align-items:center;justify-content:space-between;font-size:10px;font-family:var(--mono)}
+.job .rw{color:var(--amber)}
+.job .rw span+span{color:var(--teal);margin-left:6px}
+/* zones */
+.zones{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.zone{position:relative;text-align:left;background:#151210;border:1px solid #332b24;border-radius:8px;padding:6px 7px;cursor:pointer;transition:.12s;overflow:hidden}
+.zone:hover{border-color:var(--line-hi)}
+.zone.sel{border-color:var(--rust);background:linear-gradient(180deg,rgba(226,103,42,.16),#181310);box-shadow:0 0 0 1px rgba(226,103,42,.35) inset}
+.zone.locked{opacity:.62;cursor:pointer}
+.zone .zt{display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800}
+.zone .risk{margin-left:auto;font-size:9px;font-family:var(--mono);color:var(--red);letter-spacing:-.02em}
+.zone .zd{font-size:9.5px;color:var(--dim);margin-top:2px;line-height:1.35}
+.zone .lock{position:absolute;inset:0;background:rgba(10,8,7,.55);display:flex;align-items:center;justify-content:center;gap:4px;font-size:10px;font-weight:700;color:var(--amber);font-family:var(--mono)}
+.zone .lockbadge{position:absolute;right:4px;bottom:3px;font-size:8.5px;font-weight:700;font-family:var(--mono);
+  color:#ffd27a;background:rgba(40,28,10,.85);border:1px solid #6b4a1c;border-radius:3px;padding:0 3px}
+/* footer stats */
+.footbar{flex-shrink:0;display:flex;align-items:center;gap:14px;padding:5px 14px;border-top:1px solid #241e19;background:#100d0b;font-size:10px;color:var(--dim);font-family:var(--mono);flex-wrap:wrap}
+.footbar b{color:#cfc4b8;font-weight:600}
+.footbar .sep{width:1px;height:10px;background:#2c2520}
+/* ---------- run HUD ---------- */
+#runScreen{background:#0a0908;overflow:hidden}
+#game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.vignette{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 30px rgba(0,0,0,.55);z-index:2}
+.dmgflash{position:absolute;inset:0;pointer-events:none;z-index:3;opacity:0;transition:opacity .18s;
+  box-shadow:inset 0 0 110px 10px rgba(220,30,40,.45)}
+.hud{position:absolute;inset:0;z-index:4;pointer-events:none;padding:8px}
+.hud .pe{pointer-events:auto}
+.hud-top{position:absolute;top:8px;left:8px;right:8px;display:flex;align-items:flex-start;gap:8px}
+.chip{background:rgba(16,13,11,.9);border:1px solid #3d3329;border-radius:9px;padding:6px 9px;backdrop-filter:blur(4px);box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.chip .zt{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;letter-spacing:.04em}
+.chip .zt .dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green)}
+.chip .noise{width:142px;margin-top:5px}
+.chip .nl{display:flex;justify-content:space-between;font-size:9px;margin-top:3px;font-family:var(--mono)}
+.hud-mid{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:5px;max-width:44vw}
+.banner{display:flex;flex-direction:column;align-items:center;gap:1px;background:rgba(60,32,6,.94);border:2px solid var(--amber);
+  border-radius:10px;padding:4px 16px;box-shadow:0 0 24px rgba(242,177,52,.35)}
+.banner .l{font-size:10px;font-weight:800;letter-spacing:.1em;color:#ffd98a}
+.banner .t{font-family:var(--mono);font-size:24px;font-weight:800;line-height:1.05;color:#fff}
+.banner.win{border-color:var(--green);background:rgba(8,50,32,.94);box-shadow:0 0 24px rgba(74,222,128,.3)}
+.prompt{position:absolute;left:50%;bottom:116px;transform:translateX(-50%);z-index:5;display:flex;flex-direction:column;align-items:center;gap:5px;background:rgba(10,8,7,.82);border:1px solid #55483a;
+  border-radius:10px;padding:7px 12px;box-shadow:0 6px 20px rgba(0,0,0,.6);max-width:80vw;pointer-events:none}
+.prompt .pt{font-size:11.5px;font-weight:700;color:#ffe7b8;white-space:nowrap}
+.prompt .pb{width:150px;height:5px;background:#191512;border-radius:3px;overflow:hidden;border:1px solid #4a3f34}
+.prompt .pb > i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--amber),#ffe08a)}
+.hud-right{position:absolute;top:8px;right:8px;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+#minimap{width:132px;height:132px;border-radius:9px;border:2px solid #4a4035;background:#0d0b0a;box-shadow:0 4px 18px rgba(0,0,0,.6)}
+.hud-right .tip{background:rgba(16,13,11,.85);border:1px solid #3a312a;border-radius:7px;padding:3px 7px;font-size:9.5px;color:var(--muted)}
+.hud-bot{position:absolute;bottom:8px;left:8px;right:8px;display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.gauges{display:flex;flex-direction:column;gap:5px;background:rgba(16,13,11,.9);border:1px solid #3a312a;border-radius:9px;
+  padding:7px 9px;width:214px;backdrop-filter:blur(4px);box-shadow:0 4px 16px rgba(0,0,0,.5)}
+.gauges .g .lab{display:flex;justify-content:space-between;font-size:10px;margin-bottom:2px;font-weight:700}
+.gauges .g .lab b{font-family:var(--mono)}
+.gauges .g .bar{height:6px}
+.gline{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10.5px;margin-top:1px}
+.cargo-box{display:flex;align-items:center;gap:9px;background:rgba(16,13,11,.9);border:1px solid #3a312a;border-radius:9px;
+  padding:6px 9px;box-shadow:0 4px 16px rgba(0,0,0,.5);pointer-events:auto}
+.cargo-box .lb{font-size:9.5px;color:var(--muted)}
+.cargo-box .vl{font-family:var(--mono);font-size:17px;font-weight:800;color:var(--amber);line-height:1.1}
+.cargo-box .vl.full{color:var(--red)}
+.runbtns{display:flex;flex-direction:column;gap:4px;align-items:flex-end;pointer-events:auto}
+.runbtns .btn{width:auto;padding:5px 8px;font-size:10.5px;flex:0 0 auto}
+.kbd{display:inline-block;padding:0 4px;border:1px solid #5a4b3a;border-bottom-width:2px;border-radius:3px;background:#221c16;
+  font-family:var(--mono);font-size:9px;color:#e7d9c6}
+/* touch controls */
+.touchpad{position:absolute;inset:0;pointer-events:none;z-index:6;display:none}
+body.touch .touchpad{display:block}
+.stick{position:absolute;left:16px;bottom:16px;width:118px;height:118px;border-radius:50%;
+  border:2px solid rgba(255,255,255,.14);background:radial-gradient(circle,rgba(255,255,255,.07),rgba(0,0,0,.18));
+  pointer-events:auto;touch-action:none}
+.stick .knob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#6b5a48,#2e251d);border:2px solid #8a7458;box-shadow:0 3px 8px rgba(0,0,0,.6)}
+.tbtns{position:absolute;right:14px;bottom:16px;display:grid;grid-template-columns:repeat(2,64px);gap:9px;pointer-events:auto;align-items:end}
+.tbtn{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;
+  border:2px solid #6b5a48;background:radial-gradient(circle at 35% 30%,rgba(80,64,48,.95),rgba(26,20,16,.95));
+  box-shadow:0 4px 10px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12);touch-action:none;color:#f4e8d8;line-height:1.1;text-align:center}
+.tbtn.fire{border-color:#ff8a5c;background:radial-gradient(circle at 35% 30%,#e2672a,#7b2f0e);font-size:13px}
+.tbtn.loot{border-color:#ffd27a;color:#ffe9b0}
+.tbtn.nitro{border-color:#7dd3fc;color:#cbeeff}
+.tbtn.small{width:52px;height:52px;font-size:9.5px}
+.tbtn:active,.tbtn.on{transform:scale(.94);filter:brightness(1.25)}
+/* modal */
+.modal{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;
+  background:rgba(6,5,4,.78);backdrop-filter:blur(3px)}
+.modal-card{width:100%;max-width:470px;max-height:92vh;overflow-y:auto;background:linear-gradient(180deg,#231d18,#171310);
+  border:1px solid #4d4136;border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.7);padding:16px}
+.modal-card.wide{max-width:640px}
+.mc-badge{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.14em;padding:2px 8px;border-radius:99px;
+  background:#123a2a;color:#7bf0b0;border:1px solid #2c7a52;margin-bottom:6px}
+.mc-badge.bad{background:#3d1519;color:#ff9aa2;border-color:#7f2c35}
+.mc-badge.gold{background:#3d2d0c;color:#ffd980;border-color:#8a6a1f}
+.modal-card h2{font-size:21px;font-weight:900;letter-spacing:.02em;margin-bottom:4px}
+.modal-card .sub{font-size:11.5px;color:var(--muted);line-height:1.5;margin-bottom:11px}
+.reslist{background:#100d0b;border:1px solid #2d2620;border-radius:10px;padding:8px 10px;margin-bottom:11px;
+  display:flex;flex-direction:column;gap:5px;font-size:11.5px}
+.reslist .rw{display:flex;justify-content:space-between;gap:8px}
+.reslist .rw span:first-child{color:var(--muted)}
+.reslist .rw b{font-family:var(--mono);font-weight:700}
+.reslist .hr{height:1px;background:#2a231d;margin:2px 0}
+.reslist .note{font-size:10.5px;color:var(--red);line-height:1.45}
+.reslist .note.good{color:var(--green)}
+.mc-foot{display:flex;gap:7px}
+/* toast */
+.toasts{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;
+  gap:5px;align-items:center;pointer-events:none;width:max-content;max-width:92vw}
+.toast{padding:6px 13px;border-radius:99px;font-size:11.5px;font-weight:700;border:1px solid;box-shadow:0 8px 20px rgba(0,0,0,.5);
+  animation:tin .18s ease-out;background:#1b1714;border-color:#4d4136;color:#efe9e2;white-space:nowrap}
+.toast.ok{background:#12301f;border-color:#2f7a4f;color:#8bf0b5}
+.toast.warn{background:#33260a;border-color:#8a6a1f;color:#ffd980}
+.toast.bad{background:#331114;border-color:#8a2c33;color:#ffaab0}
+.toast.out{opacity:0;transform:translateY(-8px);transition:.25s}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+/* help table */
+.helpgrid{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;font-size:11.5px;align-items:center}
+.helpgrid .k{display:flex;gap:3px}
+.helpgrid .v{color:var(--muted)}
+/* touch-device HUD relayout: keep the thumb zones free */
+body.touch .hud-bot{ bottom:122px; left:8px; right:8px; align-items:flex-end; }
+body.touch .gauges{ width:156px; padding:5px 7px; background:rgba(16,13,11,.82) }
+body.touch .cargo-box{ position:fixed; top:70px; left:8px; padding:3px 7px; gap:6px }
+body.touch .cargo-box .vl{ font-size:15px }
+body.touch .runbtns{ position:fixed; top:102px; right:8px; align-items:flex-end }
+body.touch #btnUseFuel{ display:none }
+body.touch #btnEmergency{ position:fixed; left:50%; transform:translateX(-50%); bottom:204px; font-size:11px; padding:7px 12px }
+body.touch .hud-right .tip{ display:none }
+@media (max-width:520px){
+  .brand .mark{ display:none }
+  .brand h1{ font-size:13.5px; letter-spacing:.02em }
+  .brand{ min-width:0 }
+  .brand h1 .ver{ display:none }
+  .topbar{ gap:6px; padding:7px 8px }
+  .wallet{ gap:4px }
+  .wcard{ min-width:54px; padding:2px 5px; gap:4px }
+  .wcard .ic{ font-size:12px }
+  .wcard .lb{ font-size:8px; letter-spacing:0 }
+  .wcard .vl{ font-size:12px }
+  .iconbtn{ width:29px; height:29px; font-size:13px; border-radius:7px }
+}
+@media (max-height:520px) and (orientation:landscape){
+  body.touch .hud-bot{ bottom:96px }
+  body.touch .gauges{ width:140px }
+  body.touch .cargo-box{ top:56px }
+  .stick{ width:92px; height:92px }
+  .tbtns{ grid-template-columns:repeat(2,52px); gap:6px }
+  .tbtn{ width:52px; height:52px }
+  .tbtn.small{ width:42px; height:42px; font-size:8.5px }
+}
+/* responsive */
+@media (max-width:1080px){
+  .tabbar{display:flex}
+  .bgrid{display:block;overflow-y:auto;padding:9px 10px;gap:0}
+  .bcol{display:contents}
+  .panel{display:none;margin-bottom:9px}
+  body[data-mtab="vehicle"] .panel[data-tab="vehicle"],
+  body[data-mtab="mods"] .panel[data-tab="mods"],
+  body[data-mtab="cargo"] .panel[data-tab="cargo"],
+  body[data-mtab="jobs"] .panel[data-tab="jobs"],
+  body[data-mtab="launch"] .panel[data-tab="launch"]{display:flex}
+  .panel[data-tab="vehicle"],.panel[data-tab="mods"],.panel[data-tab="cargo"],
+  .panel[data-tab="jobs"],.panel[data-tab="launch"]{flex:0 0 auto}
+  .brand h1{font-size:15px}
+  #ticker{display:none}
+  .wallet .wcard{min-width:66px;padding:3px 7px}
+  .wcard .vl{font-size:13px}
+  .topbar{padding:8px 10px;gap:8px}
+  .footbar{display:none}
+  .hud-right #minimap{width:104px;height:104px}
+  .gauges{width:176px;padding:5px 7px}
+  .gauges .g .lab{font-size:9px}
+  .hud .chip .noise{width:90px}
+  .cargo-box .vl{font-size:14px}
+  .banner .t{font-size:19px}
+  .modal-card{padding:13px}
+  .modal-card h2{font-size:18px}
+}
+@media (max-width:720px){
+  .hud-top{gap:5px}
+  .hud-mid{top:66px;bottom:auto;max-width:58vw}
+  .hud-right{top:6px;right:6px}
+  #minimap{width:88px;height:88px}
+  .hud-right .tip{display:none}
+  .hud-bot{left:6px;right:6px;bottom:6px}
+  .gauges{width:150px;padding:4px 6px;gap:3px}
+  .gauges .gline{font-size:9px}
+  .runbtns{align-items:flex-end}
+  .runbtns .btn{padding:4px 6px;font-size:9.5px}
+  .cargo-box{padding:4px 6px;gap:5px}
+  .chip .zt{font-size:10px}
+  .chip .noise{width:76px}
+  .prompt{bottom:232px;max-width:86vw}
+  .prompt .pt{font-size:10.5px;white-space:normal;text-align:center}
+  .hud-bot .hud-left{display:flex;flex-direction:column;gap:4px}
+  .stick{width:104px;height:104px;bottom:12px;left:12px}
+  .tbtns{grid-template-columns:repeat(2,58px);gap:7px;bottom:12px;right:12px}
+  .tbtn{width:58px;height:58px;font-size:10px}
+  .tbtn.small{width:46px;height:46px;font-size:9px}
+  .banner{padding:3px 10px}
+  .banner .t{font-size:18px}
+}
+</style>
+</head>
+<body>
+
+<!-- ============================== 基地 ============================== -->
+<div id="baseScreen" class="screen scan">
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">🚚</div>
+      <div>
+        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.3</span></h1>
+        <p id="ticker">📻 幸存者电台：商业区今日能见度良好，注意避开掠夺者路障……</p>
+      </div>
+    </div>
+    <div class="wallet">
+      <div class="wcard cr"><span class="ic">💰</span><div><div class="lb">基地积分</div><div class="vl" id="uiCredits">0</div></div></div>
+      <div class="wcard sc"><span class="ic">⚙️</span><div><div class="lb">改装废料</div><div class="vl" id="uiScrap">0</div></div></div>
+      <button class="iconbtn" id="btnAudio" title="音效开关">🔊</button>
+      <button class="iconbtn" id="btnHelp" title="操作说明 / 存档">❔</button>
+    </div>
+  </header>
+
+  <nav class="tabbar" id="tabbar">
+    <button data-mtab="vehicle" class="on">战车</button>
+    <button data-mtab="mods">改装</button>
+    <button data-mtab="jobs">任务</button>
+    <button data-mtab="cargo">货舱</button>
+    <button data-mtab="launch">出车</button>
+  </nav>
+
+  <main class="bgrid">
+    <div class="bcol left">
+      <!-- 战车状态 -->
+      <section class="panel" data-tab="vehicle">
+        <div class="phead"><span class="hazard"></span><h2>战车整备</h2><span class="tag" id="vehTag">荒野皮卡 Mk.I</span></div>
+        <div class="pbody tight">
+          <div class="vehcard">
+            <div class="big">🚚</div>
+            <div style="min-width:0">
+              <div class="nm" id="vehName">改装荒野皮卡</div>
+              <div class="slots" id="vehSlots">原厂配置</div>
+            </div>
+          </div>
+          <div class="bars">
+            <div class="barrow">
+              <div class="lab"><span>🔰 装甲耐久</span><b id="baseHpText">100 / 100</b></div>
+              <div class="bar hp"><i id="baseHpBar"></i></div>
+            </div>
+            <div class="barrow">
+              <div class="lab"><span>⛽ 燃油储量</span><b id="baseFuelText">100 / 100</b></div>
+              <div class="bar fuel"><i id="baseFuelBar"></i></div>
+            </div>
+            <div class="barrow">
+              <div class="lab"><span>🔫 机枪弹药</span><b id="baseAmmoText">120 / 120</b></div>
+              <div class="bar ammo"><i id="baseAmmoBar"></i></div>
+            </div>
+          </div>
+          <div class="statgrid">
+            <div><span>极速</span><b id="statSpeed">100%</b></div>
+            <div><span>货舱</span><b id="statCargo">10 格</b></div>
+            <div><span>撞击减伤</span><b id="statRam">0%</b></div>
+            <div><span>油耗</span><b id="statFuelEff">标准</b></div>
+            <div><span>操控</span><b id="statTurn">100%</b></div>
+            <div><span>噪音</span><b id="statNoise">100%</b></div>
+          </div>
+          <div class="btnrow">
+            <button class="btn col" id="btnRepair"><span>🛠️ 维修装甲</span><span class="sub" id="repairCostLabel">装甲完好</span></button>
+            <button class="btn col" id="btnRefuel"><span>⛽ 补满油弹</span><span class="sub" id="refuelCostLabel">已满</span></button>
+          </div>
+          <button class="btn col" id="btnInsurance"><span>📄 出车保险 · 单次</span><span class="sub" id="insuranceLabel">未投保</span></button>
+        </div>
+      </section>
+
+      <!-- 基地设施 -->
+      <section class="panel" data-tab="vehicle">
+        <div class="phead"><h2>基地设施</h2><span class="tag">永久成长</span></div>
+        <div class="pbody tight"><div class="facgrid" id="facilityGrid"></div></div>
+      </section>
+    </div>
+
+    <div class="bcol mid">
+      <!-- 改装车间 -->
+      <section class="panel grow" data-tab="mods" style="min-height:0">
+        <div class="phead"><span class="hazard"></span><h2>改装车间 · 取舍构筑</h2><span class="tag" id="modsTag">8 个槽位</span></div>
+        <div class="pbody scroll" id="modsList" style="flex:1"></div>
+      </section>
+    </div>
+
+    <div class="bcol right">
+      <!-- 任务板 -->
+      <section class="panel" data-tab="jobs">
+        <div class="phead"><h2>幸存者委托</h2><span class="tag">结算时发放</span>
+          <button class="iconbtn" data-act="reroll" title="刷新委托 · 60 积分" style="width:24px;height:24px;font-size:14px;margin-left:5px;flex-shrink:0">⟳</button>
+        </div>
+        <div class="pbody tight" id="jobsList"></div>
+      </section>
+
+      <!-- 货舱 -->
+      <section class="panel" data-tab="cargo">
+        <div class="phead"><h2>基地仓库</h2><span class="tag" id="baseCargoCount">0 / 10</span></div>
+        <div class="pbody tight">
+          <div class="cargo-wrap" id="baseCargoList"></div>
+          <div class="statgrid" style="grid-template-columns:1fr">
+            <div><span>预估售价</span><b id="cargoValue">0</b></div>
+          </div>
+          <div class="btnrow">
+            <button class="btn" id="btnSellAll">💰 变卖</button>
+            <button class="btn teal" id="btnDismantleAll">⚙️ 拆解</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 出车 -->
+      <section class="panel" data-tab="launch">
+        <div class="phead"><span class="hazard"></span><h2>出车</h2><span class="tag" id="launchZoneTag">郊区公路</span></div>
+        <div class="pbody tight">
+          <div class="zones" id="zoneList"></div>
+          <div class="mono" id="launchHint" style="font-size:10.5px;color:#a89d90;line-height:1.5"></div>
+          <button class="btn primary big" id="btnLaunch">🔥 发动引擎 · 出发搜刮</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footbar">
+    <span>出车 <b id="stRuns">0</b> 次</span><span class="sep"></span>
+    <span>阵亡 <b id="stDeaths">0</b> 次</span><span class="sep"></span>
+    <span>累计收益 <b id="stEarned">0</b></span><span class="sep"></span>
+    <span>最高单趟 <b id="stBest">0</b></span><span class="sep"></span>
+    <span>总击杀 <b id="stKills">0</b></span>
+    <span style="margin-left:auto">WASD 驾驶 · 空格手刹 · Shift 氮气 · 鼠标左键开火 · 长按 E 搜刮</span>
+  </footer>
+</div>
+
+<!-- ============================== 单局 ============================== -->
+<div id="runScreen" class="screen hidden">
+  <canvas id="game"></canvas>
+  <div class="vignette"></div>
+  <div class="dmgflash" id="dmgFlash"></div>
+
+  <div class="hud">
+    <div class="hud-top">
+      <div class="chip">
+        <div class="zt"><span class="dot" id="hudDot"></span><span id="hudZone">郊区公路</span><span class="dim" style="font-family:var(--mono);font-size:9.5px" id="hudTimer">0:00</span></div>
+        <div class="noise bar noise" id="hudNoiseWrap" style="height:4px"><i id="hudNoiseBar"></i></div>
+        <div class="nl"><span class="muted">噪音</span><span id="hudNoiseText" class="good">低</span></div>
+      </div>
+      <div class="hud-mid">
+        <div class="banner hidden" id="extractBanner">
+          <div class="l" id="extractLabel">⚠️ 撤离信标 · 守住阵地</div>
+          <div class="t" id="extractTimerText">20.0s</div>
+        </div>
+      </div>
+      <div class="hud-right">
+        <canvas id="minimap" width="264" height="264"></canvas>
+        <div class="tip">➤ 绿色箭头指向最近撤离点</div>
+      </div>
+    </div>
+
+    <div class="prompt hidden" id="centerPrompt">
+      <div class="pt" id="promptTitle">按住 E 搜刮</div>
+      <div class="pb"><i id="promptBarFill"></i></div>
+      <div class="mono" id="promptHint" style="font-size:9.5px;color:#c9bdae"></div>
+    </div>
+
+    <div class="hud-bot">
+      <div class="gauges">
+        <div class="g">
+          <div class="lab"><span class="good">🔰 装甲</span><b id="hudHpText">100/100</b></div>
+          <div class="bar hp"><i id="hudHpBar"></i></div>
+        </div>
+        <div class="g">
+          <div class="lab"><span class="warn">⛽ 燃油</span><b id="hudFuelText">100/100</b></div>
+          <div class="bar fuel"><i id="hudFuelBar"></i></div>
+        </div>
+        <div class="gline"><span id="hudWeapon" class="mono" style="color:#9fd0ff">🔫 <span id="hudWeaponName">车载机枪</span> · <b id="hudAmmoText">120</b></span><span id="hudNitro" class="mono hidden" style="color:#c084fc">⚡ 氮气</span></div>
+      </div>
+      <div class="hud-rb" style="display:flex;flex-direction:column;gap:5px;align-items:flex-end">
+        <div class="runbtns">
+          <button class="btn sm hidden" id="btnEmergency">🚁 紧急撤离 · 丢弃35%货舱</button>
+          <button class="btn sm hidden" id="btnUseFuel">⛽ 用油桶 [R]</button>
+          <button class="btn sm ghost" id="btnPause">⏸ 暂停</button>
+        </div>
+        <div class="cargo-box">
+          <div><div class="lb">📦 货舱</div><div class="vl" id="hudCargo">0 / 10</div></div>
+          <div class="lb" id="hudCargoValue" style="color:#f2b134">¥0</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="touchpad">
+    <div class="stick" id="stick"><div class="knob" id="stickKnob"></div></div>
+    <div class="tbtns">
+      <button class="tbtn small nitro" id="btnTnitro">氮气</button>
+      <button class="tbtn small loot" id="btnTloot">搜刮<br>长按</button>
+      <button class="tbtn small" id="btnTfuel" style="border-color:#f2b134;color:#ffe4a6">油桶</button>
+      <button class="tbtn fire" id="btnTfire">开火</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================== 结算 ============================== -->
+<div id="resultModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="mc-badge" id="resultBadge">撤离成功</div>
+    <h2 id="resultTitle">安全返回基地</h2>
+    <div class="sub" id="resultDesc"></div>
+    <div class="reslist" id="resRows"></div>
+    <div id="resNote" class="reslist" style="display:none"></div>
+    <div class="mc-foot">
+      <button class="btn primary" id="btnBackToBase" style="flex:1">返回基地整备</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================== 暂停 ============================== -->
+<div id="pauseModal" class="modal hidden">
+  <div class="modal-card" style="max-width:380px">
+    <div class="mc-badge gold">PAUSED</div>
+    <h2>行动暂停</h2>
+    <div class="sub">引擎已经熄火。离开游戏不会自动存档——中止行动会按「紧急脱离」结算。</div>
+    <div class="reslist" id="pauseInfo"></div>
+    <div style="display:flex;flex-direction:column;gap:7px">
+      <button class="btn primary" id="btnResume">继续驾驶</button>
+      <div class="btnrow">
+        <button class="btn" id="btnPauseAudio">🔊 音效</button>
+        <button class="btn dangersm" id="btnAbandon">🚪 紧急脱离</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================== 帮助 ============================== -->
+<div id="helpModal" class="modal hidden">
+  <div class="modal-card wide">
+    <div class="mc-badge">FIELD MANUAL</div>
+    <h2>废土生存手册</h2>
+    <div class="sub">驾驶是本体，搜刮只是节奏。每一次出车都是一次赌注：油、货舱、耐久与弹药都要算进去。</div>
+    <div class="helpgrid" style="margin-bottom:12px">
+      <div class="k"><span class="kbd">W A S D</span><span class="kbd">↑←↓→</span></div><div class="v">油门 / 刹车 / 转向（手机为左侧摇杆）</div>
+      <div class="k"><span class="kbd">空格</span></div><div class="v">手刹漂移：甩尾、快速掉头，但会掉速</div>
+      <div class="k"><span class="kbd">Shift</span></div><div class="v">氮气冲刺（需安装液氮系统）</div>
+      <div class="k"><span class="kbd">鼠标左键</span></div><div class="v">车载武器开火（手机为右侧开火键，自动索敌）</div>
+      <div class="k"><span class="kbd">E</span></div><div class="v">长按搜刮物资（手机为右侧「搜刮」键）</div>
+      <div class="k"><span class="kbd">Q</span></div><div class="v">在撤离圈内紧急撤离，丢弃 35% 货舱（保命用）</div>
+      <div class="k"><span class="kbd">R</span></div><div class="v">消耗货舱里的汽油桶紧急补油</div>
+      <div class="k"><span class="kbd">Esc</span></div><div class="v">暂停 / 紧急脱离</div>
+    </div>
+    <div class="sub" style="margin:0 0 10px">进度会自动保存在本机浏览器。清空浏览器数据会丢失存档。</div>
+    <div class="mc-foot">
+      <button class="btn" id="btnResetSave" style="color:#ffaab0">清空存档</button>
+      <button class="btn primary" id="btnCloseHelp" style="flex:1">返回基地</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================== 确认 ============================== -->
+<div id="confirmModal" class="modal hidden">
+  <div class="modal-card" style="max-width:360px">
+    <h2 id="confirmTitle" style="font-size:17px">确认</h2>
+    <div class="sub" id="confirmText"></div>
+    <div class="mc-foot">
+      <button class="btn ghost" id="btnConfirmNo">取消</button>
+      <button class="btn primary" id="btnConfirmYes" style="flex:1">确定</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>/* ===== core.js ===== */
+/* ============================================================
+   废土车手：市区搜刮 — core data / state / save / audio
+   ============================================================ */
+'use strict';
+
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const rand = (a, b) => a + Math.random() * (b - a);
+const randInt = (a, b) => Math.floor(a + Math.random() * (b - a + 1));
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const dist = (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1);
+const fmt = (n) => Math.round(n).toLocaleString('en-US');
+const fmtTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const angleDiff = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
+
+/* ---------------- items (report §4.3 / §6.3) ---------------- */
+const ITEMS = {
+  scrap:      { id:'scrap',      name:'废金属',     icon:'🔩', value:10,  cap:1, scrap:2, cat:'scrap',  color:'#9aa3ad', lootTime:0.9, noise:5,  vessel:'wreck'  },
+  parts:      { id:'parts',      name:'机械零件',   icon:'⚙️', value:24,  cap:1, scrap:3, cat:'scrap',  color:'#d6bd93', lootTime:1.2, noise:6,  vessel:'wreck'  },
+  canned:     { id:'canned',     name:'午餐肉罐头', icon:'🥫', value:26,  cap:1, scrap:0, cat:'food',   color:'#f59e0b', lootTime:1.0, noise:5,  vessel:'shelf'  },
+  water:      { id:'water',      name:'净化水',     icon:'💧', value:18,  cap:1, scrap:0, cat:'food',   color:'#67e8f9', lootTime:0.9, noise:4,  vessel:'shelf'  },
+  medkit:     { id:'medkit',     name:'急救药品',   icon:'💊', value:62,  cap:1, scrap:1, cat:'med',    color:'#4ade80', lootTime:1.5, noise:7,  vessel:'shelf'  },
+  electronics:{ id:'electronics',name:'军用芯片',   icon:'📟', value:104, cap:1, scrap:3, cat:'elec',   color:'#38bdf8', lootTime:1.7, noise:9,  vessel:'console'},
+  ammobox:    { id:'ammobox',    name:'军火箱',     icon:'🔫', value:120, cap:2, scrap:2, cat:'arms',   color:'#fb7185', lootTime:2.1, noise:12, vessel:'crate'  },
+  fuel:       { id:'fuel',       name:'桶装汽油',   icon:'🛢️', value:42,  cap:2, scrap:1, cat:'fuel',   color:'#ef4444', lootTime:1.9, noise:10, vessel:'barrel' },
+  blueprint:  { id:'blueprint',  name:'改装图纸',   icon:'📜', value:300, cap:1, scrap:0, cat:'bp',     color:'#c084fc', lootTime:2.6, noise:8,  vessel:'crate'  },
+  artifact:   { id:'artifact',   name:'战前遗物',   icon:'💎', value:460, cap:1, scrap:0, cat:'rare',   color:'#f0abfc', lootTime:2.8, noise:14, vessel:'crate'  }
+};
+const CAT_NAMES = { scrap:'废料', food:'食品', med:'药品', elec:'电子件', arms:'军火', fuel:'燃料', bp:'蓝图', rare:'遗物' };
+
+/* ---------------- weapon table ---------------- */
+const WEAPONS = {
+  mg:      { name:'车载机枪', dmg:24, cd:0.13, ammo:1, speed:920, spread:0.035, pellets:1 },
+  twin:    { name:'双联机枪', dmg:27, cd:0.10, ammo:2, speed:980, spread:0.022, pellets:1 },
+  shotgun: { name:'霰弹炮',   dmg:12, cd:0.70, ammo:2, speed:780, spread:0.17,  pellets:8 },
+  grenade: { name:'榴弹发射器',dmg:64, cd:1.10, ammo:3, speed:600, spread:0.02, pellets:1, grenade:true, radius:86 }
+};
+
+/* ---------------- mod table: 8 slots, real trade-offs (§4.2) ---------------- */
+const MOD_SLOTS = [
+  { id:'engine',  name:'引擎',  icon:'⚙️' },
+  { id:'tires',   name:'轮胎',  icon:'⚙️' },
+  { id:'armor',   name:'装甲',  icon:'🔰' },
+  { id:'weapon',  name:'武器',  icon:'🔫' },
+  { id:'cargo',   name:'货舱',  icon:'📦' },
+  { id:'tank',    name:'油箱',  icon:'⛽' },
+  { id:'scout',   name:'侦察',  icon:'📡' },
+  { id:'special', name:'特殊',  icon:'⚡' }
+];
+
+const MODS = {
+  /* — 引擎 — */
+  engine_stock:  { id:'engine_stock',  slot:'engine', name:'原厂引擎', price:0, scrap:0, free:true, desc:'可靠、省油，维修便宜', effect:{} },
+  engine_super:  { id:'engine_super',  slot:'engine', name:'一级机械增压', price:260, scrap:8, desc:'极速 +20%，加速 +30%；油耗 +18%', effect:{ speed:0.20, accel:0.30, fuelUse:0.18 } },
+  engine_quiet:  { id:'engine_quiet',  slot:'engine', name:'静音电机', price:340, scrap:10, bp:true, desc:'极速 +8%，加速 +15%；噪音 -35%，油耗 -5%', effect:{ speed:0.08, accel:0.15, noise:-0.35, fuelUse:-0.05 } },
+  engine_v8:     { id:'engine_v8',     slot:'engine', name:'战前大排量 V8', price:520, scrap:16, bp:true, desc:'极速 +32%，加速 +48%；油耗 +35%，耐久 -15', effect:{ speed:0.32, accel:0.48, fuelUse:0.35, maxHp:-15 } },
+  /* — 轮胎 — */
+  tires_stock:   { id:'tires_stock',   slot:'tires', name:'原厂轮胎', price:0, scrap:0, free:true, desc:'抓地一般，胜在便宜', effect:{} },
+  tires_offroad: { id:'tires_offroad', slot:'tires', name:'越野胎', price:160, scrap:5, desc:'操控 +35%；极速 -6%', effect:{ turn:0.35, speed:-0.06 } },
+  tires_sport:   { id:'tires_sport',   slot:'tires', name:'竞速胎', price:230, scrap:7, desc:'极速 +10%，操控 +18%', effect:{ speed:0.10, turn:0.18 } },
+  tires_ap:      { id:'tires_ap',      slot:'tires', name:'防爆重胎', price:280, scrap:9, desc:'撞墙伤害 -45%；操控 -5%，极速 -2%', effect:{ impactResist:0.45, turn:-0.05, speed:-0.02 } },
+  /* — 装甲 — */
+  armor_stock:   { id:'armor_stock',   slot:'armor', name:'原厂蒙皮', price:0, scrap:0, free:true, desc:'薄得像罐头', effect:{} },
+  armor_plate:   { id:'armor_plate',   slot:'armor', name:'复合钢板装甲', price:300, scrap:10, desc:'最大耐久 +50；极速 -6%', effect:{ maxHp:50, speed:-0.06 } },
+  armor_reactive:{ id:'armor_reactive',slot:'armor', name:'反应装甲', price:260, scrap:9, desc:'耐久 +25，撞击减伤 45%；极速 -3%', effect:{ maxHp:25, ramResist:0.45, speed:-0.03 } },
+  armor_light:   { id:'armor_light',   slot:'armor', name:'轻量化车架', price:240, scrap:8, bp:true, desc:'极速 +8%，操控 +12%；耐久 -15', effect:{ maxHp:-15, speed:0.08, turn:0.12 } },
+  /* — 武器 — */
+  weapon_mg:     { id:'weapon_mg',     slot:'weapon', name:'车载机枪', price:0, scrap:0, free:true, desc:'通用、弹药效率高', effect:{ weapon:'mg' } },
+  weapon_twin:   { id:'weapon_twin',   slot:'weapon', name:'双联机枪', price:420, scrap:13, desc:'伤害 +12%，射速更快；每发耗弹 2', effect:{ weapon:'twin' } },
+  weapon_shotgun:{ id:'weapon_shotgun',slot:'weapon', name:'霰弹炮', price:400, scrap:12, desc:'近距 8 弹丸清群，远距乏力', effect:{ weapon:'shotgun' } },
+  weapon_grenade:{ id:'weapon_grenade',slot:'weapon', name:'榴弹发射器', price:560, scrap:16, bp:true, desc:'范围爆炸，一发掀翻一群；每发耗弹 3', effect:{ weapon:'grenade' } },
+  /* — 货舱 — */
+  cargo_stock:   { id:'cargo_stock',   slot:'cargo', name:'原厂货斗', price:0, scrap:0, free:true, cap:10, desc:'10 格容量', effect:{ cargoCap:10 } },
+  cargo_rack:    { id:'cargo_rack',    slot:'cargo', name:'车顶货架', price:130, scrap:4, desc:'容量 14 格；极速 -2%', effect:{ cargoCap:14, speed:-0.02 } },
+  cargo_magnet:  { id:'cargo_magnet',  slot:'cargo', name:'磁性货架', price:300, scrap:9, desc:'容量 16 格，搜刮速度 +25%', effect:{ cargoCap:16, lootSpeed:0.25 } },
+  cargo_trailer: { id:'cargo_trailer', slot:'cargo', name:'拖挂货柜', price:380, scrap:12, bp:true, desc:'容量 18 格；极速 -8%，操控 -10%', effect:{ cargoCap:18, speed:-0.08, turn:-0.10 } },
+  /* — 油箱 — */
+  tank_stock:    { id:'tank_stock',    slot:'tank', name:'原厂油箱', price:0, scrap:0, free:true, desc:'100 燃油', effect:{} },
+  tank_aux:      { id:'tank_aux',      slot:'tank', name:'外挂副油箱', price:220, scrap:7, desc:'燃油 +45，续航更远', effect:{ maxFuel:145 } },
+  tank_dual:     { id:'tank_dual',     slot:'tank', name:'双联油罐', price:400, scrap:13, bp:true, desc:'燃油 +85；极速 -4%', effect:{ maxFuel:185, speed:-0.04 } },
+  /* — 侦察 — */
+  scout_stock:   { id:'scout_stock',   slot:'scout', name:'原厂仪表', price:0, scrap:0, free:true, desc:'只能靠眼睛', effect:{} },
+  scout_radar:   { id:'scout_radar',   slot:'scout', name:'车载雷达', price:250, scrap:8, desc:'小地图显示全场物资与敌人，撤离点更早标记', effect:{ radar:true } },
+  scout_nv:      { id:'scout_nv',      slot:'scout', name:'夜视仪', price:300, scrap:9, desc:'穿透夜色与沙尘，视野 +25%', effect:{ nv:true, vision:0.25 } },
+  scout_sonar:   { id:'scout_sonar',   slot:'scout', name:'拾荒声呐', price:360, scrap:10, bp:true, desc:'标记物资价值等级，搜刮速度 +20%', effect:{ sonar:true, lootSpeed:0.20 } },
+  /* — 特殊 — */
+  special_none:  { id:'special_none',  slot:'special', name:'无特殊改装', price:0, scrap:0, free:true, desc:'留空，省钱', effect:{} },
+  special_nitro: { id:'special_nitro', slot:'special', name:'液氮喷射系统', price:350, scrap:12, desc:'Shift 短时爆发加速，突围用', effect:{ nitro:true } },
+  special_kit:   { id:'special_kit',   slot:'special', name:'应急修理包', price:300, scrap:10, desc:'耐久首次跌到 25% 时自动修复 45 点（每趟一次）', effect:{ repairKit:true } },
+  special_jammer:{ id:'special_jammer',slot:'special', name:'声波干扰器', price:320, scrap:9, desc:'噪音 -30%，尸潮阈值提高', effect:{ noise:-0.30, hordeResist:10 } }
+};
+const MOD_LIST = Object.values(MODS);
+
+/* ---------------- base facilities (§4.8) ---------------- */
+const FACILITIES = [
+  { id:'workshop',  name:'维修台',   icon:'🔧', max:3, base:200, mul:1.75, scrap:6, desc:'维修费用 -20% / 级' },
+  { id:'warehouse', name:'仓库',     icon:'📦', max:3, base:220, mul:1.75, scrap:6, desc:'物资售价 +8% / 级' },
+  { id:'radio',     name:'情报站',   icon:'📡', max:2, base:300, mul:2.0,  scrap:8, desc:'委托奖励 +15% / 级，出车情报更详细' },
+  { id:'medbay',    name:'医疗站',   icon:'✚', max:3, base:260, mul:1.85, scrap:7, desc:'阵亡时多保留 8% 物资 / 级' },
+  { id:'garage',    name:'改装车间', icon:'🔩', max:2, base:320, mul:2.0,  scrap:8, desc:'改装价格 -10% / 级' }
+];
+
+/* ---------------- zones (§5.1) ---------------- */
+const ZONES = [
+  { id:'suburb', name:'郊区公路', tier:1, risk:1, cost:0, mapSize:2300, blocks:5, enemies:16, runners:0.12, raiders:0, turrets:0, elites:0,
+    loot:20, extracts:1, weather:'dust', road:'#252119', ground:'#1a1714',
+    lootW:['scrap','scrap','scrap','parts','parts','canned','canned','water','water','fuel','medkit'],
+    blurb:'路宽尸少，产废料与罐头' },
+  { id:'edge', name:'市区边缘', tier:2, risk:2, cost:400, mapSize:2600, blocks:6, enemies:23, runners:0.20, raiders:0.30, turrets:0, elites:0,
+    loot:24, extracts:1, weather:'fog', road:'#252019', ground:'#1a1715',
+    lootW:['scrap','parts','parts','parts','canned','water','medkit','medkit','electronics','fuel','fuel','ammobox'],
+    blurb:'商店与民居，药品开始值钱' },
+  { id:'commercial', name:'废弃商业区', tier:3, risk:3, cost:950, mapSize:2800, blocks:7, enemies:30, runners:0.32, raiders:0.7, turrets:0.5, elites:0,
+    loot:26, extracts:2, weather:'rain', road:'#232019', ground:'#191613',
+    lootW:['parts','canned','medkit','medkit','electronics','electronics','electronics','ammobox','ammobox','fuel','fuel','blueprint'],
+    blurb:'尸潮密集，高价电子件与药品' },
+  { id:'industrial', name:'工业区', tier:4, risk:4, cost:2100, mapSize:3000, blocks:7, enemies:38, runners:0.38, raiders:1.2, turrets:1.2, elites:0.6,
+    loot:28, extracts:2, weather:'night', road:'#221f1b', ground:'#181613',
+    lootW:['scrap','scrap','parts','parts','parts','electronics','electronics','ammobox','ammobox','fuel','fuel','fuel','medkit','blueprint'],
+    blurb:'掠夺者车队巡街，产燃料与军火' },
+  { id:'core', name:'感染核心', tier:5, risk:5, cost:5200, mapSize:3200, blocks:8, enemies:48, runners:0.46, raiders:1.6, turrets:1.8, elites:1,
+    loot:30, extracts:2, weather:'toxic', road:'#20241c', ground:'#161a14',
+    lootW:['medkit','medkit','electronics','electronics','electronics','ammobox','ammobox','ammobox','fuel','fuel','fuel','blueprint','blueprint','artifact'],
+    blurb:'高浓度污染，图纸与遗物，精英出没' }
+];
+const ZONE_BY_ID = Object.fromEntries(ZONES.map(z => [z.id, z]));
+
+/* ---------------- contract templates (§4.9) ---------------- */
+const JOB_STYLES = [
+  { type:'collect',  title:'物资征集',  desc:(c)=>`带回 ${c.qty} 份「${ITEMS[c.item].name}」` },
+  { type:'collectCat', title:'批量收购', desc:(c)=>`带回 ${c.qty} 件${CAT_NAMES[c.cat]}类物资` },
+  { type:'kill',     title:'清理行动',  desc:(c)=>`击杀 ${c.qty} 只感染者` },
+  { type:'ram',      title:'车祸现场',  desc:(c)=>`高速撞飞 ${c.qty} 只感染者` },
+  { type:'haul',     title:'满载而归',  desc:(c)=>`单趟成功带回 ${c.qty} 件物资` },
+  { type:'zone',     title:'深入险境',  desc:(c)=>`从「${ZONE_BY_ID[c.zoneId].name}」成功撤离，车上物资价值 ≥ ${c.value}` },
+  { type:'speed',    title:'限时跑单',  desc:(c)=>`在 ${fmtTime(c.time)} 内从「${ZONE_BY_ID[c.zoneId].name}」撤离，物资价值 ≥ ${c.value}` }
+];
+
+/* ---------------- save ---------------- */
+const SAVE_KEY = 'wasteland_driver_save_v3';
+
+function defaultState() {
+  return {
+    credits: 260, scrap: 8,
+    hp: 100, fuel: 100, ammo: 120,
+    cargo: [],
+    equipped: { engine:'engine_stock', tires:'tires_stock', armor:'armor_stock', weapon:'weapon_mg',
+                cargo:'cargo_stock', tank:'tank_stock', scout:'scout_stock', special:'special_none' },
+    owned: MOD_LIST.filter(m => m.free).map(m => m.id),
+    unlockedBp: [],
+    unlocked: ['suburb'],
+    selectedZone: 'suburb',
+    insurance: false,
+    facilities: {},
+    contracts: [],
+    stats: { runs:0, deaths:0, earned:0, bestHaul:0, kills:0, rams:0, loot:0 },
+    audio: true,
+    contractSeed: 1
+  };
+}
+let state = defaultState();
+
+function saveGame(silent) {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    return true;
+  } catch (e) {
+    if (!silent) toast('存档失败：浏览器禁用了本地存储', 'bad');
+    return false;
+  }
+}
+
+function loadGame() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== 'object') return false;
+    const base = defaultState();
+    state = Object.assign(base, data);
+    state.stats = Object.assign(base.stats, data.stats || {});
+    state.facilities = {};
+    FACILITIES.forEach(f => {
+      const lvl = Math.max(0, Math.min(f.max, Math.round(+((data.facilities || {})[f.id]) || 0)));
+      state.facilities[f.id] = lvl;
+    });
+    state.equipped = Object.assign(base.equipped, data.equipped || {});
+    state.owned = Array.isArray(data.owned) ? data.owned.filter(id => MODS[id]) : base.owned;
+    // 修复：确保每个槽位都有合法的已装配件，且已拥有
+    MOD_SLOTS.forEach(s => {
+      const cur = state.equipped[s.id];
+      if (!cur || !MODS[cur] || MODS[cur].slot !== s.id || !state.owned.includes(cur)) {
+        state.equipped[s.id] = MOD_LIST.find(m => m.slot === s.id && m.free).id;
+      }
+    });
+    state.unlocked = Array.isArray(data.unlocked) ? data.unlocked.filter(id => ZONE_BY_ID[id]) : ['suburb'];
+    if (!state.unlocked.includes('suburb')) state.unlocked.unshift('suburb');
+    if (!ZONE_BY_ID[state.selectedZone] || !state.unlocked.includes(state.selectedZone)) state.selectedZone = 'suburb';
+    state.unlockedBp = Array.isArray(data.unlockedBp) ? data.unlockedBp.filter(id => MODS[id] && MODS[id].bp) : [];
+    state.cargo = Array.isArray(data.cargo) ? data.cargo.filter(id => ITEMS[id]) : [];
+    state.contracts = Array.isArray(data.contracts) ? data.contracts.filter(c => c && JOB_STYLES.some(s => s.type === c.type)) : [];
+    state.contracts.forEach(c => {
+      if (!Number.isFinite(c.qty) || c.qty <= 0) c.qty = 1;
+      if (!Number.isFinite(c.progress)) c.progress = 0;
+      c.progress = Math.min(c.progress, c.qty);
+      if (!Number.isFinite(c.rCredits)) c.rCredits = 100;
+      if (!Number.isFinite(c.rScrap)) c.rScrap = 3;
+    });
+    state.credits = Math.max(0, Math.round(+state.credits || 0));
+    state.scrap = Math.max(0, Math.round(+state.scrap || 0));
+    return true;
+  } catch (e) { return false; }
+}
+
+function resetSave() {
+  try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+  state = defaultState();
+  state.contracts = makeContractBatch(3);
+  saveGame(true);
+  renderAll();
+}
+
+/* ---------------- derived stats ---------------- */
+function equippedMods() {
+  return MOD_SLOTS.map(s => MODS[state.equipped[s.id]] || MOD_LIST.find(m => m.slot === s.id && m.free));
+}
+
+function computeStats() {
+  const s = {
+    maxHp: 100, maxFuel: 100, maxAmmo: 120, cargoCap: 10,
+    speed: 1, accel: 1, turn: 1, fuelUse: 1, noise: 1,
+    ramResist: 0, impactResist: 0, lootSpeed: 1,
+    weapon: 'mg', nitro: false, repairKit: false, radar: false, nv: false, sonar: false, hordeResist: 0
+  };
+  equippedMods().forEach(m => {
+    const e = m.effect || {};
+    if (e.maxHp) s.maxHp += e.maxHp;
+    if (e.maxFuel) s.maxFuel += e.maxFuel;
+    if (e.speed) s.speed += e.speed;
+    if (e.accel) s.accel += e.accel;
+    if (e.turn) s.turn += e.turn;
+    if (e.fuelUse) s.fuelUse += e.fuelUse;
+    if (e.noise) s.noise += e.noise;
+    if (e.ramResist) s.ramResist += e.ramResist;
+    if (e.impactResist) s.impactResist += e.impactResist;
+    if (e.lootSpeed) s.lootSpeed += e.lootSpeed;
+    if (e.hordeResist) s.hordeResist += e.hordeResist;
+    if (e.weapon) s.weapon = e.weapon;
+    if (e.nitro) s.nitro = true;
+    if (e.repairKit) s.repairKit = true;
+    if (e.radar) s.radar = true;
+    if (e.nv) s.nv = true;
+    if (e.sonar) s.sonar = true;
+  });
+  // cargo capacity is defined by the cargo mod's absolute value
+  const cargoMod = equippedMods().find(m => m.slot === 'cargo');
+  s.cargoCap = (cargoMod && cargoMod.effect.cargoCap) || 10;
+  s.maxHp = Math.max(30, Math.round(s.maxHp));
+  s.cargoCap = Math.round(s.cargoCap);
+  s.speed = clamp(s.speed, 0.55, 1.9);
+  s.turn = clamp(s.turn, 0.55, 1.9);
+  s.noise = clamp(s.noise, 0.4, 1.6);
+  s.fuelUse = clamp(s.fuelUse, 0.6, 2.2);
+  return s;
+}
+
+function usedCargo() {
+  return state.cargo.reduce((sum, id) => sum + (ITEMS[id] ? ITEMS[id].cap : 1), 0);
+}
+function sellBonus() { return 1 + 0.08 * (state.facilities.warehouse || 0); }
+function facilityLevel(id) { return state.facilities[id] || 0; }
+function cargoValue() {
+  return state.cargo.reduce((sum, id) => sum + (ITEMS[id] ? ITEMS[id].value : 0), 0) * sellBonus();
+}
+function modPrice(mod) {
+  return Math.round(mod.price * (1 - 0.1 * facilityLevel('garage')));
+}
+function repairCost() {
+  const st = computeStats();
+  const missing = Math.max(0, st.maxHp - state.hp);
+  return Math.ceil(missing * 0.5 * (1 - 0.2 * facilityLevel('workshop')));
+}
+function refuelCost() {
+  const st = computeStats();
+  const missingFuel = Math.max(0, st.maxFuel - state.fuel);
+  const missingAmmo = Math.max(0, st.maxAmmo - state.ammo);
+  return Math.ceil((missingFuel * 0.32 + missingAmmo * 0.14) * (1 - 0.2 * facilityLevel('workshop')));
+}
+function facilityCost(f) {
+  const lvl = facilityLevel(f.id);
+  return { credits: Math.round(f.base * Math.pow(f.mul, lvl)), scrap: Math.ceil(f.scrap * (lvl + 1)) };
+}
+
+/* ---------------- contracts ---------------- */
+function contractRewards(tier) {
+  return {
+    credits: Math.round((90 + tier * 55) * (1 + 0.15 * facilityLevel('radio'))),
+    scrap: Math.round(2 + tier * 1.6)
+  };
+}
+
+function makeContract(tier) {
+  const zt = clamp(tier, 1, 5);
+  const pool = ['collect', 'collectCat', 'kill', 'ram', 'haul', 'zone', 'speed'];
+  const type = pick(pool);
+  const zones = state.unlocked.map(id => ZONE_BY_ID[id]);
+  const zone = pick(zones);
+  const c = { id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), type, tier: zt, progress: 0, done: false };
+  const rw = contractRewards(zt);
+  c.rCredits = rw.credits; c.rScrap = rw.scrap;
+  if (type === 'collect') {
+    const items = zt <= 2 ? ['canned','water','scrap','parts','medkit'] : zt <= 3 ? ['medkit','electronics','parts','fuel'] : ['electronics','ammobox','medkit','blueprint'];
+    c.item = pick(items);
+    c.qty = Math.max(2, Math.round((2 + zt * 0.8) * (c.item === 'blueprint' ? 0.5 : 1)));
+  } else if (type === 'collectCat') {
+    c.cat = pick(['scrap','food','med','elec','fuel','arms']);
+    c.qty = 3 + zt;
+  } else if (type === 'kill') {
+    c.qty = 8 + zt * 5;
+  } else if (type === 'ram') {
+    c.qty = 4 + zt * 2;
+  } else if (type === 'haul') {
+    c.qty = 6 + Math.min(8, zt * 2);
+  } else if (type === 'zone') {
+    c.zoneId = zone.id;
+    c.value = Math.round((140 + zt * 90) / 10) * 10;
+    c.qty = 1;
+  } else if (type === 'speed') {
+    c.zoneId = zone.id;
+    c.time = 210 - zt * 12;
+    c.value = Math.round((120 + zt * 70) / 10) * 10;
+    c.qty = 1;
+  }
+  const style = JOB_STYLES.find(s => s.type === type);
+  c.title = style.title;
+  c.desc = style.desc(c);
+  return c;
+}
+
+function makeContractBatch(n) {
+  const tier = Math.max(1, state.unlocked.length);
+  const out = [];
+  const seen = new Set();
+  let guard = 0;
+  while (out.length < n && guard++ < 60) {
+    const c = makeContract(tier);
+    const key = c.type + ':' + (c.item || c.cat || c.zoneId || '');
+    if (seen.has(key) && guard < 40) continue;
+    seen.add(key);
+    out.push(c);
+  }
+  while (out.length < n) out.push(makeContract(tier));
+  return out;
+}
+
+/* ---------------- toasts / audio ---------------- */
+const toastQueue = [];
+function toast(msg, kind) {
+  const wrap = $('toasts');
+  if (!wrap) return;
+  while (wrap.children.length >= 4) wrap.removeChild(wrap.firstChild);
+  const el = document.createElement('div');
+  el.className = 'toast' + (kind ? ' ' + kind : '');
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 300); }, 2100);
+}
+
+const Sound = {
+  ctx: null, master: null, engineGain: null, filter: null, osc: [], noiseBuf: null, enabled: true, ready: false,
+  init() {
+    if (this.ready) {
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      return;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = this.enabled ? 0.5 : 0;
+      this.master.connect(this.ctx.destination);
+      // engine: two detuned oscillators through a lowpass
+      this.filter = this.ctx.createBiquadFilter();
+      this.filter.type = 'lowpass';
+      this.filter.frequency.value = 720;
+      this.filter.Q.value = 3;
+      this.engineGain = this.ctx.createGain();
+      this.engineGain.gain.value = 0;
+      const o1 = this.ctx.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = 52;
+      const o2 = this.ctx.createOscillator(); o2.type = 'square'; o2.frequency.value = 26;
+      const g2 = this.ctx.createGain(); g2.gain.value = 0.55;
+      o1.connect(this.filter); o2.connect(g2); g2.connect(this.filter);
+      this.filter.connect(this.engineGain); this.engineGain.connect(this.master);
+      o1.start(); o2.start();
+      this.osc = [o1, o2];
+      // noise buffer for crashes / rain-ish texture
+      const len = this.ctx.sampleRate * 0.6;
+      this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const d = this.noiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      this.ready = true;
+    } catch (e) { this.ready = false; }
+  },
+  setEnabled(on) {
+    this.enabled = on;
+    if (this.master) this.master.gain.value = on ? 0.5 : 0;
+    state.audio = on;
+    saveGame(true);
+  },
+  engine(ratio, active) {
+    if (!this.ready) return;
+    const t = this.ctx.currentTime;
+    const on = active ? 1 : 0;
+    const target = on * (0.05 + ratio * 0.10);
+    this.engineGain.gain.setTargetAtTime(target, t, 0.08);
+    const f = 44 + ratio * 128;
+    this.osc[0].frequency.setTargetAtTime(f, t, 0.06);
+    this.osc[1].frequency.setTargetAtTime(f / 2, t, 0.06);
+    this.filter.frequency.setTargetAtTime(420 + ratio * 1500, t, 0.08);
+  },
+  tone(freq, dur, type, vol, slide) {
+    if (!this.ready || !this.enabled) return;
+    try {
+      const t = this.ctx.currentTime;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = type || 'square';
+      o.frequency.setValueAtTime(freq, t);
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, slide), t + dur);
+      g.gain.setValueAtTime(vol || 0.1, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(this.master);
+      o.start(t); o.stop(t + dur + 0.02);
+    } catch (e) {}
+  },
+  burst(dur, vol, cutoff) {
+    if (!this.ready || !this.enabled || !this.noiseBuf) return;
+    try {
+      const t = this.ctx.currentTime;
+      const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf;
+      const g = this.ctx.createGain();
+      const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cutoff || 900;
+      g.gain.setValueAtTime(vol || 0.12, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      src.connect(f); f.connect(g); g.connect(this.master);
+      src.start(t); src.stop(t + dur + 0.02);
+    } catch (e) {}
+  },
+  shoot(kind) {
+    if (kind === 'shotgun') { this.tone(180, 0.14, 'sawtooth', 0.09, 60); this.burst(0.12, 0.1, 1400); }
+    else if (kind === 'grenade') { this.tone(110, 0.18, 'square', 0.09, 50); }
+    else if (kind === 'twin') { this.tone(360, 0.06, 'sawtooth', 0.055, 120); }
+    else { this.tone(320, 0.07, 'sawtooth', 0.06, 100); }
+  },
+  hit() { this.tone(150, 0.09, 'square', 0.08, 52); },
+  crash() { this.burst(0.22, 0.16, 700); this.tone(90, 0.16, 'sawtooth', 0.07, 40); },
+  loot() { this.tone(520, 0.1, 'sine', 0.09, 820); },
+  scrap() { this.tone(210, 0.16, 'triangle', 0.09, 110); },
+  upgrade() { [330, 440, 660].forEach((f, i) => setTimeout(() => this.tone(f, 0.13, 'square', 0.07), i * 90)); },
+  alarm() { this.tone(760, 0.14, 'sawtooth', 0.06, 620); setTimeout(() => this.tone(760, 0.14, 'sawtooth', 0.06, 620), 180); },
+  explode() { this.burst(0.5, 0.24, 420); this.tone(70, 0.4, 'sawtooth', 0.12, 30); },
+  error() { this.tone(140, 0.14, 'square', 0.06, 90); },
+  ui() { this.tone(420, 0.05, 'triangle', 0.04, 520); }
+};
+
+/* ---------------- small helpers ---------------- */
+function askConfirm(title, text, onYes) {
+  $('confirmTitle').textContent = title;
+  $('confirmText').textContent = text;
+  $('confirmModal').classList.remove('hidden');
+  const yes = $('btnConfirmYes');
+  const no = $('btnConfirmNo');
+  const close = () => { $('confirmModal').classList.add('hidden'); yes.onclick = null; no.onclick = null; };
+  yes.onclick = () => { close(); Sound.ui(); onYes && onYes(); };
+  no.onclick = () => { close(); Sound.ui(); };
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+
+/* ===== base.js ===== */
+/* ============================================================
+   废土车手 — base screen UI & economy actions
+   ============================================================ */
+
+const TICKER_LINES = [
+  '📻 幸存者电台：商业区今日能见度良好，注意避开掠夺者路障……',
+  '📻 幸存者电台：别再往感染核心跑了，那里连鸟都不剩。',
+  '📻 幸存者电台：有人用三箱罐头换了一张图纸，疯子。',
+  '📻 幸存者电台：工业区的掠夺者车队又在巡街，绕开主路。',
+  '📻 幸存者电台：油比命贵，别把油浪费在漂移上。',
+  '📻 幸存者电台：据说核心区有种会发光的遗物，值大钱。'
+];
+let tickerIdx = 0;
+let tickerTimer = null;
+
+function renderAll() {
+  const st = computeStats();
+  state.hp = clamp(state.hp, 0, st.maxHp);
+  state.fuel = clamp(state.fuel, 0, st.maxFuel);
+  state.ammo = clamp(state.ammo, 0, st.maxAmmo);
+  renderWallet();
+  renderVehicle(st);
+  renderFacilities();
+  renderMods();
+  renderCargo(st);
+  renderJobs();
+  renderZones(st);
+  renderFooter();
+}
+
+function renderWallet() {
+  $('uiCredits').textContent = fmt(state.credits);
+  $('uiScrap').textContent = fmt(state.scrap);
+}
+
+function renderVehicle(st) {
+  $('vehTag').textContent = state.insurance ? '已投保' : '荒野皮卡 Mk.I';
+  $('baseHpText').textContent = `${Math.ceil(state.hp)} / ${st.maxHp}`;
+  $('baseHpBar').style.width = `${clamp(state.hp / st.maxHp * 100, 0, 100)}%`;
+  $('baseFuelText').textContent = `${Math.ceil(state.fuel)} / ${st.maxFuel}`;
+  $('baseFuelBar').style.width = `${clamp(state.fuel / st.maxFuel * 100, 0, 100)}%`;
+  $('baseAmmoText').textContent = `${state.ammo} / ${st.maxAmmo}`;
+  $('baseAmmoBar').style.width = `${clamp(state.ammo / st.maxAmmo * 100, 0, 100)}%`;
+
+  $('statSpeed').textContent = `${Math.round(st.speed * 100)}%`;
+  $('statCargo').textContent = `${st.cargoCap} 格`;
+  $('statRam').textContent = `${Math.round(st.ramResist * 100)}%`;
+  $('statFuelEff').textContent = st.fuelUse > 1.001 ? `+${Math.round((st.fuelUse - 1) * 100)}%` : st.fuelUse < 0.999 ? `-${Math.round((1 - st.fuelUse) * 100)}%` : '标准';
+  $('statTurn').textContent = `${Math.round(st.turn * 100)}%`;
+  $('statNoise').textContent = `${Math.round(st.noise * 100)}%`;
+
+  const badges = equippedMods().filter(m => !m.free).map(m => `${m.name}`);
+  $('vehSlots').textContent = badges.length ? badges.join(' · ') : '原厂配置 · 8 个槽位可改';
+
+  const rc = repairCost();
+  const repairBtn = $('btnRepair');
+  repairBtn.disabled = rc <= 0 || state.credits < rc;
+  $('repairCostLabel').textContent = rc <= 0 ? '装甲完好' : `${fmt(rc)} 积分`;
+  const fc = refuelCost();
+  const refuelBtn = $('btnRefuel');
+  refuelBtn.disabled = fc <= 0 || state.credits < fc;
+  $('refuelCostLabel').textContent = fc <= 0 ? '油弹已满' : `${fmt(fc)} 积分`;
+
+  const insBtn = $('btnInsurance');
+  insBtn.disabled = state.insurance || state.credits < 150;
+  $('insuranceLabel').textContent = state.insurance ? '已投保 · 阵亡多保留 30% 物资' : '未投保 · 150 积分';
+}
+
+function renderMods() {
+  const st = computeStats();
+  $('modsTag').textContent = `${st.cargoCap} 格货舱 · ${WEAPONS[st.weapon].name}`;
+  const html = MOD_SLOTS.map(slot => {
+    const curId = state.equipped[slot.id];
+    const cur = MODS[curId];
+    const mods = MOD_LIST.filter(m => m.slot === slot.id)
+      .sort((a, b) => (a.free ? -1 : b.free ? 1 : a.price - b.price));
+    const opts = mods.map(m => {
+      const eq = curId === m.id;
+      const owned = state.owned.includes(m.id);
+      const bpKnown = !m.bp || state.unlockedBp.includes(m.id);
+      const price = modPrice(m);
+      const afford = state.credits >= price && state.scrap >= m.scrap;
+      let action = '';
+      if (eq) action = `<span class="ok">● 已装配</span>`;
+      else if (owned) action = `<button class="btn sm" data-act="equip:${slot.id}:${m.id}">装配</button>`;
+      else if (!bpKnown) action = `<span class="lk">📜 需图纸</span>`;
+      else action = `<button class="btn sm" data-act="buy:${m.id}" ${afford ? '' : 'disabled'}>购买</button>`;
+      const cost = owned ? '' : `<span class="cr">💰${fmt(price)}</span><span class="sc">⚙️${m.scrap}</span>`;
+      return `<div class="modopt ${eq ? 'equipped' : ''} ${!owned && !bpKnown ? 'locked' : ''}">
+        <div class="mi">
+          <div class="mt">${m.name}${m.bp ? `<span class="bp">${state.unlockedBp.includes(m.id) ? '图纸已解锁' : '图纸'}</span>` : ''}</div>
+          <div class="md">${m.desc}</div>
+        </div>
+        <div class="mc">${cost}${action}</div>
+      </div>`;
+    }).join('');
+    return `<div class="slotblock">
+      <div class="slotheada"><span class="ic">${slot.icon}</span><span class="nm">${slot.name}</span><span class="cur">${cur.name}</span></div>
+      ${opts}
+    </div>`;
+  }).join('');
+  $('modsList').innerHTML = html;
+}
+
+function renderFacilities() {
+  const html = FACILITIES.map(f => {
+    const lvl = facilityLevel(f.id);
+    const maxed = lvl >= f.max;
+    const cost = facilityCost(f);
+    const afford = state.credits >= cost.credits && state.scrap >= cost.scrap;
+    const dots = Array.from({ length: f.max }, (_, i) => `<i style="display:inline-block;width:5px;height:5px;border-radius:50%;margin-right:2px;background:${i < lvl ? '#4ade80' : '#3b3229'}"></i>`).join('');
+    return `<div class="fac ${maxed ? 'maxed' : ''}" data-act="${maxed ? '' : 'upgrade:' + f.id}">
+      <div class="top"><span>${f.icon}</span><span>${f.name}</span><span class="lv">${maxed ? 'MAX' : 'Lv.' + lvl}</span></div>
+      <div style="line-height:1">${dots}</div>
+      <div class="ds">${f.desc}</div>
+      <div class="cost">${maxed ? '<span class="good">已满级</span>' : `<b>💰${fmt(cost.credits)}</b> · ⚙️${cost.scrap}`}</div>
+    </div>`;
+  }).join('');
+  $('facilityGrid').innerHTML = html;
+}
+
+function renderCargo(st) {
+  st = st || computeStats();
+  const used = usedCargo();
+  $('baseCargoCount').textContent = `${used} / ${st.cargoCap}`;
+  const list = $('baseCargoList');
+  if (!state.cargo.length) {
+    list.innerHTML = `<div class="empty">基地仓库空空如也。<br>发动引擎，去市区里捞点东西回来。</div>`;
+  } else {
+    const groups = {};
+    state.cargo.forEach(id => { groups[id] = (groups[id] || 0) + 1; });
+    list.innerHTML = Object.entries(groups).map(([id, n]) => {
+      const it = ITEMS[id];
+      return `<div class="cargo-row"><span class="ic">${it.icon}</span><span class="nm">${it.name}</span>
+        <span class="ct">×${n}</span><span class="vl">💰${fmt(it.value * n * sellBonus())}</span></div>`;
+    }).join('');
+  }
+  const val = Math.round(cargoValue());
+  $('cargoValue').textContent = `💰 ${fmt(val)}`;
+  const totalScrap = state.cargo.reduce((s, id) => s + (ITEMS[id] ? ITEMS[id].scrap : 0), 0);
+  $('btnSellAll').textContent = `💰 变卖 ${fmt(val)}`;
+  $('btnSellAll').disabled = !state.cargo.length;
+  $('btnDismantleAll').textContent = `⚙️ 拆解 +${totalScrap}`;
+  $('btnDismantleAll').disabled = !state.cargo.length;
+}
+
+function renderJobs() {
+  const wrap = $('jobsList');
+  if (!state.contracts.length) state.contracts = makeContractBatch(3);
+  wrap.innerHTML = state.contracts.map(c => {
+    const pct = clamp(c.progress / c.qty * 100, 0, 100);
+    return `<div class="job ${c.done ? 'done' : ''}">
+      <div class="t">${c.done ? '✔' : '▸'} ${c.title}<span class="zt">${c.zoneId ? ZONE_BY_ID[c.zoneId].name : '任意区域'}</span></div>
+      <div class="d">${c.desc}</div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="ft"><span class="muted">${Math.min(c.progress, c.qty)} / ${c.qty}</span>
+        <span class="rw"><span>💰${fmt(c.rCredits)}</span><span>⚙️${c.rScrap}</span></span></div>
+    </div>`;
+  }).join('');
+}
+
+function renderZones(st) {
+  st = st || computeStats();
+  const html = ZONES.map(z => {
+    const unlocked = state.unlocked.includes(z.id);
+    const sel = state.selectedZone === z.id;
+    const risk = '▮'.repeat(z.risk);
+    return `<button class="zone ${sel ? 'sel' : ''} ${unlocked ? '' : 'locked'}" data-act="zone:${z.id}">
+      <div class="zt">${z.name}<span class="risk">${risk}</span></div>
+      <div class="zd">${unlocked ? z.blurb : `Lv.${z.tier} 风险区 · 需解锁`}</div>
+      ${unlocked ? '' : `<div class="lockbadge">🔒 💰${fmt(z.cost)}</div>`}
+    </button>`;
+  }).join('');
+  $('zoneList').innerHTML = html;
+  const z = ZONE_BY_ID[state.selectedZone];
+  $('launchZoneTag').textContent = z.name;
+  const detail = facilityLevel('radio') > 0
+    ? `预计物资 ${z.loot} 处 · 感染者约 ${z.enemies} 只 · 撤离点 ${z.extracts} 个`
+    : `危险等级 ${z.risk}/5 · 撤离点 ${z.extracts} 个`;
+  const cargoWarn = state.cargo.length ? `⚠️ 车上有 ${state.cargo.length} 件未变卖的物资，阵亡会一起丢。` : '';
+  $('launchHint').innerHTML = `${detail}<br>${state.insurance ? '<span class="good">📄 本趟已投保</span>' : ''} ${cargoWarn}`;
+  $('btnLaunch').disabled = state.hp <= 20 || state.fuel <= 15;
+  $('btnLaunch').textContent = state.hp <= 20 ? '🛠️ 装甲过低 · 先维修' : state.fuel <= 15 ? '⛽ 燃油不足 · 先加油' : '🔥 发动引擎 · 出发搜刮';
+}
+
+function renderFooter() {
+  $('stRuns').textContent = state.stats.runs;
+  $('stDeaths').textContent = state.stats.deaths;
+  $('stEarned').textContent = fmt(state.stats.earned);
+  $('stBest').textContent = fmt(state.stats.bestHaul);
+  $('stKills').textContent = fmt(state.stats.kills);
+}
+
+/* ---------------- actions ---------------- */
+function buyMod(id) {
+  const m = MODS[id];
+  if (!m || state.owned.includes(id)) return;
+  if (m.bp && !state.unlockedBp.includes(id)) { toast('这件改装需要先找到对应图纸', 'warn'); Sound.error(); return; }
+  const price = modPrice(m);
+  if (state.credits < price || state.scrap < m.scrap) { toast('积分或废料不够', 'warn'); Sound.error(); return; }
+  state.credits -= price;
+  state.scrap -= m.scrap;
+  state.owned.push(id);
+  state.equipped[m.slot] = id;
+  Sound.upgrade();
+  toast(`已装配：${m.name}`, 'ok');
+  saveGame(true);
+  renderAll();
+}
+
+function equipMod(slot, id) {
+  const m = MODS[id];
+  if (!m || m.slot !== slot || !state.owned.includes(id)) return;
+  state.equipped[slot] = id;
+  Sound.ui();
+  saveGame(true);
+  renderAll();
+}
+
+function doRepair() {
+  const cost = repairCost();
+  if (cost <= 0) return;
+  if (state.credits < cost) { toast('积分不够维修', 'warn'); return; }
+  state.credits -= cost;
+  state.hp = computeStats().maxHp;
+  Sound.upgrade();
+  toast('装甲已修复', 'ok');
+  saveGame(true);
+  renderAll();
+}
+
+function doRefuel() {
+  const cost = refuelCost();
+  if (cost <= 0) return;
+  if (state.credits < cost) { toast('积分不够补给', 'warn'); return; }
+  state.credits -= cost;
+  const st = computeStats();
+  state.fuel = st.maxFuel;
+  state.ammo = st.maxAmmo;
+  Sound.upgrade();
+  toast('燃油与弹药已补满', 'ok');
+  saveGame(true);
+  renderAll();
+}
+
+function buyInsurance() {
+  if (state.insurance) return;
+  if (state.credits < 150) { toast('积分不够买保险', 'warn'); return; }
+  state.credits -= 150;
+  state.insurance = true;
+  Sound.ui();
+  toast('已投保：阵亡时多保留 30% 物资', 'ok');
+  saveGame(true);
+  renderAll();
+}
+
+function sellAll() {
+  if (!state.cargo.length) return;
+  const val = Math.round(cargoValue());
+  state.credits += val;
+  state.stats.earned += val;
+  state.stats.bestHaul = Math.max(state.stats.bestHaul, val);
+  state.cargo = [];
+  Sound.loot();
+  toast(`变卖获得 ${fmt(val)} 积分`, 'ok');
+  saveGame(true);
+  renderAll();
+}
+
+function dismantleAll() {
+  if (!state.cargo.length) return;
+  let scrap = 0, cash = 0;
+  state.cargo.forEach(id => {
+    const it = ITEMS[id];
+    if (it.scrap > 0) scrap += it.scrap;
+    else cash += Math.round(it.value * 0.5 * sellBonus());
+  });
+  state.scrap += scrap;
+  state.credits += cash;
+  state.stats.earned += cash;
+  state.cargo = [];
+  Sound.scrap();
+  toast(`拆解 +${scrap} 废料${cash ? `，食品药品折价 ${fmt(cash)} 积分` : ''}`, 'ok');
+  saveGame(true);
+  renderAll();
+}
+
+function upgradeFacility(id) {
+  const f = FACILITIES.find(x => x.id === id);
+  if (!f) return;
+  const lvl = facilityLevel(id);
+  if (lvl >= f.max) return;
+  const cost = facilityCost(f);
+  if (state.credits < cost.credits || state.scrap < cost.scrap) { toast('积分或废料不足', 'warn'); Sound.error(); return; }
+  state.credits -= cost.credits;
+  state.scrap -= cost.scrap;
+  state.facilities[id] = lvl + 1;
+  Sound.upgrade();
+  toast(`${f.name} 升到 Lv.${lvl + 1}`, 'ok');
+  saveGame(true);
+  renderAll();
+}
+
+function selectZone(id) {
+  const z = ZONE_BY_ID[id];
+  if (!z) return;
+  if (!state.unlocked.includes(id)) {
+    askConfirm(`解锁 ${z.name}`, `需要 ${fmt(z.cost)} 基地积分。区域危险等级 ${z.risk}/5：${z.blurb}。`, () => {
+      if (state.credits < z.cost) { toast('积分不足，先多跑几趟', 'warn'); return; }
+      state.credits -= z.cost;
+      state.unlocked.push(id);
+      state.selectedZone = id;
+      Sound.upgrade();
+      toast(`解锁新区域：${z.name}`, 'ok');
+      saveGame(true);
+      renderAll();
+    });
+    return;
+  }
+  if (state.selectedZone !== id) { state.selectedZone = id; Sound.ui(); saveGame(true); renderAll(); }
+}
+
+function rerollContracts() {
+  if (state.credits < 60) { toast('刷新委托需要 60 积分', 'warn'); return; }
+  state.credits -= 60;
+  state.contracts = makeContractBatch(3);
+  Sound.ui();
+  toast('委托已刷新', 'ok');
+  saveGame(true);
+  renderAll();
+}
+
+function launchRun() {
+  if (state.hp <= 20) { toast('装甲太薄了，先维修再出车', 'warn'); return; }
+  if (state.fuel <= 15) { toast('燃油不足，先加油', 'warn'); return; }
+  Sound.init();
+  saveGame(true);
+  startRun(state.selectedZone);
+}
+
+/* ---------------- wiring ---------------- */
+function switchTab(tab) {
+  document.body.dataset.mtab = tab;
+  document.querySelectorAll('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.mtab === tab));
+}
+
+function initBase() {
+  document.body.dataset.mtab = 'vehicle';
+
+  document.querySelectorAll('#tabbar button').forEach(b => {
+    b.addEventListener('click', () => { switchTab(b.dataset.mtab); Sound.ui(); });
+  });
+
+  $('btnAudio').addEventListener('click', () => {
+    Sound.init();
+    Sound.setEnabled(!Sound.enabled);
+    $('btnAudio').textContent = Sound.enabled ? '🔊' : '🔇';
+    toast(Sound.enabled ? '音效已开启' : '音效已关闭');
+  });
+  $('btnHelp').addEventListener('click', () => { $('helpModal').classList.remove('hidden'); Sound.ui(); });
+  $('btnCloseHelp').addEventListener('click', () => { $('helpModal').classList.add('hidden'); Sound.ui(); });
+  $('btnResetSave').addEventListener('click', () => {
+    askConfirm('清空存档', '积分、改装、解锁区域与委托会全部清零，无法恢复。确定吗？', resetSave);
+  });
+
+  $('btnRepair').addEventListener('click', doRepair);
+  $('btnRefuel').addEventListener('click', doRefuel);
+  $('btnInsurance').addEventListener('click', buyInsurance);
+  $('btnSellAll').addEventListener('click', sellAll);
+  $('btnDismantleAll').addEventListener('click', dismantleAll);
+  $('btnLaunch').addEventListener('click', launchRun);
+
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-act]');
+    if (!el || el.disabled) return;
+    const raw = el.dataset.act;
+    if (!raw) return;
+    const parts = raw.split(':');
+    const act = parts[0];
+    if (act === 'buy') buyMod(parts[1]);
+    else if (act === 'equip') equipMod(parts[1], parts[2]);
+    else if (act === 'zone') selectZone(parts[1]);
+    else if (act === 'upgrade') upgradeFacility(parts[1]);
+    else if (act === 'reroll') rerollContracts();
+  });
+
+  tickerTimer = setInterval(() => {
+    tickerIdx = (tickerIdx + 1) % TICKER_LINES.length;
+    const t = $('ticker');
+    if (t) t.textContent = TICKER_LINES[tickerIdx];
+  }, 9000);
+}
+
+
+/* ===== run.js ===== */
+/* ============================================================
+   废土车手 — in-run simulation
+   ============================================================ */
+
+const canvas = $('game');
+const ctx = canvas.getContext('2d');
+const miniCanvas = $('minimap');
+const mctx = miniCanvas.getContext('2d');
+
+let CW = 960, CH = 540, DPR = 1;
+let run = null;
+let rafId = 0;
+let lastT = 0;
+let hudClock = 0;
+
+const input = {
+  keys: {},
+  mouse: { x: 0, y: 0, down: false },
+  fire: false,
+  loot: false,
+  nitro: false,
+  joy: { x: 0, y: 0 },
+  touch: false
+};
+
+/* ---------------- canvas ---------------- */
+function resizeCanvas() {
+  if (!canvas) return;
+  const rect = canvas.getBoundingClientRect();
+  CW = Math.max(320, rect.width);
+  CH = Math.max(240, rect.height);
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(CW * DPR);
+  canvas.height = Math.round(CH * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+}
+window.addEventListener('resize', () => { if (run && !run.finished) resizeCanvas(); });
+
+/* ---------------- geometry helpers ---------------- */
+function circleRectResolve(cx, cy, r, rect) {
+  const nx = clamp(cx, rect.x, rect.x + rect.w);
+  const ny = clamp(cy, rect.y, rect.y + rect.h);
+  let dx = cx - nx, dy = cy - ny;
+  let d2 = dx * dx + dy * dy;
+  if (d2 > r * r) return null;
+  let d = Math.sqrt(d2);
+  if (d < 0.0001) {
+    // centre inside rect: push out along the shortest axis
+    const left = cx - rect.x, right = rect.x + rect.w - cx;
+    const top = cy - rect.y, bottom = rect.y + rect.h - cy;
+    const m = Math.min(left, right, top, bottom);
+    if (m === left) return { nx: -1, ny: 0, depth: left + r };
+    if (m === right) return { nx: 1, ny: 0, depth: right + r };
+    if (m === top) return { nx: 0, ny: -1, depth: top + r };
+    return { nx: 0, ny: 1, depth: bottom + r };
+  }
+  return { nx: dx / d, ny: dy / d, depth: r - d };
+}
+
+function pointInRect(x, y, rect, pad) {
+  pad = pad || 0;
+  return x > rect.x - pad && x < rect.x + rect.w + pad && y > rect.y - pad && y < rect.y + rect.h + pad;
+}
+
+function segmentHitsRect(x1, y1, x2, y2, rect) {
+  // cheap: subdivide into a few samples (bullets move < 30px/frame at 60fps)
+  const steps = 4;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    if (pointInRect(lerp(x1, x2, t), lerp(y1, y2, t), rect)) return true;
+  }
+  return false;
+}
+
+/* ---------------- city generation ---------------- */
+const CITY = { ROAD: 92, BLOCK: 300, EDGE: 118 };
+
+function addBuilding(list, x, y, w, h, palette) {
+  if (w < 54 || h < 54) return;
+  list.push({ x, y, w, h, type: 'building', shade: Math.random(), burnt: Math.random() < 0.3, palette });
+}
+
+function buildCity(zone) {
+  const { ROAD, BLOCK, EDGE } = CITY;
+  const PITCH = ROAD + BLOCK;
+  const blocks = clamp(zone.blocks || 5, 4, 8);
+  const size = EDGE * 2 + (blocks - 1) * PITCH + BLOCK;
+  run.mapSize = size;
+
+  const roadX = [EDGE / 2];
+  const roadY = [EDGE / 2];
+  for (let i = 0; i < blocks - 1; i++) {
+    roadX.push(EDGE + i * PITCH + BLOCK + ROAD / 2);
+    roadY.push(EDGE + i * PITCH + BLOCK + ROAD / 2);
+  }
+  roadX.push(size - EDGE / 2);
+  roadY.push(size - EDGE / 2);
+  run.roadX = roadX;
+  run.roadY = roadY;
+  run.blocks = blocks;
+
+  const obstacles = [];
+  for (let i = 0; i < blocks; i++) {
+    for (let j = 0; j < blocks; j++) {
+      const bx = EDGE + i * PITCH;
+      const by = EDGE + j * PITCH;
+      const r = Math.random();
+      if (r < 0.08) {
+        // empty lot: nothing solid, just ground
+      } else if (r < 0.46) {
+        // two vertical slabs with an alley
+        const gap = rand(52, 76);
+        const w1 = rand(BLOCK * 0.34, BLOCK * 0.56);
+        const w2 = BLOCK - w1 - gap;
+        const pad = rand(0, 18);
+        addBuilding(obstacles, bx + pad, by + rand(0, 26), w1 - pad, BLOCK - rand(0, 40));
+        addBuilding(obstacles, bx + w1 + gap, by + rand(0, 26), w2, BLOCK - rand(0, 40));
+      } else if (r < 0.86) {
+        // 2x2 quadrants
+        const gx = rand(48, 72), gy = rand(48, 72);
+        const w1 = rand(110, 132), h1 = rand(105, 132);
+        const w2 = BLOCK - w1 - gx, h2 = BLOCK - h1 - gy;
+        if (Math.random() < 0.82) addBuilding(obstacles, bx, by, w1, h1);
+        if (Math.random() < 0.78) addBuilding(obstacles, bx + w1 + gx, by, w2, h1);
+        if (Math.random() < 0.8) addBuilding(obstacles, bx, by + h1 + gy, w1, h2);
+        if (Math.random() < 0.75) addBuilding(obstacles, bx + w1 + gx, by + h1 + gy, w2, h2);
+      } else {
+        // one big lot with a small annex
+        const pad = rand(8, 24);
+        addBuilding(obstacles, bx + pad, by + pad, BLOCK - pad * 2 - rand(0, 30), BLOCK - pad * 2 - rand(0, 26));
+        if (Math.random() < 0.5) addBuilding(obstacles, bx + BLOCK - 66, by + BLOCK - 62, 58, 54);
+      }
+    }
+  }
+
+  // spawn at a corner intersection (before wrecks so we can keep it clear)
+  const corners = [[1, blocks], [blocks, 1], [1, 1], [blocks, blocks]];
+  const ci = pick(corners);
+  const spawn = { x: roadX[ci[0]], y: roadY[ci[1]] };
+  run.car.x = spawn.x; run.car.y = spawn.y;
+  // face along the road toward the centre of the map
+  const toCenterX = size / 2 - spawn.x, toCenterY = size / 2 - spawn.y;
+  run.car.angle = Math.abs(toCenterX) > Math.abs(toCenterY)
+    ? (toCenterX > 0 ? 0 : Math.PI)
+    : (toCenterY > 0 ? Math.PI / 2 : -Math.PI / 2);
+  run.car.vx = 0; run.car.vy = 0;
+  run.cam.x = spawn.x; run.cam.y = spawn.y;
+  run.obstacles = obstacles;
+
+  // wrecks / barricades on the roads
+  const wreckCount = 10 + zone.risk * 4;
+  for (let i = 0; i < wreckCount; i++) {
+    const p = randomRoadPoint(60, 70);
+    const horizontal = Math.random() < 0.6;
+    const w = horizontal ? rand(38, 58) : rand(22, 30);
+    const h = horizontal ? rand(22, 30) : rand(38, 58);
+    const rect = { x: p.x - w / 2, y: p.y - h / 2, w, h, type: 'wreck', shade: Math.random() };
+    if (dist(p.x, p.y, spawn.x, spawn.y) < 160) continue;
+    if (obstacles.some(o => Math.abs(o.x + o.w / 2 - p.x) < (o.w + w) / 2 + 8 && Math.abs(o.y + o.h / 2 - p.y) < (o.h + h) / 2 + 8)) continue;
+    obstacles.push(rect);
+  }
+
+  // extraction points: intersections far from spawn
+  const spots = [];
+  for (let i = 0; i < roadX.length; i++) {
+    for (let j = 0; j < roadY.length; j++) {
+      const d = dist(roadX[i], roadY[j], spawn.x, spawn.y);
+      if (d > size * 0.42) spots.push({ x: roadX[i], y: roadY[j], d });
+    }
+  }
+  shuffle(spots);
+  const names = ['废弃车库', '地铁口', '信号塔', '直升机坪'];
+  for (let k = 0; k < zone.extracts && spots.length; k++) {
+    let spot = spots[k];
+    let guard = 0;
+    while (run.extracts.some(e => dist(e.x, e.y, spot.x, spot.y) < 420) && guard++ < spots.length) spot = spots[(k + guard) % spots.length];
+    run.extracts.push({
+      x: spot.x, y: spot.y, r: 92, name: names[k % names.length],
+      hold: 18, progress: 0, inside: false, waveT: 1.4, pulsing: 0
+    });
+  }
+  if (!run.extracts.length) run.extracts.push({ x: size / 2, y: size / 2, r: 92, name: '车库', hold: 18, progress: 0, inside: false, waveT: 2 });
+
+  // loot
+  let guard = 0;
+  while (run.loots.length < zone.loot && guard++ < zone.loot * 30) {
+    const p = randomRoadPoint(46, 46);
+    if (run.loots.some(l => dist(l.x, l.y, p.x, p.y) < 56)) continue;
+    if (run.extracts.some(e => dist(e.x, e.y, p.x, p.y) < 80)) continue;
+    if (dist(p.x, p.y, spawn.x, spawn.y) < 110) continue;
+    if (obstacles.some(o => pointInRect(p.x, p.y, o, 26))) continue;
+    const itemId = pick(zone.lootW);
+    run.loots.push({ x: p.x, y: p.y, itemId, kind: ITEMS[itemId].vessel, t: rand(0, 8) });
+  }
+
+  // enemies
+  const raiderCount = Math.floor(zone.raiders) + (Math.random() < zone.raiders % 1 ? 1 : 0);
+  const turretCount = Math.floor(zone.turrets) + (Math.random() < zone.turrets % 1 ? 1 : 0);
+  const eliteCount = Math.floor(zone.elites) + (Math.random() < zone.elites % 1 ? 1 : 0);
+  let placed = 0;
+  guard = 0;
+  while (placed < zone.enemies && guard++ < zone.enemies * 40) {
+    const p = randomRoadPoint(60, 60);
+    if (dist(p.x, p.y, spawn.x, spawn.y) < 520) continue;
+    if (run.extracts.some(e => dist(e.x, e.y, p.x, p.y) < 130)) continue;
+    if (obstacles.some(o => pointInRect(p.x, p.y, o, 22))) continue;
+    const runner = Math.random() < zone.runners;
+    spawnEnemy(runner ? 'runner' : 'walker', p.x, p.y);
+    placed++;
+  }
+  for (let i = 0; i < raiderCount; i++) {
+    const p = randomRoadPoint(40, 40);
+    if (dist(p.x, p.y, spawn.x, spawn.y) < 700) continue;
+    spawnEnemy('raider', p.x, p.y);
+  }
+  for (let i = 0; i < turretCount; i++) {
+    const ix = randInt(1, roadX.length - 2), iy = randInt(1, roadY.length - 2);
+    const x = roadX[ix], y = roadY[iy];
+    if (dist(x, y, spawn.x, spawn.y) < 600) continue;
+    spawnEnemy('turret', x, y);
+  }
+  for (let i = 0; i < eliteCount; i++) {
+    const p = randomRoadPoint(40, 40);
+    if (dist(p.x, p.y, spawn.x, spawn.y) < 900) continue;
+    spawnEnemy('elite', p.x, p.y);
+  }
+
+  // ground decoration
+  for (let i = 0; i < 430; i++) {
+    const p = randomRoadPoint(10, 10);
+    const kindRoll = Math.random();
+    run.decor.push({
+      x: p.x, y: p.y,
+      r: rand(2, 7),
+      a: rand(0.05, 0.16),
+      kind: kindRoll < 0.42 ? 'stain' : kindRoll < 0.66 ? 'patch' : kindRoll < 0.84 ? 'debris' : 'puddle',
+      rot: rand(0, 6.28)
+    });
+  }
+  for (let i = 0; i < 40; i++) {
+    const p = randomRoadPoint(12, 12);
+    run.cracks.push({ x: p.x, y: p.y, pts: Array.from({ length: randInt(3, 6) }, () => ({ x: rand(-26, 26), y: rand(-26, 26) })) });
+  }
+}
+
+function randomRoadPoint(padX, padY) {
+  const size = run.mapSize;
+  const pad = 40;
+  if (Math.random() < 0.5) {
+    const y = pick(run.roadY) + rand(-(CITY.ROAD / 2 - 20), CITY.ROAD / 2 - 20);
+    return { x: rand(pad, size - pad), y };
+  }
+  const x = pick(run.roadX) + rand(-(CITY.ROAD / 2 - 20), CITY.ROAD / 2 - 20);
+  return { x, y: rand(pad, size - pad) };
+}
+
+function spawnEnemy(type, x, y) {
+  const base = { x, y, vx: 0, vy: 0, angle: rand(0, 6.28), hitFlash: 0, alerted: false, wander: rand(0, 6.28), cd: rand(0.5, 2) };
+  if (type === 'walker') Object.assign(base, { type, hp: 46, maxHp: 46, speed: rand(62, 84), radius: 13, dmg: 8 });
+  else if (type === 'runner') Object.assign(base, { type, hp: 28, maxHp: 28, speed: rand(132, 158), radius: 11, dmg: 6 });
+  else if (type === 'raider') Object.assign(base, { type, hp: 130, maxHp: 130, speed: 128, radius: 19, dmg: 8 });
+  else if (type === 'turret') Object.assign(base, { type, hp: 110, maxHp: 110, speed: 0, radius: 16, dmg: 9 });
+  else Object.assign(base, { type: 'elite', hp: 300, maxHp: 300, speed: 54, radius: 25, dmg: 16 });
+  run.enemies.push(base);
+}
+
+function spawnWave(n, around) {
+  const car = run.car;
+  for (let i = 0; i < n; i++) {
+    if (run.enemies.length > 64) return;
+    let p = null;
+    for (let k = 0; k < 10; k++) {
+      const a = rand(0, Math.PI * 2);
+      const d = around || rand(430, 620);
+      const x = car.x + Math.cos(a) * d;
+      const y = car.y + Math.sin(a) * d;
+      if (x < 40 || y < 40 || x > run.mapSize - 40 || y > run.mapSize - 40) continue;
+      if (run.obstacles.some(o => pointInRect(x, y, o, 10))) continue;
+      p = { x, y };
+      break;
+    }
+    if (!p) continue;
+    spawnEnemy(Math.random() < 0.22 ? 'runner' : 'walker', p.x, p.y);
+    run.enemies[run.enemies.length - 1].alerted = true;
+  }
+}
+
+/* ---------------- run start ---------------- */
+function startRun(zoneId) {
+  const zone = ZONE_BY_ID[zoneId] || ZONES[0];
+  const st = computeStats();
+  resizeCanvas();
+  $('baseScreen').classList.add('hidden');
+  $('runScreen').classList.remove('hidden');
+  $('resultModal').classList.add('hidden');
+  $('pauseModal').classList.add('hidden');
+  $('dmgFlash').style.opacity = '0';
+
+  run = {
+    active: true, paused: false, finished: false,
+    zone, stats: st, mapSize: 2200, time: 0,
+    car: { x: 0, y: 0, angle: 0, vx: 0, vy: 0, turret: 0, fireCd: 0, shake: 0, nitro: 0, nitroCd: 0, drift: 0, hitFlash: 0, boost: 0 },
+    cam: { x: 0, y: 0, zoom: 1, shake: 0 },
+    noise: 12, kills: 0, rams: 0, looted: [], lootValue: 0,
+    obstacles: [], loots: [], enemies: [], bullets: [], ebullets: [], particles: [], marks: [],
+    extracts: [], decor: [], cracks: [], prompt: null, lootProgress: 0, lootTarget: null,
+    inExtract: null, hordeT: 8, stallT: 0, dmgFlash: 0,
+    weapon: st.weapon, repairUsed: false, weatherT: 0, weatherP: [], ammoWarn: 0, flashCd: 0, maul: 0,
+    warnedFuel: false, warnedHp: false, warnedEmpty: false,
+    timeOfDay: zone.weather === 'night' ? 0.2 : 1
+  };
+  state.hp = clamp(state.hp, 1, st.maxHp);
+  state.fuel = clamp(state.fuel, 1, st.maxFuel);
+  state.ammo = clamp(state.ammo, 0, st.maxAmmo);
+
+  buildCity(zone);
+  buildWeather();
+
+  $('hudZone').textContent = zone.name;
+  $('extractBanner').classList.add('hidden');
+  $('btnEmergency').classList.add('hidden');
+  $('btnUseFuel').classList.add('hidden');
+  $('promptTitle').textContent = '按住 E 搜刮';
+  $('promptBarFill').style.width = '0%';
+  $('centerPrompt').classList.add('hidden');
+  $('btnTnitro').style.opacity = st.nitro ? '1' : '0.35';
+  $('hudNitro').classList.toggle('hidden', !st.nitro);
+  document.querySelectorAll('#tabbar button').forEach(b => b.classList.remove('on'));
+  Sound.init();
+  Sound.engineStart && Sound.engineStart();
+  Sound.engine(0.2, true);
+
+  lastT = performance.now();
+  hudClock = 0;
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = requestAnimationFrame(loop);
+  toast(`${zone.name} · 搜索物资，找到撤离点`, 'warn');
+}
+
+function loop(now) {
+  if (!run || !run.active) return;
+  const dt = clamp((now - lastT) / 1000, 0.0001, 0.05);
+  lastT = now;
+  if (!run.paused) {
+    updateRun(dt);
+    renderRun();
+  }
+  if (run && run.active) rafId = requestAnimationFrame(loop);
+}
+
+/* ---------------- simulation ---------------- */
+function updateRun(dt) {
+  const car = run.car;
+  const st = run.stats;
+  run.time += dt;
+  run.weatherT += dt;
+
+  const speed = Math.hypot(car.vx, car.vy);
+  const speedRatio = clamp(speed / (340 * st.speed), 0, 1.3);
+
+  // ---- input ----
+  let throttle = (input.keys['KeyW'] || input.keys['ArrowUp'] ? 1 : 0) - (input.keys['KeyS'] || input.keys['ArrowDown'] ? 1 : 0);
+  let steer = (input.keys['KeyD'] || input.keys['ArrowRight'] ? 1 : 0) - (input.keys['KeyA'] || input.keys['ArrowLeft'] ? 1 : 0);
+  if (Math.abs(input.joy.x) > 0.12) steer = input.joy.x;
+  if (Math.abs(input.joy.y) > 0.12) throttle = -input.joy.y;
+  throttle = clamp(throttle, -1, 1);
+  steer = clamp(steer, -1, 1);
+
+  const wantNitro = (input.keys['ShiftLeft'] || input.keys['ShiftRight'] || input.nitro) && st.nitro && state.fuel > 4 && car.nitroCd <= 0;
+  if (wantNitro && car.nitro <= 0) car.nitro = 1.6;
+  if (car.nitroCd > 0) car.nitroCd -= dt;
+  if (car.nitro > 0) {
+    car.nitro -= dt;
+    if (car.nitro <= 0) car.nitroCd = 1.2;
+  }
+  const boosting = car.nitro > 0;
+  car.boost = lerp(car.boost || 0, boosting ? 1 : 0, 1 - Math.pow(0.001, dt));
+
+  const drifting = !!input.keys['Space'];
+  const dirX = Math.cos(car.angle), dirY = Math.sin(car.angle);
+  const fwdSpeed = car.vx * dirX + car.vy * dirY;
+
+  // steering scales with speed, flips in reverse, sharper while drifting
+  if (Math.abs(fwdSpeed) > 8) {
+    const turnRate = 2.85 * st.turn * (drifting ? 1.42 : 1) * clamp(Math.abs(fwdSpeed) / 150, 0, 1) * (fwdSpeed < 0 ? -1 : 1);
+    car.angle += steer * turnRate * dt;
+  }
+
+  const maxSpeed = 335 * st.speed * (boosting ? 1.45 : 1);
+  if (throttle !== 0 && state.fuel > 0) {
+    const accel = 560 * st.accel * (boosting ? 1.55 : 1) * (throttle > 0 ? 1 : 0.62);
+    car.vx += Math.cos(car.angle) * throttle * accel * dt;
+    car.vy += Math.sin(car.angle) * throttle * accel * dt;
+    // fuel + noise
+    const burn = (0.42 + 0.62 * Math.abs(throttle) + (boosting ? 2.4 : 0)) * st.fuelUse;
+    state.fuel = Math.max(0, state.fuel - burn * dt);
+    run.noise = Math.min(100, run.noise + (boosting ? 30 : 9) * st.noise * dt);
+    if (Math.random() < (drifting || boosting ? 0.85 : 0.35)) {
+      run.particles.push({
+        x: car.x - dirX * 17 + rand(-5, 5), y: car.y - dirY * 17 + rand(-5, 5),
+        vx: -dirX * rand(10, 50) + rand(-25, 25), vy: -dirY * rand(10, 50) + rand(-25, 25),
+        life: rand(0.25, 0.55), max: 0.55, size: drifting ? rand(3, 6) : rand(2, 4),
+        color: boosting ? '#67e8f9' : drifting ? '#9c8f7d' : '#6b6257', kind: 'dust'
+      });
+    }
+  } else {
+    run.noise = Math.max(6, run.noise - 11 * dt);
+  }
+
+  // lateral grip: handbrake breaks traction
+  const rx = -dirY, ry = dirX;
+  const lat = car.vx * rx + car.vy * ry;
+  const grip = drifting ? 1.9 : 6.6;
+  car.vx -= rx * lat * Math.min(1, grip * dt);
+  car.vy -= ry * lat * Math.min(1, grip * dt);
+
+  // drag & cap
+  const drag = drifting ? 1.9 : 1.05;
+  car.vx *= 1 - drag * dt;
+  car.vy *= 1 - drag * dt;
+  let spd = Math.hypot(car.vx, car.vy);
+  if (spd > maxSpeed) { car.vx = car.vx / spd * maxSpeed; car.vy = car.vy / spd * maxSpeed; spd = maxSpeed; }
+
+  // drift marks
+  if (drifting && spd > 110 && Math.random() < 0.5) {
+    run.marks.push({ x: car.x - dirX * 14, y: car.y - dirY * 14, a: car.angle, life: 6, w: 3 });
+    if (run.marks.length > 160) run.marks.shift();
+  }
+
+  // move + collide
+  car.x += car.vx * dt;
+  car.y += car.vy * dt;
+  const M = 24;
+  if (car.x < M) { car.x = M; car.vx = Math.abs(car.vx) * 0.4; }
+  if (car.x > run.mapSize - M) { car.x = run.mapSize - M; car.vx = -Math.abs(car.vx) * 0.4; }
+  if (car.y < M) { car.y = M; car.vy = Math.abs(car.vy) * 0.4; }
+  if (car.y > run.mapSize - M) { car.y = run.mapSize - M; car.vy = -Math.abs(car.vy) * 0.4; }
+
+  let impact = 0;
+  for (const obs of run.obstacles) {
+    if (obs.x > car.x + 60 || obs.x + obs.w < car.x - 60 || obs.y > car.y + 60 || obs.y + obs.h < car.y - 60) continue;
+    const hit = circleRectResolve(car.x, car.y, 16, obs);
+    if (!hit) continue;
+    car.x += hit.nx * (hit.depth + 0.5);
+    car.y += hit.ny * (hit.depth + 0.5);
+    const vn = car.vx * hit.nx + car.vy * hit.ny;
+    if (vn < 0) { car.vx -= vn * hit.nx * 1.45; car.vy -= vn * hit.ny * 1.45; }
+    impact = Math.max(impact, -vn);
+    if (obs.type === 'lot') { /* drive over lots */ }
+  }
+  if (impact > 100) {
+    car.shake = Math.min(0.45, impact / 900);
+    const dmg = Math.round((impact - 90) * 0.05 * (1 - st.impactResist));
+    if (dmg > 0) { damageCar(dmg, 'crash'); Sound.crash(); run.noise = Math.min(100, run.noise + 6); }
+    for (let i = 0; i < 6; i++) {
+      run.particles.push({ x: car.x, y: car.y, vx: rand(-90, 90), vy: rand(-90, 90), life: rand(0.15, 0.35), max: 0.35, size: rand(1.5, 3), color: '#ffd27a', kind: 'spark' });
+    }
+  }
+  if (car.shake > 0) car.shake = Math.max(0, car.shake - dt * 1.6);
+
+  // ---- aiming & firing ----
+  const carSX = (car.x - run.cam.x) * (run.cam.zoom || 1) + CW / 2;
+  const carSY = (car.y - run.cam.y) * (run.cam.zoom || 1) + CH / 2;
+  let aim;
+  const autoTarget = nearestEnemy(car.x, car.y, 760);
+  if (input.touch && autoTarget) aim = Math.atan2(autoTarget.y - car.y, autoTarget.x - car.x);
+  else aim = Math.atan2(input.mouse.y - carSY, input.mouse.x - carSX);
+  car.turret += angleDiff(car.turret, aim) * Math.min(1, 16 * dt);
+
+  if (car.fireCd > 0) car.fireCd -= dt;
+  if (run.ammoWarn > 0) run.ammoWarn -= dt;
+  if (run.flashCd > 0) run.flashCd -= dt;
+  const firing = input.mouse.down || input.fire;
+  if (firing) {
+    const w = WEAPONS[run.weapon];
+    if (state.ammo >= w.ammo) {
+      if (car.fireCd <= 0) {
+        car.fireCd = w.cd;
+        state.ammo -= w.ammo;
+        run.noise = Math.min(100, run.noise + 3.5 * w.ammo * st.noise);
+        Sound.shoot(run.weapon === 'grenade' ? 'grenade' : run.weapon === 'shotgun' ? 'shotgun' : run.weapon === 'twin' ? 'twin' : 'mg');
+        const bx = car.x + Math.cos(car.turret) * 22;
+        const by = car.y + Math.sin(car.turret) * 22;
+        for (let p = 0; p < (w.pellets || 1); p++) {
+          const a = car.turret + rand(-w.spread, w.spread);
+          run.bullets.push({
+            x: bx, y: by, px: bx, py: by,
+            vx: Math.cos(a) * w.speed, vy: Math.sin(a) * w.speed,
+            life: w.grenade ? 1.15 : 0.72, dmg: w.dmg,
+            kind: w.grenade ? 'grenade' : 'bullet', radius: w.radius || 0
+          });
+        }
+        car.shake = Math.max(car.shake, w.grenade ? 0.16 : 0.05);
+        for (let i = 0; i < 3; i++) {
+          run.particles.push({ x: bx, y: by, vx: Math.cos(car.turret) * rand(60, 160) + rand(-30, 30), vy: Math.sin(car.turret) * rand(60, 160) + rand(-30, 30), life: 0.12, max: 0.12, size: 3, color: '#ffe08a', kind: 'muzzle' });
+        }
+      }
+    } else if (run.ammoWarn <= 0 && firing) {
+      run.ammoWarn = 1.6;
+      Sound.error();
+      toast('弹药耗尽 —— 回基地补充', 'bad');
+    }
+  }
+
+  updateBullets(dt);
+  updateEnemies(dt);
+  updateLoot(dt);
+  updateExtraction(dt);
+  updateParticles(dt);
+  updateCamera(dt, spd);
+  updateHUD(dt);
+
+  // repair kit
+  if (st.repairKit && !run.repairUsed && state.hp <= st.maxHp * 0.25) {
+    run.repairUsed = true;
+    state.hp = Math.min(st.maxHp, state.hp + 45);
+    Sound.upgrade();
+    toast('应急修理包启动：装甲 +45', 'ok');
+  }
+
+  // fail states
+  if (state.hp <= 0) { endRun(false, { reason: 'destroyed' }); return; }
+  if (state.fuel <= 0) {
+    run.stallT += dt;
+    if (spd < 9) {
+      if (run.stallT > 2.2) { endRun(false, { reason: 'outoffuel' }); return; }
+    }
+  } else run.stallT = 0;
+}
+
+function damageCar(amount, cause) {
+  if (!run || run.finished) return;
+  state.hp = Math.max(0, state.hp - amount);
+  run.dmgFlash = Math.min(1, run.dmgFlash + amount / 30);
+  if (run.flashCd > 0) return;
+  run.flashCd = 0.3;
+  $('dmgFlash').style.opacity = String(clamp(0.15 + amount / 60, 0, 0.5));
+  clearTimeout(damageCar._t);
+  damageCar._t = setTimeout(() => { $('dmgFlash').style.opacity = '0'; }, 150);
+}
+
+function nearestEnemy(x, y, maxD) {
+  let best = null, bd = maxD * maxD;
+  for (const e of run.enemies) {
+    if (e.type === 'turret' && e.hp <= 0) continue;
+    const d = (e.x - x) ** 2 + (e.y - y) ** 2;
+    if (d < bd) { bd = d; best = e; }
+  }
+  return best;
+}
+
+function updateBullets(dt) {
+  for (let i = run.bullets.length - 1; i >= 0; i--) {
+    const b = run.bullets[i];
+    b.px = b.x; b.py = b.y;
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    b.life -= dt;
+    let dead = b.life <= 0;
+    // walls
+    if (!dead) {
+      for (const obs of run.obstacles) {
+        if (obs.type === 'lot') continue;
+        if (b.x < obs.x - 10 || b.x > obs.x + obs.w + 10 || b.y < obs.y - 10 || b.y > obs.y + obs.h + 10) continue;
+        if (segmentHitsRect(b.px, b.py, b.x, b.y, obs)) {
+          if (b.kind === 'grenade') explode(b.x, b.y, b.radius, b.dmg);
+          else {
+            for (let k = 0; k < 3; k++) run.particles.push({ x: b.x, y: b.y, vx: rand(-60, 60), vy: rand(-60, 60), life: 0.2, max: 0.2, size: 2, color: '#fde68a', kind: 'spark' });
+          }
+          dead = true; break;
+        }
+      }
+    }
+    // enemies
+    if (!dead) {
+      for (let j = run.enemies.length - 1; j >= 0; j--) {
+        const e = run.enemies[j];
+        if (Math.hypot(b.x - e.x, b.y - e.y) < e.radius + 5) {
+          if (b.kind === 'grenade') { explode(b.x, b.y, b.radius, b.dmg); }
+          else hitEnemy(e, b.dmg);
+          dead = true; break;
+        }
+      }
+    }
+    if (dead) run.bullets.splice(i, 1);
+  }
+
+  // enemy bullets
+  for (let i = run.ebullets.length - 1; i >= 0; i--) {
+    const b = run.ebullets[i];
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    b.life -= dt;
+    if (b.life <= 0) { run.ebullets.splice(i, 1); continue; }
+    if (dist(b.x, b.y, run.car.x, run.car.y) < 18) {
+      damageCar(b.dmg, 'shot');
+      Sound.hit();
+      for (let k = 0; k < 4; k++) run.particles.push({ x: b.x, y: b.y, vx: rand(-70, 70), vy: rand(-70, 70), life: 0.25, max: 0.25, size: 2.5, color: '#ffb4a2', kind: 'spark' });
+      run.ebullets.splice(i, 1);
+    }
+  }
+}
+
+function explode(x, y, radius, dmg) {
+  Sound.explode();
+  run.cam.shake = 0.55;
+  run.noise = Math.min(100, run.noise + 16);
+  for (let k = 0; k < 26; k++) {
+    const a = rand(0, 6.28), s = rand(40, 240);
+    run.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(0.3, 0.8), max: 0.8, size: rand(2, 6), color: k % 3 ? '#f59e0b' : '#ef4444', kind: 'fire' });
+  }
+  run.particles.push({ x, y, vx: 0, vy: 0, life: 0.45, max: 0.45, size: radius, color: 'rgba(255,180,80,0.25)', kind: 'blast' });
+  for (let j = run.enemies.length - 1; j >= 0; j--) {
+    const e = run.enemies[j];
+    const d = dist(x, y, e.x, e.y);
+    if (d < radius + e.radius) hitEnemy(e, dmg * (1 - d / (radius + e.radius) * 0.55));
+  }
+}
+
+function hitEnemy(e, dmg) {
+  e.hp -= dmg;
+  e.hitFlash = 0.12;
+  e.alerted = true;
+  if (run.particles.length < 260) {
+    for (let k = 0; k < 3; k++) run.particles.push({ x: e.x, y: e.y, vx: rand(-80, 80), vy: rand(-80, 80), life: rand(0.15, 0.4), max: 0.4, size: rand(2, 4), color: '#b91c1c', kind: 'blood' });
+  }
+  if (e.hp <= 0) killEnemy(e);
+}
+
+function killEnemy(e) {
+  const idx = run.enemies.indexOf(e);
+  if (idx === -1) return;
+  run.enemies.splice(idx, 1);
+  run.kills++;
+  Sound.hit();
+  run.cam.shake = Math.max(run.cam.shake, e.type === 'elite' ? 0.5 : 0.12);
+  const n = e.type === 'elite' ? 22 : 9;
+  for (let k = 0; k < n; k++) {
+    const a = rand(0, 6.28), s = rand(30, e.type === 'elite' ? 190 : 120);
+    run.particles.push({ x: e.x, y: e.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(0.3, 0.7), max: 0.7, size: rand(2, 5), color: k % 4 === 0 ? '#7f1d1d' : '#b91c1c', kind: 'blood' });
+  }
+  if (e.type === 'elite') {
+    const table = run.zone.lootW.filter(id => id !== 'artifact');
+    for (let k = 0; k < 3; k++) {
+      const id = pick(table.length ? table : ['medkit']);
+      run.loots.push({ x: e.x + rand(-24, 24), y: e.y + rand(-24, 24), itemId: id, kind: ITEMS[id].vessel, t: rand(0, 8) });
+    }
+    toast('精英感染者倒下，掉落物资！', 'ok');
+  }
+}
+
+function updateEnemies(dt) {
+  const car = run.car;
+  const st = run.stats;
+  const aggroR = 280 + run.noise * 2.2;
+  const speed = Math.hypot(car.vx, car.vy);
+
+  for (let i = run.enemies.length - 1; i >= 0; i--) {
+    const e = run.enemies[i];
+    if (e.hitFlash > 0) e.hitFlash -= dt;
+    const dx = car.x - e.x, dy = car.y - e.y;
+    const d = Math.hypot(dx, dy) || 1;
+    const ang = Math.atan2(dy, dx);
+
+    if (e.type === 'walker' || e.type === 'runner' || e.type === 'elite') {
+      if (!e.alerted && d < (e.type === 'runner' ? 520 : aggroR)) e.alerted = true;
+      if (e.alerted) {
+        e.angle = lerp(e.angle, ang, 1 - Math.pow(0.001, dt * 3));
+        const sp = e.speed * (1 + Math.min(0.5, run.noise / 220));
+        e.vx = Math.cos(ang) * sp;
+        e.vy = Math.sin(ang) * sp;
+      } else {
+        e.wander += dt * 0.7;
+        e.vx = Math.cos(e.wander) * e.speed * 0.22;
+        e.vy = Math.sin(e.wander) * e.speed * 0.22;
+        e.angle = e.wander;
+      }
+      // contact
+      if (d < e.radius + 17) {
+        const impactSpd = Math.hypot(car.vx, car.vy);
+        if (impactSpd > 135) {
+          killEnemy(e);
+          run.rams++;
+          const dmg = Math.max(1, Math.round(3.5 * (1 - st.ramResist)));
+          damageCar(dmg, 'ram');
+          car.vx *= 0.9; car.vy *= 0.9;
+          run.cam.shake = Math.max(run.cam.shake, 0.18);
+          continue;
+        } else {
+          // mauling: accumulate, capped so a crowd cannot instantly delete the car
+          run.maul = (run.maul || 0) + e.dmg * (e.type === 'elite' ? 1.8 : 1);
+          const R = e.radius + 16;
+          e.x += (car.x - Math.cos(ang) * R - e.x) * 0.5;
+          e.y += (car.y - Math.sin(ang) * R - e.y) * 0.5;
+          if (Math.random() < 0.4) run.particles.push({ x: car.x + rand(-12, 12), y: car.y + rand(-12, 12), vx: rand(-50, 50), vy: rand(-50, 50), life: 0.2, max: 0.2, size: 2, color: '#ef4444', kind: 'blood' });
+        }
+      }
+    } else if (e.type === 'raider') {
+      if (d < 700) e.alerted = true;
+      if (e.alerted) {
+        // keep a firing distance, strafe a little
+        const want = 240;
+        const move = d > want + 40 ? 1 : d < want - 40 ? -1 : 0;
+        const strafe = Math.sin(run.time * 0.7 + e.wander) * 0.5;
+        e.angle = lerp(e.angle, ang, 1 - Math.pow(0.001, dt * 2));
+        e.vx = (Math.cos(ang) * move + Math.cos(ang + Math.PI / 2) * strafe) * e.speed;
+        e.vy = (Math.sin(ang) * move + Math.sin(ang + Math.PI / 2) * strafe) * e.speed;
+        e.cd -= dt;
+        if (e.cd <= 0 && d < 560) {
+          e.cd = rand(1.2, 1.9);
+          const lead = 0.12;
+          const tx = car.x + car.vx * lead, ty = car.y + car.vy * lead;
+          const ba = Math.atan2(ty - e.y, tx - e.x) + rand(-0.05, 0.05);
+          run.ebullets.push({ x: e.x + Math.cos(ba) * 22, y: e.y + Math.sin(ba) * 22, vx: Math.cos(ba) * 620, vy: Math.sin(ba) * 620, life: 1.5, dmg: 6 });
+          Sound.tone(240, 0.05, 'square', 0.04, 120);
+        }
+      } else { e.vx = 0; e.vy = 0; }
+      if (d < e.radius + 17 && speed > 150) {
+        hitEnemy(e, 60);
+        damageCar(8 * (1 - st.ramResist), 'ram');
+        run.cam.shake = 0.4;
+      }
+    } else if (e.type === 'turret') {
+      e.cd -= dt;
+      if (d < 520) {
+        e.alerted = true;
+        e.angle = lerp(e.angle, ang, 1 - Math.pow(0.001, dt * 5));
+        if (e.cd <= 0) {
+          e.cd = rand(1.4, 2.1);
+          const tx = car.x + car.vx * 0.1, ty = car.y + car.vy * 0.1;
+          const ba = Math.atan2(ty - e.y, tx - e.x);
+          run.ebullets.push({ x: e.x + Math.cos(ba) * 18, y: e.y + Math.sin(ba) * 18, vx: Math.cos(ba) * 700, vy: Math.sin(ba) * 700, life: 1.1, dmg: 7 });
+          Sound.tone(300, 0.06, 'square', 0.05, 160);
+        }
+      } else e.alerted = false;
+    }
+
+    // integrate
+    e.x += e.vx * dt;
+    e.y += e.vy * dt;
+    e.x = clamp(e.x, 30, run.mapSize - 30);
+    e.y = clamp(e.y, 30, run.mapSize - 30);
+
+    // building avoidance (not for turrets)
+    if (e.type !== 'turret') {
+      for (const obs of run.obstacles) {
+        if (obs.type === 'lot') continue;
+        if (obs.x > e.x + 40 || obs.x + obs.w < e.x - 40 || obs.y > e.y + 40 || obs.y + obs.h < e.y - 40) continue;
+        const hit = circleRectResolve(e.x, e.y, e.radius, obs);
+        if (hit) {
+          e.x += hit.nx * hit.depth;
+          e.y += hit.ny * hit.depth;
+          if (hit.nx !== 0) e.vx *= 0.4; else e.vy *= 0.4;
+        }
+      }
+    }
+  }
+
+  // crowd separation (cheap)
+  if (run.maul > 0) {
+    damageCar(Math.min(28, run.maul) * dt, 'maul');
+    run.maul = 0;
+  }
+  const es = run.enemies;
+  for (let i = 0; i < es.length; i++) {
+    for (let j = i + 1; j < es.length; j++) {
+      const a = es[i], b = es[j];
+      if (a.type === 'turret' || b.type === 'turret') continue;
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const min = a.radius + b.radius - 2;
+      const d2 = dx * dx + dy * dy;
+      if (d2 > 0.01 && d2 < min * min) {
+        const d = Math.sqrt(d2);
+        const push = (min - d) * 0.35;
+        const nx = dx / d, ny = dy / d;
+        a.x -= nx * push; a.y -= ny * push;
+        b.x += nx * push; b.y += ny * push;
+      }
+    }
+  }
+}
+
+function updateLoot(dt) {
+  const car = run.car;
+  const st = run.stats;
+  let nearest = null, nd = 78;
+  for (const l of run.loots) {
+    const d = dist(car.x, car.y, l.x, l.y);
+    if (d < nd) { nd = d; nearest = l; }
+  }
+  run.lootTarget = nearest;
+  const promptEl = $('centerPrompt');
+  const bannerVisible = run.inExtract;
+
+  if (nearest && !bannerVisible) {
+    const item = ITEMS[nearest.itemId];
+    const used = usedCargo();
+    const hasSpace = used + item.cap <= st.cargoCap;
+    promptEl.classList.remove('hidden');
+    if (!hasSpace) {
+      $('promptTitle').textContent = `⚠️ 货舱已满 · 无法装载 ${item.name}`;
+      $('promptBarFill').style.width = '0%';
+      $('promptHint').textContent = '回基地变卖或改装货舱';
+      run.lootProgress = 0;
+    } else {
+      $('promptTitle').textContent = `${input.touch || document.body.classList.contains('touch') ? '长按「搜刮」' : '按住 E'}抓取：${item.icon} ${item.name}（${item.cap} 格）`;
+      $('promptHint').textContent = `价值 💰${item.value}`;
+      if (input.loot) {
+        run.lootProgress += dt / item.lootTime * st.lootSpeed;
+        run.noise = Math.min(100, run.noise + item.noise * 0.5 * st.noise * dt);
+        if (run.lootProgress >= 1) {
+          nearest.collected = true;
+          run.loots.splice(run.loots.indexOf(nearest), 1);
+          state.cargo.push(nearest.itemId);
+          run.looted.push(nearest.itemId);
+          run.lootValue += item.value;
+          run.lootProgress = 0;
+          run.noise = Math.min(100, run.noise + item.noise);
+          Sound.loot();
+          toast(`已装载：${item.icon} ${item.name}`, 'ok');
+          for (let k = 0; k < 5; k++) run.particles.push({ x: nearest.x, y: nearest.y, vx: rand(-40, 40), vy: rand(-40, 40), life: 0.3, max: 0.3, size: 2, color: item.color, kind: 'spark' });
+          if (usedCargo() >= st.cargoCap) setTimeout(() => toast('货舱已满，该考虑撤离了', 'warn'), 260);
+        }
+      } else {
+        run.lootProgress = Math.max(0, run.lootProgress - dt * 1.6);
+      }
+      $('promptBarFill').style.width = `${clamp(run.lootProgress * 100, 0, 100)}%`;
+    }
+  } else {
+    run.lootProgress = 0;
+    if (promptEl) promptEl.classList.add('hidden');
+  }
+}
+
+function updateExtraction(dt) {
+  const car = run.car;
+  let active = null;
+  for (const ex of run.extracts) {
+    ex.inside = dist(car.x, car.y, ex.x, ex.y) < ex.r;
+    if (ex.inside) active = ex;
+  }
+  run.inExtract = active;
+  const banner = $('extractBanner');
+  if (active) {
+    active.progress += dt;
+    active.pulsing += dt;
+    banner.classList.remove('hidden');
+    $('extractLabel').textContent = `⚠️ ${active.name} · 守住撤离区`;
+    $('extractTimerText').textContent = `${Math.max(0, active.hold - active.progress).toFixed(1)}s`;
+    $('btnEmergency').classList.remove('hidden');
+    // waves
+    active.waveT -= dt;
+    if (active.waveT <= 0) {
+      active.waveT = rand(1.7, 2.6);
+      spawnWave(randInt(2, 3), rand(280, 420));
+      run.noise = Math.min(100, run.noise + 10);
+    }
+    if (active.progress >= active.hold) { endRun(true, { reason: 'extracted' }); return; }
+  } else {
+    banner.classList.add('hidden');
+    $('btnEmergency').classList.add('hidden');
+    for (const ex of run.extracts) {
+      if (ex.progress > 0) ex.progress = Math.max(0, ex.progress - dt * 0.6);
+    }
+  }
+
+  // noise horde
+  const threshold = 78 + run.stats.hordeResist;
+  if (run.noise > threshold) {
+    run.hordeT -= dt;
+    if (run.hordeT <= 0) {
+      run.hordeT = 7;
+      spawnWave(randInt(3, 5), rand(460, 660));
+      toast('尸潮被噪音吸引过来了！', 'bad');
+      Sound.alarm();
+    }
+  } else {
+    run.hordeT = Math.min(8, run.hordeT + dt * 0.5);
+  }
+}
+
+function updateParticles(dt) {
+  if (run.particles.length > 300) run.particles.splice(0, run.particles.length - 300);
+  for (let i = run.particles.length - 1; i >= 0; i--) {
+    const p = run.particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vx *= 1 - 2.2 * dt;
+    p.vy *= 1 - 2.2 * dt;
+    p.life -= dt;
+    if (p.life <= 0) run.particles.splice(i, 1);
+  }
+  for (let i = run.marks.length - 1; i >= 0; i--) {
+    run.marks[i].life -= dt;
+    if (run.marks[i].life <= 0) run.marks.splice(i, 1);
+  }
+}
+
+function updateCamera(dt, spd) {
+  const car = run.car;
+  const baseZoom = clamp(Math.min(CW, CH) / 900, 0.62, 1.06);
+  const ratio = clamp(spd / (335 * run.stats.speed), 0, 1.1);
+  const target = baseZoom * (1 - ratio * 0.10) * (car.boost > 0.15 ? 0.95 : 1);
+  run.cam.zoom = lerp(run.cam.zoom || baseZoom, target, 1 - Math.pow(0.002, dt));
+  const lookX = car.x + car.vx * 0.16;
+  const lookY = car.y + car.vy * 0.16;
+  run.cam.x = lerp(run.cam.x, lookX, 1 - Math.pow(0.0006, dt));
+  run.cam.y = lerp(run.cam.y, lookY, 1 - Math.pow(0.0006, dt));
+  const z = run.cam.zoom;
+  const halfW = CW / 2 / z, halfH = CH / 2 / z;
+  const maxX = run.mapSize - halfW, maxY = run.mapSize - halfH;
+  run.cam.x = maxX > halfW ? clamp(run.cam.x, halfW, maxX) : run.mapSize / 2;
+  run.cam.y = maxY > halfH ? clamp(run.cam.y, halfH, maxY) : run.mapSize / 2;
+  if (run.cam.shake > 0) run.cam.shake = Math.max(0, run.cam.shake - dt * 1.7);
+  run.cam.shakeX = (Math.random() - 0.5) * run.cam.shake * 26;
+  run.cam.shakeY = (Math.random() - 0.5) * run.cam.shake * 26;
+  Sound.engine(clamp(spd / (335 * run.stats.speed), 0, 1.2), true);
+}
+
+/* ---------------- HUD ---------------- */
+function updateHUD(dt) {
+  hudClock += dt;
+  if (hudClock < 0.05) return;
+  hudClock = 0;
+  const st = run.stats;
+  $('hudHpText').textContent = `${Math.ceil(state.hp)}/${st.maxHp}`;
+  $('hudHpBar').style.width = `${clamp(state.hp / st.maxHp * 100, 0, 100)}%`;
+  $('hudFuelText').textContent = `${Math.ceil(state.fuel)}/${st.maxFuel}`;
+  $('hudFuelBar').style.width = `${clamp(state.fuel / st.maxFuel * 100, 0, 100)}%`;
+  $('hudAmmoText').textContent = state.ammo;
+  $('hudWeaponName').textContent = WEAPONS[run.weapon].name;
+  const used = usedCargo();
+  $('hudCargo').textContent = `${used} / ${st.cargoCap}`;
+  $('hudCargo').classList.toggle('full', used >= st.cargoCap);
+  $('hudCargoValue').textContent = `💰${fmt(state.cargo.reduce((s, id) => s + ITEMS[id].value, 0))}`;
+  $('hudTimer').textContent = fmtTime(run.time);
+
+  const n = Math.round(run.noise);
+  $('hudNoiseBar').style.width = `${n}%`;
+  const bar = $('hudNoiseWrap');
+  bar.classList.toggle('warn', n >= 45 && n < 75);
+  bar.classList.toggle('bad', n >= 75);
+  const nt = $('hudNoiseText');
+  if (n < 45) { nt.textContent = '低'; nt.className = 'good'; }
+  else if (n < 75) { nt.textContent = '警戒'; nt.className = 'warn'; }
+  else { nt.textContent = '尸潮！'; nt.className = 'bad'; }
+
+  const hasFuelCan = state.cargo.includes('fuel');
+  $('btnUseFuel').classList.toggle('hidden', !hasFuelCan || state.fuel >= st.maxFuel);
+  $('btnTfuel').style.opacity = hasFuelCan ? '1' : '0.4';
+
+  if (!run.warnedFuel && state.fuel / st.maxFuel < 0.2) {
+    run.warnedFuel = true;
+    toast('燃油不足 20% —— 找到撤离点，或用货舱里的汽油桶', 'warn');
+  }
+  if (!run.warnedHp && state.hp / st.maxHp < 0.3) {
+    run.warnedHp = true;
+    toast('装甲严重受损，别再硬闯了', 'bad');
+    Sound.alarm();
+  }
+  if (!run.warnedEmpty && state.ammo <= 0) {
+    run.warnedEmpty = true;
+    toast('弹药打光了，靠近的感染者只能靠撞', 'warn');
+  }
+
+  if (run.dmgFlash > 0) run.dmgFlash = Math.max(0, run.dmgFlash - dt * 2);
+  renderMinimap();
+}
+
+/* ---------------- destroy / settle ---------------- */
+function unlockRandomBlueprint() {
+  const locked = MOD_LIST.filter(m => m.bp && !state.unlockedBp.includes(m.id));
+  if (!locked.length) return null;
+  const m = pick(locked);
+  state.unlockedBp.push(m.id);
+  return m;
+}
+
+function endRun(success, opts) {
+  opts = opts || {};
+  if (!run || run.finished) return;
+  run.finished = true;
+  run.active = false;
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = 0;
+  Sound.engine(0, false);
+  $('pauseModal').classList.add('hidden');
+  $('extractBanner').classList.add('hidden');
+  $('centerPrompt').classList.add('hidden');
+  $('dmgFlash').style.opacity = '0';
+
+  const st = run.stats;
+  const zone = run.zone;
+  const lootedValue = Math.round(run.lootValue);
+  const insured = state.insurance;
+  let lostCount = 0, lostValue = 0, fee = 0, keepRate = 1;
+
+  if (!success) {
+    keepRate = 0.35 + (insured ? 0.30 : 0) + 0.08 * facilityLevel('medbay');
+    if (opts.bail) keepRate = 0.65 + 0.08 * facilityLevel('medbay');
+    keepRate = clamp(keepRate, 0.2, 0.95);
+    const before = state.cargo.length;
+    state.cargo.sort((a, b) => ITEMS[b].value - ITEMS[a].value);
+    const keep = Math.round(before * keepRate);
+    lostCount = Math.max(0, before - keep);
+    lostValue = Math.round(state.cargo.slice(keep).reduce((s, id) => s + ITEMS[id].value, 0));
+    state.cargo = state.cargo.slice(0, keep);
+    if (!opts.bail) {
+      fee = 60;
+      state.credits = Math.max(0, state.credits - fee);
+      state.hp = 25;
+      state.fuel = Math.max(18, state.fuel);
+      state.ammo = Math.round(state.ammo * 0.5);
+    }
+    state.stats.deaths++;
+  }
+
+  // contracts
+  const completed = [];
+  if (success) {
+    for (const c of state.contracts) {
+      if (c.done) continue;
+      let inc = 0;
+      if (c.type === 'collect') inc = run.looted.filter(id => id === c.item).length;
+      else if (c.type === 'collectCat') inc = run.looted.filter(id => ITEMS[id] && ITEMS[id].cat === c.cat).length;
+      else if (c.type === 'kill') inc = run.kills;
+      else if (c.type === 'ram') inc = run.rams;
+      else if (c.type === 'haul') inc = run.looted.length;
+      else if (c.type === 'zone') inc = (zone.id === c.zoneId && lootedValue >= c.value) ? c.qty : 0;
+      else if (c.type === 'speed') inc = (zone.id === c.zoneId && run.time <= c.time && lootedValue >= c.value) ? c.qty : 0;
+      c.progress = Math.min(c.qty, c.progress + inc);
+      if (c.progress >= c.qty) { c.done = true; completed.push(c); }
+    }
+  }
+  completed.forEach(c => {
+    state.credits += c.rCredits;
+    state.scrap += c.rScrap;
+    state.stats.earned += c.rCredits;
+  });
+
+  // blueprint unlocks
+  const unlockedMods = [];
+  if (success) {
+    let bps = state.cargo.filter(id => id === 'blueprint').length;
+    for (let i = 0; i < bps; i++) {
+      const m = unlockRandomBlueprint();
+      if (!m) break;
+      const idx = state.cargo.indexOf('blueprint');
+      if (idx >= 0) state.cargo.splice(idx, 1);
+      unlockedMods.push(m);
+    }
+  }
+
+  // stats
+  state.stats.runs++;
+  state.stats.kills += run.kills;
+  state.stats.rams += run.rams;
+  state.stats.loot += run.looted.length;
+  if (success) state.stats.bestHaul = Math.max(state.stats.bestHaul, lootedValue);
+
+  // replace completed contracts
+  if (completed.length) {
+    state.contracts = state.contracts.filter(c => !c.done).concat(makeContractBatch(completed.length));
+  }
+  state.insurance = false;
+
+  // result screen
+  const modal = $('resultModal');
+  const badge = $('resultBadge');
+  const title = $('resultTitle');
+  const desc = $('resultDesc');
+
+  if (success) {
+    Sound.upgrade();
+    badge.className = 'mc-badge' + (opts.emergency ? ' gold' : '');
+    badge.textContent = opts.emergency ? '紧急撤离' : '撤离成功';
+    title.textContent = opts.emergency ? '丢下部分货物，保住了车' : '安全返回废土基地';
+    desc.textContent = opts.emergency
+      ? '你在撤离圈里直接呼叫了拖车，丢弃了部分货舱物资，但人车都回来了。'
+      : '你守住了撤离区，所有车上物资已安全入库。去变卖、改装，再挑更危险的区域。';
+  } else {
+    Sound.hit();
+    badge.className = 'mc-badge bad';
+    badge.textContent = '行动失败';
+    title.textContent = opts.bail ? '紧急脱离，弃车撤离' : opts.reason === 'outoffuel' ? '燃油耗尽，车辆抛锚' : '战车被打穿，救援拖回';
+    desc.textContent = opts.bail
+      ? '你放弃了这趟行程，保留了大部分物资，但车辆状态不会恢复。'
+      : '搜救队把你拖回了基地，但混乱中丢掉了大部分未固定的货物，还要付一笔救援费。';
+  }
+
+  const cargoValuation = Math.round(cargoValue());
+  const rows = [
+    ['带回物资', `${state.cargo.length} 件 · 估值 💰${fmt(cargoValuation)}`],
+    ['本趟搜刮', `${run.looted.length} 件 · 价值 💰${fmt(lootedValue)}`],
+    ['击杀 / 撞飞', `${run.kills} 只 / ${run.rams} 只`],
+    ['用时', fmtTime(run.time)],
+    ['区域', zone.name],
+    ['装甲剩余', `${Math.ceil(state.hp)} / ${st.maxHp}`]
+  ];
+  if (lostCount > 0) rows.push(['损失物资', `-${lostCount} 件（约 💰${fmt(lostValue)}）`]);
+  if (fee > 0) rows.push(['紧急救援费', `-💰${fee}`]);
+  if (completed.length) {
+    const totalC = completed.reduce((s, c) => s + c.rCredits, 0);
+    const totalS = completed.reduce((s, c) => s + c.rScrap, 0);
+    rows.push(['完成委托', `${completed.length} 个 · +💰${fmt(totalC)} +⚙️${totalS}`]);
+  }
+  $('resRows').innerHTML = rows.map(r => `<div class="rw"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
+
+  const note = $('resNote');
+  let noteHtml = '';
+  if (success && opts.emergency) noteHtml += `<div class="note">紧急撤离：丢弃了约 35% 的货舱物资。</div>`;
+  if (!success) noteHtml += `<div class="note">阵亡损失：保留 ${Math.round(keepRate * 100)}% 物资${insured ? '（保险生效）' : ''}${facilityLevel('medbay') ? `（医疗站 +${facilityLevel('medbay') * 8}%）` : ''}。</div>`;
+  if (unlockedMods.length) noteHtml += `<div class="note good">📜 图纸解锁：${unlockedMods.map(m => m.name).join('、')}（回到改装车间购买）</div>`;
+  if (!noteHtml) noteHtml = `<div class="note good">所有进度已自动保存。</div>`;
+  note.innerHTML = noteHtml;
+  note.style.display = 'block';
+
+  saveGame(true);
+  modal.classList.remove('hidden');
+  // refresh the base behind the modal
+  renderAll();
+}
+
+function closeResult() {
+  $('resultModal').classList.add('hidden');
+  $('runScreen').classList.add('hidden');
+  $('baseScreen').classList.remove('hidden');
+  $('pauseModal').classList.add('hidden');
+  document.body.dataset.mtab = 'vehicle';
+  document.querySelectorAll('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.mtab === 'vehicle'));
+  run = null;
+  Sound.engine(0, false);
+  renderAll();
+}
+
+/* ---------------- pause ---------------- */
+function pauseRun() {
+  if (!run || !run.active || run.paused) return;
+  run.paused = true;
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = 0;
+  Sound.engine(0, false);
+  $('pauseInfo').innerHTML = [
+    ['区域', run.zone.name],
+    ['已用时间', fmtTime(run.time)],
+    ['装甲', `${Math.ceil(state.hp)} / ${run.stats.maxHp}`],
+    ['货舱', `${usedCargo()} / ${run.stats.cargoCap}`],
+    ['车上物资估值', `💰${fmt(Math.round(state.cargo.reduce((s, id) => s + ITEMS[id].value, 0)))}`]
+  ].map(r => `<div class="rw"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
+  $('pauseModal').classList.remove('hidden');
+}
+
+function resumeRun() {
+  if (!run || !run.paused) return;
+  run.paused = false;
+  $('pauseModal').classList.add('hidden');
+  lastT = performance.now();
+  rafId = requestAnimationFrame(loop);
+  Sound.engine(0.2, true);
+}
+
+/* ---------------- run helpers ---------------- */
+function useFuelCan() {
+  if (!run || run.finished) return;
+  const idx = state.cargo.indexOf('fuel');
+  if (idx < 0) { toast('货舱里没有桶装汽油', 'warn'); Sound.error(); return; }
+  const st = run.stats;
+  if (state.fuel >= st.maxFuel) { toast('油箱已经是满的', 'warn'); return; }
+  state.cargo.splice(idx, 1);
+  state.fuel = Math.min(st.maxFuel, state.fuel + 40);
+  Sound.loot();
+  toast('消耗 1 桶汽油，燃油 +40', 'ok');
+  updateHUD(1);
+}
+
+function emergencyExtract() {
+  if (!run || !run.active) return;
+  if (!run.inExtract) { toast('必须在撤离圈内才能紧急撤离', 'warn'); return; }
+  // drop 35% of cargo, keep the rest
+  const before = state.cargo.length;
+  state.cargo.sort((a, b) => ITEMS[b].value - ITEMS[a].value);
+  const keep = Math.round(before * 0.65);
+  state.cargo = state.cargo.slice(0, keep);
+  endRun(true, { reason: 'emergency', emergency: true });
+}
+
+/* ---------------- input ---------------- */
+window.addEventListener('keydown', (e) => {
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'].includes(e.code)) e.preventDefault();
+  input.keys[e.code] = true;
+  if (!run || run.finished) return;
+  if (e.code === 'KeyE') input.loot = true;
+  if (e.code === 'KeyR') useFuelCan();
+  if (e.code === 'KeyQ') emergencyExtract();
+  if (e.code === 'Escape') { if (run.paused) resumeRun(); else pauseRun(); }
+});
+window.addEventListener('keyup', (e) => {
+  input.keys[e.code] = false;
+  if (e.code === 'KeyE') input.loot = false;
+});
+window.addEventListener('blur', () => {
+  input.keys = {}; input.fire = false; input.loot = false; input.mouse.down = false; input.nitro = false;
+  input.joy.x = 0; input.joy.y = 0;
+  if (run && run.active && !run.paused) pauseRun();
+});
+
+canvas.addEventListener('mousemove', (e) => {
+  const r = canvas.getBoundingClientRect();
+  input.mouse.x = e.clientX - r.left;
+  input.mouse.y = e.clientY - r.top;
+});
+canvas.addEventListener('mousedown', (e) => {
+  if (e.button !== 0) return;
+  input.mouse.down = true;
+  const r = canvas.getBoundingClientRect();
+  input.mouse.x = e.clientX - r.left;
+  input.mouse.y = e.clientY - r.top;
+});
+window.addEventListener('mouseup', () => { input.mouse.down = false; });
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+/* touch: joystick */
+const stickEl = $('stick');
+const knobEl = $('stickKnob');
+const stick = { id: null, active: false };
+function setStickFromEvent(e) {
+  const r = stickEl.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  let dx = (e.clientX - cx) / (r.width / 2 - 14);
+  let dy = (e.clientY - cy) / (r.height / 2 - 14);
+  const len = Math.hypot(dx, dy);
+  if (len > 1) { dx /= len; dy /= len; }
+  input.joy.x = dx; input.joy.y = dy;
+  knobEl.style.transform = `translate(${dx * (r.width / 2 - 30)}px, ${dy * (r.height / 2 - 30)}px)`;
+}
+function resetStick() {
+  stick.id = null; stick.active = false;
+  input.joy.x = 0; input.joy.y = 0;
+  knobEl.style.transform = 'translate(0,0)';
+}
+stickEl.addEventListener('pointerdown', (e) => {
+  e.preventDefault(); e.stopPropagation();
+  stick.id = e.pointerId; stick.active = true;
+  stickEl.setPointerCapture(e.pointerId);
+  input.touch = true;
+  document.body.classList.add('touch');
+  setStickFromEvent(e);
+});
+stickEl.addEventListener('pointermove', (e) => {
+  if (stick.id !== e.pointerId) return;
+  e.preventDefault();
+  setStickFromEvent(e);
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => {
+  stickEl.addEventListener(ev, (e) => { if (stick.id === e.pointerId) resetStick(); });
+});
+
+function bindHold(el, onDown, onUp) {
+  if (!el) return;
+  el.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    input.touch = true;
+    document.body.classList.add('touch');
+    el.classList.add('on');
+    onDown(e);
+  });
+  const up = (e) => { el.classList.remove('on'); onUp(e); };
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+  el.addEventListener('pointerleave', up);
+}
+
+bindHold($('btnTfire'), () => { input.fire = true; }, () => { input.fire = false; });
+bindHold($('btnTloot'), () => { input.loot = true; }, () => { input.loot = false; });
+bindHold($('btnTnitro'), () => { input.nitro = true; }, () => { input.nitro = false; });
+$('btnTfuel').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); useFuelCan(); });
+$('btnTfire').addEventListener('pointerdown', () => Sound.init());
+
+document.addEventListener('touchstart', () => {
+  if (!document.body.classList.contains('touch')) {
+    document.body.classList.add('touch');
+    input.touch = true;
+  }
+}, { passive: true, once: true });
+
+$('btnPause').addEventListener('click', pauseRun);
+$('btnResume').addEventListener('click', resumeRun);
+$('btnAbandon').addEventListener('click', () => {
+  $('pauseModal').classList.add('hidden');
+  endRun(false, { bail: true, reason: 'bail' });
+});
+$('btnPauseAudio').addEventListener('click', () => {
+  Sound.setEnabled(!Sound.enabled);
+  $('btnAudio').textContent = Sound.enabled ? '🔊' : '🔇';
+  $('btnPauseAudio').textContent = Sound.enabled ? '🔊 音效' : '🔇 音效';
+});
+$('btnUseFuel').addEventListener('click', useFuelCan);
+$('btnEmergency').addEventListener('click', emergencyExtract);
+$('btnBackToBase').addEventListener('click', closeResult);
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && run && run.active && !run.paused) pauseRun();
+});
+
+
+/* ===== render.js ===== */
+/* ============================================================
+   废土车手 — top-down renderer, weather, minimap
+   ============================================================ */
+
+/* ---------------- weather setup ---------------- */
+function buildWeather() {
+  run.weatherP = [];
+}
+
+/* ---------------- main render ---------------- */
+function renderRun() {
+  const car = run.car, cam = run.cam, zone = run.zone;
+  const z = cam.zoom || 1;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = zone.ground;
+  ctx.fillRect(0, 0, CW, CH);
+
+  const sx = cam.shakeX || 0, sy = cam.shakeY || 0;
+  ctx.save();
+  ctx.translate(CW / 2 + sx, CH / 2 + sy);
+  ctx.scale(z, z);
+  ctx.translate(-cam.x, -cam.y);
+
+  const vw = CW / z, vh = CH / z;
+  const left = cam.x - vw / 2 - 40, right = cam.x + vw / 2 + 40;
+  const top = cam.y - vh / 2 - 40, bottom = cam.y + vh / 2 + 40;
+
+  // asphalt
+  ctx.fillStyle = zone.road;
+  ctx.fillRect(0, 0, run.mapSize, run.mapSize);
+  ctx.fillStyle = 'rgba(255,255,255,0.012)';
+  ctx.fillRect(0, 0, run.mapSize, run.mapSize);
+
+  drawRoads(left, right, top, bottom);
+  drawDecor(left, right, top, bottom);
+  drawStreetlights(left, right, top, bottom);
+  drawBuildings(left, right, top, bottom);
+  drawExtracts(left, right, top, bottom);
+  drawWrecks(left, right, top, bottom);
+  drawMarks();
+  drawLoot(left, right, top, bottom);
+  drawEnemies(left, right, top, bottom);
+  drawCar(car);
+  drawBullets();
+  drawParticles();
+  drawCompass();
+
+  // map edge
+  ctx.strokeStyle = 'rgba(220,50,50,.5)';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(0, 0, run.mapSize, run.mapSize);
+
+  ctx.restore();
+
+  drawWeather();
+  drawSpeedLines();
+}
+
+function drawRoads(left, right, top, bottom) {
+  const size = run.mapSize;
+  ctx.save();
+  // centre dashed lines
+  ctx.strokeStyle = 'rgba(235,205,140,.16)';
+  ctx.lineWidth = 2.5;
+  ctx.setLineDash([26, 28]);
+  ctx.beginPath();
+  for (const x of run.roadX) {
+    if (x < left - 10 || x > right + 10) continue;
+    ctx.moveTo(x, Math.max(0, top));
+    ctx.lineTo(x, Math.min(size, bottom));
+  }
+  for (const y of run.roadY) {
+    if (y < top - 10 || y > bottom + 10) continue;
+    ctx.moveTo(Math.max(0, left), y);
+    ctx.lineTo(Math.min(size, right), y);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // zebra crossings at intersections
+  ctx.fillStyle = 'rgba(228,222,205,.085)';
+  for (const x of run.roadX) {
+    if (x < left - 60 || x > right + 60) continue;
+    for (const y of run.roadY) {
+      if (y < top - 60 || y > bottom + 60) continue;
+      for (let k = -3; k <= 3; k++) {
+        ctx.fillRect(x + k * 11 - 3.5, y - 44, 7, 15);
+        ctx.fillRect(x + k * 11 - 3.5, y + 29, 7, 15);
+        ctx.fillRect(x - 44, y + k * 11 - 3.5, 15, 7);
+        ctx.fillRect(x + 29, y + k * 11 - 3.5, 15, 7);
+      }
+    }
+  }
+  ctx.restore();
+}
+
+function drawStreetlights(left, right, top, bottom) {
+  for (const x of run.roadX) {
+    if (x < left - 160 || x > right + 160) continue;
+    for (const y of run.roadY) {
+      if (y < top - 160 || y > bottom + 160) continue;
+      const g = ctx.createRadialGradient(x, y, 8, x, y, 160);
+      g.addColorStop(0, 'rgba(255,198,120,.11)');
+      g.addColorStop(0.5, 'rgba(255,190,110,.045)');
+      g.addColorStop(1, 'rgba(255,190,110,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(x, y, 160, 0, 6.283); ctx.fill();
+      // lamp pole
+      ctx.fillStyle = 'rgba(20,16,12,.8)';
+      ctx.beginPath(); ctx.arc(x + 36, y + 34, 3, 0, 6.283); ctx.fill();
+      ctx.fillStyle = 'rgba(255,220,150,.5)';
+      ctx.beginPath(); ctx.arc(x + 36, y + 34, 1.4, 0, 6.283); ctx.fill();
+    }
+  }
+}
+
+function drawDecor(left, right, top, bottom) {
+  for (const d of run.decor) {
+    if (d.x < left || d.x > right || d.y < top || d.y > bottom) continue;
+    if (d.kind === 'puddle') {
+      ctx.fillStyle = 'rgba(70,95,110,.14)';
+      ctx.beginPath(); ctx.ellipse(d.x, d.y, d.r * 2.6, d.r * 1.5, d.rot, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = 'rgba(150,190,210,.10)';
+      ctx.lineWidth = 1; ctx.stroke();
+    } else if (d.kind === 'patch') {
+      ctx.fillStyle = `rgba(255,235,200,${d.a * 0.5})`;
+      ctx.beginPath(); ctx.ellipse(d.x, d.y, d.r * 2.2, d.r * 1.6, d.rot, 0, 6.283); ctx.fill();
+    } else if (d.kind === 'debris') {
+      ctx.save();
+      ctx.translate(d.x, d.y); ctx.rotate(d.rot);
+      ctx.fillStyle = `rgba(120,108,92,${0.18 + d.a})`;
+      ctx.fillRect(-d.r, -d.r * 0.6, d.r * 2, d.r * 1.2);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = `rgba(0,0,0,${d.a * 1.4})`;
+      ctx.beginPath(); ctx.arc(d.x, d.y, d.r * 1.8, 0, 6.283); ctx.fill();
+    }
+  }
+  for (const c of run.cracks) {
+    if (c.x < left || c.x > right || c.y < top || c.y > bottom) continue;
+    ctx.strokeStyle = 'rgba(0,0,0,.3)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(c.x, c.y);
+    for (const p of c.pts) ctx.lineTo(c.x + p.x, c.y + p.y);
+    ctx.stroke();
+  }
+}
+
+function drawBuildings(left, right, top, bottom) {
+  for (const o of run.obstacles) {
+    if (o.type !== 'building') continue;
+    if (o.x > right + 20 || o.x + o.w < left - 20 || o.y > bottom + 20 || o.y + o.h < top - 20) continue;
+    // sidewalk + curb
+    ctx.fillStyle = '#4a4034';
+    ctx.fillRect(o.x - 9, o.y - 9, o.w + 18, o.h + 18);
+    ctx.fillStyle = 'rgba(0,0,0,.22)';
+    ctx.fillRect(o.x - 9, o.y - 9, o.w + 18, 3);
+    ctx.fillRect(o.x - 9, o.y - 9, 3, o.h + 18);
+    // drop shadow
+    ctx.fillStyle = 'rgba(0,0,0,.5)';
+    ctx.fillRect(o.x + 9, o.y + 9, o.w, o.h);
+    // body
+    ctx.fillStyle = o.burnt ? '#2a231c' : o.shade > 0.5 ? '#3a332a' : '#332c25';
+    ctx.fillRect(o.x, o.y, o.w, o.h);
+    // roof inset
+    ctx.fillStyle = o.burnt ? 'rgba(70,45,25,.18)' : 'rgba(255,240,215,.035)';
+    ctx.fillRect(o.x + 7, o.y + 7, o.w - 14, o.h - 14);
+    ctx.strokeStyle = o.burnt ? 'rgba(120,80,45,.55)' : 'rgba(124,104,82,.75)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(o.x + 1, o.y + 1, o.w - 2, o.h - 2);
+
+    if (o.w > 96 && o.h > 80) {
+      // rooftop machine room
+      const rx = o.x + o.w * 0.52, ry = o.y + o.h * 0.27;
+      const rw = Math.max(20, o.w * 0.24), rh = Math.max(16, o.h * 0.2);
+      ctx.fillStyle = '#2a241e';
+      ctx.fillRect(rx, ry, rw, rh);
+      ctx.strokeStyle = 'rgba(140,118,92,.4)';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(rx, ry, rw, rh);
+      ctx.fillStyle = 'rgba(255,240,215,.05)';
+      ctx.fillRect(rx + 3, ry + 3, rw - 6, rh - 6);
+      // vents
+      ctx.fillStyle = '#4b4237';
+      ctx.fillRect(o.x + 14, o.y + 14, 10, 7);
+      ctx.fillRect(o.x + 28, o.y + 14, 5, 7);
+      // water tank
+      if (o.shade > 0.55) {
+        ctx.fillStyle = '#5a4d3c';
+        ctx.beginPath(); ctx.arc(o.x + o.w * 0.24, o.y + o.h * 0.24, 9, 0, 6.283); ctx.fill();
+        ctx.strokeStyle = 'rgba(20,16,12,.7)'; ctx.lineWidth = 1.5; ctx.stroke();
+      }
+      // skylight
+      ctx.fillStyle = 'rgba(96,128,138,.14)';
+      ctx.fillRect(o.x + o.w * 0.14, o.y + o.h * 0.62, o.w * 0.22, o.h * 0.12);
+      ctx.strokeStyle = 'rgba(150,190,200,.14)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(o.x + o.w * 0.14, o.y + o.h * 0.62, o.w * 0.22, o.h * 0.12);
+      // rust streaks
+      ctx.fillStyle = 'rgba(150,80,35,.10)';
+      ctx.fillRect(o.x + o.w * 0.7, o.y + o.h * 0.6, 8, o.h * 0.25);
+      ctx.fillRect(o.x + o.w * 0.34, o.y + o.h * 0.08, 5, o.h * 0.18);
+    }
+    // door on the street side
+    ctx.fillStyle = 'rgba(12,10,8,.7)';
+    ctx.fillRect(o.x + o.w * 0.5 - 9, o.y + o.h - 4, 18, 6);
+    if (o.burnt) {
+      ctx.fillStyle = 'rgba(8,6,4,.55)';
+      ctx.fillRect(o.x, o.y, o.w, 6);
+      ctx.fillRect(o.x, o.y + o.h - 6, o.w, 6);
+    }
+    // hazard stripe on a few roofs
+    if (o.shade > 0.82) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(o.x + 4, o.y + 4, o.w - 8, 7);
+      ctx.clip();
+      ctx.fillStyle = 'rgba(242,177,52,.4)';
+      for (let i = -10; i < o.w; i += 14) {
+        ctx.beginPath();
+        ctx.moveTo(o.x + i, o.y + 11);
+        ctx.lineTo(o.x + i + 7, o.y + 4);
+        ctx.lineTo(o.x + i + 11, o.y + 4);
+        ctx.lineTo(o.x + i + 4, o.y + 11);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+}
+
+function drawWrecks(left, right, top, bottom) {
+  for (const o of run.obstacles) {
+    if (o.type !== 'wreck') continue;
+    if (o.x > right || o.x + o.w < left || o.y > bottom || o.y + o.h < top) continue;
+    const horizontal = o.w >= o.h;
+    const long = Math.max(o.w, o.h), short = Math.min(o.w, o.h);
+    ctx.save();
+    ctx.translate(o.x + o.w / 2, o.y + o.h / 2);
+    if (!horizontal) ctx.rotate(Math.PI / 2);
+    // shadow
+    ctx.fillStyle = 'rgba(0,0,0,.4)';
+    ctx.fillRect(-long / 2 + 3, -short / 2 + 4, long, short);
+    // body
+    ctx.fillStyle = o.shade > 0.5 ? '#4e3524' : '#3d3931';
+    ctx.strokeStyle = '#1d1712';
+    ctx.lineWidth = 2;
+    rrect(-long / 2, -short / 2, long, short, 4);
+    ctx.fill();
+    ctx.stroke();
+    // rust / broken glass
+    ctx.fillStyle = 'rgba(120,60,25,.5)';
+    ctx.fillRect(-long / 2 + 4, -short / 2 + 3, long * 0.3, short * 0.45);
+    ctx.fillStyle = 'rgba(20,14,10,.6)';
+    ctx.fillRect(-long * 0.1, -short / 2 + 3, long * 0.18, short - 6);
+    ctx.restore();
+  }
+}
+
+function drawExtracts(left, right, top, bottom) {
+  const t = run.time;
+  for (const ex of run.extracts) {
+    if (ex.x < left - 120 || ex.x > right + 120 || ex.y < top - 120 || ex.y > bottom + 120) continue;
+    const pulse = 0.5 + 0.5 * Math.sin(t * 2.2);
+    // pad
+    const g = ctx.createRadialGradient(ex.x, ex.y, 8, ex.x, ex.y, ex.r);
+    g.addColorStop(0, ex.inside ? 'rgba(74,222,128,.32)' : 'rgba(74,222,128,.16)');
+    g.addColorStop(1, 'rgba(74,222,128,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(ex.x, ex.y, ex.r, 0, 6.283); ctx.fill();
+    // hazard ring
+    ctx.save();
+    ctx.translate(ex.x, ex.y);
+    ctx.rotate(t * 0.35);
+    ctx.strokeStyle = `rgba(74,222,128,${0.55 + pulse * 0.35})`;
+    ctx.lineWidth = 3;
+    ctx.setLineDash([16, 12]);
+    ctx.beginPath(); ctx.arc(0, 0, ex.r - 6, 0, 6.283); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+    // progress arc
+    if (ex.progress > 0) {
+      ctx.strokeStyle = '#f2b134';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(ex.x, ex.y, ex.r - 15, -Math.PI / 2, -Math.PI / 2 + 6.283 * clamp(ex.progress / ex.hold, 0, 1));
+      ctx.stroke();
+    }
+    // H mark
+    ctx.fillStyle = 'rgba(220,255,235,.32)';
+    ctx.font = 'bold 30px "Segoe UI",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('H', ex.x, ex.y + 1);
+    ctx.font = 'bold 11px "Segoe UI",sans-serif';
+    ctx.fillStyle = 'rgba(200,255,220,.75)';
+    ctx.fillText(ex.name, ex.x, ex.y - ex.r + 16);
+  }
+}
+
+function drawMarks() {
+  ctx.strokeStyle = 'rgba(10,8,6,.5)';
+  ctx.lineWidth = 3;
+  for (const m of run.marks) {
+    const a = clamp(m.life / 6, 0, 1) * 0.55;
+    ctx.strokeStyle = `rgba(12,10,8,${a})`;
+    ctx.beginPath();
+    ctx.moveTo(m.x - Math.cos(m.a) * 3, m.y - Math.sin(m.a) * 3);
+    ctx.lineTo(m.x + Math.cos(m.a) * 4, m.y + Math.sin(m.a) * 4);
+    ctx.stroke();
+  }
+}
+
+function drawLoot(left, right, top, bottom) {
+  const t = run.time;
+  const sonar = run.stats.sonar;
+  for (const l of run.loots) {
+    if (l.x < left || l.x > right || l.y < top || l.y > bottom) continue;
+    const item = ITEMS[l.itemId];
+    const bob = Math.sin(t * 2.6 + l.t) * 1.6;
+    // ground glow
+    const gg = ctx.createRadialGradient(l.x, l.y, 2, l.x, l.y, 30);
+    gg.addColorStop(0, hexA(item.color, 0.30));
+    gg.addColorStop(1, hexA(item.color, 0));
+    ctx.fillStyle = gg;
+    ctx.beginPath(); ctx.arc(l.x, l.y, 30, 0, 6.283); ctx.fill();
+    // ring
+    ctx.beginPath();
+    ctx.arc(l.x, l.y, 15 + Math.sin(t * 3 + l.t) * 1.6, 0, 6.283);
+    ctx.fillStyle = hexA(item.color, 0.16);
+    ctx.fill();
+    ctx.strokeStyle = hexA(item.color, 0.8);
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    // container
+    ctx.save();
+    ctx.translate(l.x, l.y + bob);
+    drawVessel(l.kind, item.color);
+    ctx.restore();
+    // icon
+    ctx.font = '15px "Segoe UI Emoji","Segoe UI",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(item.icon, l.x, l.y + bob - 15);
+    if (sonar) {
+      const tier = item.value >= 250 ? '#c084fc' : item.value >= 100 ? '#38bdf8' : item.value >= 40 ? '#f2b134' : '#9aa3ad';
+      ctx.strokeStyle = tier;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(l.x, l.y + bob, 21, 0, 6.283);
+      ctx.stroke();
+    }
+  }
+}
+
+function drawVessel(kind, color) {
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = 'rgba(0,0,0,.55)';
+  if (kind === 'barrel') {
+    ctx.fillStyle = '#6b4a2a';
+    ctx.beginPath(); ctx.arc(0, 0, 6.6, 0, 6.283); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = hexA(color, 0.5);
+    ctx.beginPath(); ctx.arc(0, 0, 4, 0, 6.283); ctx.fill();
+  } else if (kind === 'crate' || kind === 'console') {
+    ctx.fillStyle = kind === 'console' ? '#2f3b44' : '#5b4326';
+    rrect(-8, -7, 16, 14, 2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = hexA(color, 0.8);
+    ctx.beginPath(); ctx.moveTo(-6, -5); ctx.lineTo(6, 5); ctx.moveTo(6, -5); ctx.lineTo(-6, 5); ctx.stroke();
+  } else if (kind === 'shelf') {
+    ctx.fillStyle = '#5d5346';
+    rrect(-9, -6, 18, 12, 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(0,0,0,.35)';
+    ctx.fillRect(-7, -1, 14, 1.5);
+  } else { // wreck
+    ctx.fillStyle = '#4c3a28';
+    rrect(-10, -6, 20, 12, 3); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(0,0,0,.4)';
+    ctx.fillRect(-3, -5, 6, 10);
+  }
+}
+
+function drawEnemies(left, right, top, bottom) {
+  for (const e of run.enemies) {
+    if (e.x < left || e.x > right || e.y < top || e.y > bottom) continue;
+    if (e.type === 'raider') drawRaider(e);
+    else if (e.type === 'turret') drawTurret(e);
+    else drawZombie(e);
+  }
+}
+
+function drawZombie(e) {
+  const t = run.time;
+  const phase = t * (e.type === 'runner' ? 13 : 7) + e.wander;
+  const bodyColor = e.type === 'elite' ? '#b03434' : e.type === 'runner' ? '#d98527' : '#94a457';
+  const dark = e.type === 'elite' ? '#521414' : e.type === 'runner' ? '#7a440e' : '#4c5528';
+  const sc = e.type === 'elite' ? 1.75 : e.type === 'runner' ? 0.85 : 1;
+  ctx.save();
+  ctx.translate(e.x, e.y);
+  // shadow
+  ctx.fillStyle = 'rgba(0,0,0,.34)';
+  ctx.beginPath(); ctx.ellipse(1.5, 2.5, 12 * sc, 9 * sc, 0, 0, 6.283); ctx.fill();
+  ctx.rotate(e.angle);
+  const swing = Math.sin(phase) * 4 * sc;
+  // legs
+  ctx.strokeStyle = dark;
+  ctx.lineWidth = 3.4 * sc;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-1 * sc, -4 * sc); ctx.lineTo(-7 * sc, -4 * sc + swing);
+  ctx.moveTo(-1 * sc, 4 * sc); ctx.lineTo(-7 * sc, 4 * sc - swing);
+  ctx.stroke();
+  // arms reaching forward
+  ctx.strokeStyle = bodyColor;
+  ctx.lineWidth = 2.6 * sc;
+  ctx.beginPath();
+  ctx.moveTo(2 * sc, -5 * sc); ctx.lineTo(9 * sc, -6 * sc - swing * 0.4);
+  ctx.moveTo(2 * sc, 5 * sc); ctx.lineTo(9 * sc, 6 * sc + swing * 0.4);
+  ctx.stroke();
+  // torso
+  ctx.fillStyle = bodyColor;
+  ctx.strokeStyle = 'rgba(0,0,0,.5)';
+  ctx.lineWidth = 1.4;
+  rrect(-6 * sc, -6 * sc, 13 * sc, 12 * sc, 3 * sc);
+  ctx.fill(); ctx.stroke();
+  // torn shirt
+  ctx.fillStyle = hexA(dark, 0.55);
+  ctx.fillRect(-4 * sc, -5 * sc, 5 * sc, 10 * sc);
+  // head
+  ctx.fillStyle = e.type === 'elite' ? '#b04545' : '#96a25e';
+  ctx.beginPath(); ctx.arc(7 * sc, 0, 4.4 * sc, 0, 6.283); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 1; ctx.stroke();
+  // eyes
+  ctx.fillStyle = e.alerted ? '#ff3b3b' : '#c9d18a';
+  ctx.beginPath(); ctx.arc(9 * sc, -1.6 * sc, 1.05 * sc, 0, 6.283); ctx.fill();
+  ctx.beginPath(); ctx.arc(9 * sc, 1.6 * sc, 1.05 * sc, 0, 6.283); ctx.fill();
+  if (e.hitFlash > 0) {
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = `rgba(255,220,180,${clamp(e.hitFlash * 5, 0, 0.8)})`;
+    ctx.beginPath(); ctx.arc(0, 0, 13 * sc, 0, 6.283); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  ctx.restore();
+  if (e.hp < e.maxHp) hpBar(e.x, e.y - 19 * sc, 20 * sc, e.hp / e.maxHp, e.type === 'elite' ? '#f87171' : '#a3e635');
+}
+
+function drawRaider(e) {
+  ctx.save();
+  ctx.translate(e.x, e.y);
+  ctx.fillStyle = 'rgba(0,0,0,.4)';
+  ctx.beginPath(); ctx.ellipse(2, 3, 22, 15, 0, 0, 6.283); ctx.fill();
+  ctx.rotate(e.angle);
+  // wheels
+  ctx.fillStyle = '#141210';
+  ctx.fillRect(-15, -14, 9, 5); ctx.fillRect(-15, 9, 9, 5);
+  ctx.fillRect(8, -14, 9, 5); ctx.fillRect(8, 9, 9, 5);
+  // body
+  const g = ctx.createLinearGradient(0, -11, 0, 11);
+  g.addColorStop(0, '#7a4030'); g.addColorStop(1, '#3d1f18');
+  ctx.fillStyle = g;
+  ctx.strokeStyle = '#1a0f0b'; ctx.lineWidth = 2;
+  rrect(-20, -11, 40, 22, 4); ctx.fill(); ctx.stroke();
+  // red war paint
+  ctx.fillStyle = 'rgba(220,38,38,.75)';
+  ctx.fillRect(-14, -11, 4, 22);
+  ctx.fillRect(10, -11, 3, 22);
+  // glass
+  ctx.fillStyle = 'rgba(15,20,28,.9)';
+  ctx.fillRect(-2, -8, 8, 16);
+  // spikes
+  ctx.fillStyle = '#b9b2a8';
+  for (let i = -2; i <= 2; i++) {
+    ctx.beginPath();
+    ctx.moveTo(21, i * 4 - 1.5); ctx.lineTo(26, i * 4); ctx.lineTo(21, i * 4 + 1.5);
+    ctx.fill();
+  }
+  ctx.restore();
+  // barrel aiming at car (world space)
+  const a = Math.atan2(run.car.y - e.y, run.car.x - e.x);
+  ctx.save();
+  ctx.translate(e.x, e.y);
+  ctx.rotate(a);
+  ctx.fillStyle = '#9a938a';
+  ctx.fillRect(4, -2.2, 24, 4.4);
+  ctx.fillStyle = '#2b2622';
+  ctx.beginPath(); ctx.arc(0, 0, 5, 0, 6.283); ctx.fill();
+  ctx.restore();
+  hpBar(e.x, e.y - 24, 34, e.hp / e.maxHp, '#f87171');
+}
+
+function drawTurret(e) {
+  ctx.save();
+  ctx.translate(e.x, e.y);
+  ctx.fillStyle = 'rgba(0,0,0,.4)';
+  ctx.beginPath(); ctx.arc(2, 3, 18, 0, 6.283); ctx.fill();
+  // base
+  ctx.fillStyle = '#4a4238';
+  ctx.strokeStyle = '#221d18'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(0, 0, 15, 0, 6.283); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#332d26';
+  ctx.beginPath(); ctx.arc(0, 0, 10, 0, 6.283); ctx.fill();
+  // barrel
+  ctx.rotate(Math.atan2(run.car.y - e.y, run.car.x - e.x));
+  ctx.fillStyle = '#8f877c';
+  ctx.fillRect(4, -2.6, 22, 5.2);
+  ctx.fillStyle = '#2f2a24';
+  ctx.fillRect(-6, -5, 14, 10);
+  // warning light
+  ctx.fillStyle = e.alerted ? (Math.sin(run.time * 8) > 0 ? '#ff3b3b' : '#6b1010') : '#4a6b2a';
+  ctx.beginPath(); ctx.arc(-5, 0, 3, 0, 6.283); ctx.fill();
+  ctx.restore();
+  if (e.hp < e.maxHp) hpBar(e.x, e.y - 24, 30, e.hp / e.maxHp, '#f87171');
+}
+
+function hpBar(x, y, w, ratio, color) {
+  ctx.fillStyle = 'rgba(0,0,0,.65)';
+  ctx.fillRect(x - w / 2, y, w, 3.5);
+  ctx.fillStyle = color;
+  ctx.fillRect(x - w / 2, y, w * clamp(ratio, 0, 1), 3.5);
+}
+
+function drawCar(car) {
+  // headlight cone
+  const lg = ctx.createLinearGradient(14, 0, 210, 0);
+  lg.addColorStop(0, 'rgba(255,238,170,.20)');
+  lg.addColorStop(0.6, 'rgba(255,230,150,.07)');
+  lg.addColorStop(1, 'rgba(255,230,150,0)');
+  ctx.save();
+  ctx.translate(car.x, car.y);
+  ctx.rotate(car.angle);
+  ctx.fillStyle = lg;
+  ctx.beginPath();
+  ctx.moveTo(14, -9); ctx.lineTo(215, -78); ctx.lineTo(215, 78); ctx.lineTo(14, 9);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(car.x, car.y);
+  // ambient underglow
+  const ug = ctx.createRadialGradient(0, 0, 6, 0, 0, 58);
+  ug.addColorStop(0, 'rgba(255,178,96,.16)');
+  ug.addColorStop(1, 'rgba(255,178,96,0)');
+  ctx.fillStyle = ug;
+  ctx.beginPath(); ctx.arc(0, 0, 58, 0, 6.283); ctx.fill();
+  // player marker ring (readability)
+  ctx.strokeStyle = 'rgba(255,196,130,.16)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(0, 0, 27, 0, 6.283); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,220,170,.10)';
+  ctx.beginPath(); ctx.arc(0, 0, 32, 0, 6.283); ctx.stroke();
+  // shadow
+  ctx.fillStyle = 'rgba(0,0,0,.5)';
+  ctx.beginPath(); ctx.ellipse(3, 4, 24, 15, 0, 0, 6.283); ctx.fill();
+  ctx.rotate(car.angle);
+
+  const bigTires = state.equipped.tires === 'tires_offroad' || state.equipped.tires === 'tires_ap';
+  const tw = bigTires ? 5.5 : 4;
+  ctx.fillStyle = '#12100e';
+  ctx.fillRect(-16, -13.5, 9, tw);
+  ctx.fillRect(-16, 13.5 - tw, 9, tw);
+  ctx.fillRect(8, -13.5, 9, tw);
+  ctx.fillRect(8, 13.5 - tw, 9, tw);
+  ctx.fillStyle = '#3a3630';
+  ctx.fillRect(-12, -13.5, 2, tw);
+  ctx.fillRect(12, -13.5, 2, tw);
+
+  // body
+  const bg = ctx.createLinearGradient(-20, -12, 20, 12);
+  bg.addColorStop(0, '#e07030');
+  bg.addColorStop(0.55, '#b9541f');
+  bg.addColorStop(1, '#8a3a14');
+  ctx.fillStyle = bg;
+  ctx.strokeStyle = '#2a1a10';
+  ctx.lineWidth = 2;
+  rrect(-20, -12, 40, 24, 4);
+  ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,196,140,.30)';
+  ctx.lineWidth = 1;
+  rrect(-19, -11, 38, 22, 4);
+  ctx.stroke();
+
+  // side plating
+  if (state.equipped.armor === 'armor_plate' || state.equipped.armor === 'armor_reactive') {
+    ctx.fillStyle = 'rgba(90,84,76,.85)';
+    ctx.fillRect(-14, -13.6, 27, 3);
+    ctx.fillRect(-14, 10.6, 27, 3);
+  }
+  // cab
+  ctx.fillStyle = 'rgba(20,24,30,.92)';
+  ctx.fillRect(2, -9, 8, 18);
+  ctx.fillStyle = 'rgba(120,180,220,.18)';
+  ctx.fillRect(3.5, -8, 3, 16);
+  // bed
+  ctx.fillStyle = '#3a2b20';
+  ctx.fillRect(-18, -9.5, 15, 19);
+  ctx.fillStyle = '#2a1f18';
+  ctx.fillRect(-17, -8.5, 13, 17);
+  // cargo visual: stack crates if carrying
+  const used = usedCargo();
+  if (used > 0) {
+    ctx.fillStyle = '#6b5a3a';
+    const n = Math.min(4, Math.ceil(used / 4));
+    for (let i = 0; i < n; i++) {
+      ctx.fillRect(-16 + (i % 2) * 6, -7 + Math.floor(i / 2) * 7, 5, 5);
+    }
+  }
+  // roof rack
+  if (state.equipped.cargo === 'cargo_rack' || state.equipped.cargo === 'cargo_magnet') {
+    ctx.strokeStyle = '#8b8378';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(-18, -10, 16, 20);
+    ctx.beginPath();
+    ctx.moveTo(-18, 0); ctx.lineTo(-2, 0);
+    ctx.stroke();
+  }
+  // ram spikes
+  if (state.equipped.armor === 'armor_reactive') {
+    ctx.fillStyle = '#cfc8bd';
+    for (let i = -2; i <= 2; i++) {
+      ctx.beginPath();
+      ctx.moveTo(21, i * 4 - 1.5); ctx.lineTo(26, i * 4); ctx.lineTo(21, i * 4 + 1.5);
+      ctx.fill();
+    }
+  }
+  // headlights
+  ctx.fillStyle = '#ffeeb0';
+  ctx.fillRect(18.5, -10, 2.5, 4);
+  ctx.fillRect(18.5, 6, 2.5, 4);
+  ctx.restore();
+
+  // turret (world-rotated)
+  ctx.save();
+  ctx.translate(car.x, car.y);
+  ctx.rotate(car.turret);
+  ctx.fillStyle = '#26201a';
+  ctx.beginPath(); ctx.arc(0, 0, 6.6, 0, 6.283); ctx.fill();
+  ctx.strokeStyle = '#5a4c3c'; ctx.lineWidth = 1.5; ctx.stroke();
+  if (run.weapon === 'twin') {
+    ctx.fillStyle = '#948c81';
+    ctx.fillRect(4, -4.4, 18, 2.6);
+    ctx.fillRect(4, 1.8, 18, 2.6);
+  } else if (run.weapon === 'shotgun') {
+    ctx.fillStyle = '#948c81';
+    ctx.fillRect(4, -2.6, 19, 5.2);
+    ctx.fillStyle = '#3a332c';
+    ctx.fillRect(4, -3.6, 5, 7.2);
+  } else if (run.weapon === 'grenade') {
+    ctx.fillStyle = '#7c8a6a';
+    ctx.fillRect(4, -2.3, 17, 4.6);
+    ctx.fillStyle = '#3a432f';
+    ctx.beginPath(); ctx.arc(21, 0, 3.4, 0, 6.283); ctx.fill();
+  } else {
+    ctx.fillStyle = '#948c81';
+    ctx.fillRect(4, -1.7, 18, 3.4);
+    ctx.fillStyle = '#4d453b';
+    ctx.fillRect(4, -2.6, 5, 5.2);
+  }
+  ctx.restore();
+
+  // nitro flame
+  if (car.boost > 0.25) {
+    ctx.save();
+    ctx.translate(car.x, car.y);
+    ctx.rotate(car.angle);
+    ctx.globalCompositeOperation = 'lighter';
+    const fl = ctx.createLinearGradient(-20, 0, -44, 0);
+    fl.addColorStop(0, 'rgba(120,230,255,.85)');
+    fl.addColorStop(1, 'rgba(60,120,255,0)');
+    ctx.fillStyle = fl;
+    ctx.beginPath();
+    ctx.moveTo(-19, -5); ctx.lineTo(-42 - Math.random() * 12, 0); ctx.lineTo(-19, 5);
+    ctx.closePath(); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.restore();
+  }
+  // damage smoke
+  const hpR = state.hp / run.stats.maxHp;
+  if (hpR < 0.4 && Math.random() < 0.35) {
+    run.particles.push({
+      x: car.x + rand(-8, 8), y: car.y + rand(-8, 8),
+      vx: rand(-14, 14), vy: rand(-22, -6),
+      life: rand(0.4, 0.9), max: 0.9, size: rand(3, 7), color: hpR < 0.2 ? '#1a1612' : '#4b443c', kind: 'smoke'
+    });
+  }
+}
+
+function drawBullets() {
+  for (const b of run.bullets) {
+    if (b.kind === 'grenade') {
+      ctx.fillStyle = '#c7d2a0';
+      ctx.beginPath(); ctx.arc(b.x, b.y, 4, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,180,80,.5)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(b.px, b.py); ctx.lineTo(b.x, b.y); ctx.stroke();
+    } else {
+      ctx.strokeStyle = 'rgba(255,240,170,.9)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(b.px, b.py); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.fillStyle = '#fff6c0';
+      ctx.beginPath(); ctx.arc(b.x, b.y, 1.8, 0, 6.283); ctx.fill();
+    }
+  }
+  for (const b of run.ebullets) {
+    ctx.strokeStyle = 'rgba(255,120,90,.9)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(b.x - b.vx * 0.012, b.y - b.vy * 0.012); ctx.lineTo(b.x, b.y); ctx.stroke();
+  }
+}
+
+function drawParticles() {
+  for (const p of run.particles) {
+    const a = clamp(p.life / (p.max || 0.5), 0, 1);
+    if (p.kind === 'blast') {
+      ctx.globalAlpha = a * 0.7;
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (1.2 - a * 0.5), 0, 6.283); ctx.fill();
+    } else if (p.kind === 'smoke' || p.kind === 'dust') {
+      ctx.globalAlpha = a * 0.5;
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (1.6 - a * 0.4), 0, 6.283); ctx.fill();
+    } else {
+      ctx.globalAlpha = a;
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawCompass() {
+  if (!run.extracts.length) return;
+  let best = null, bd = Infinity;
+  for (const ex of run.extracts) {
+    const d = dist(run.car.x, run.car.y, ex.x, ex.y);
+    if (d < bd) { bd = d; best = ex; }
+  }
+  if (!best) return;
+  const ang = Math.atan2(best.y - run.car.y, best.x - run.car.x);
+  const ax = run.car.x + Math.cos(ang) * 66;
+  const ay = run.car.y + Math.sin(ang) * 66;
+  const pulse = 0.6 + 0.4 * Math.sin(run.time * 3);
+  ctx.save();
+  ctx.translate(ax, ay);
+  ctx.rotate(ang);
+  ctx.globalAlpha = 0.55 + pulse * 0.35;
+  ctx.fillStyle = '#34d399';
+  ctx.beginPath();
+  ctx.moveTo(12, 0); ctx.lineTo(-5, -7); ctx.lineTo(-2, 0); ctx.lineTo(-5, 7);
+  ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.restore();
+  ctx.font = 'bold 10px "Consolas",monospace';
+  ctx.fillStyle = 'rgba(160,255,210,.72)';
+  ctx.textAlign = 'center';
+  ctx.fillText(`${Math.round(bd / 8)}m`, ax, ay + 23);
+}
+
+/* ---------------- weather / screen overlays ---------------- */
+function drawWeather() {
+  const w = run.zone.weather;
+  const t = run.weatherT;
+  if (w === 'dust') {
+    ctx.fillStyle = 'rgba(190,150,100,.045)';
+    ctx.fillRect(0, 0, CW, CH);
+    ctx.strokeStyle = 'rgba(210,180,140,.15)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 46; i++) {
+      const x = ((i * 97 + t * 160) % (CW + 100)) - 50;
+      const y = (i * 53 + Math.sin(t * 0.8 + i) * 12) % CH;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 22, y + 2); ctx.stroke();
+    }
+  } else if (w === 'fog') {
+    const g1 = ctx.createRadialGradient(CW * 0.3 + Math.sin(t * 0.2) * 120, CH * 0.4, 40, CW * 0.3, CH * 0.4, CW * 0.8);
+    g1.addColorStop(0, 'rgba(190,200,200,.10)');
+    g1.addColorStop(1, 'rgba(190,200,200,0)');
+    ctx.fillStyle = g1; ctx.fillRect(0, 0, CW, CH);
+    const g2 = ctx.createRadialGradient(CW * 0.75 + Math.cos(t * 0.16) * 100, CH * 0.7, 30, CW * 0.75, CH * 0.7, CW * 0.7);
+    g2.addColorStop(0, 'rgba(170,190,190,.12)');
+    g2.addColorStop(1, 'rgba(170,190,190,0)');
+    ctx.fillStyle = g2; ctx.fillRect(0, 0, CW, CH);
+    const vg = ctx.createRadialGradient(CW / 2, CH / 2, Math.min(CW, CH) * 0.25, CW / 2, CH / 2, Math.max(CW, CH) * 0.75);
+    vg.addColorStop(0, 'rgba(30,34,36,0)');
+    vg.addColorStop(1, 'rgba(20,24,26,.55)');
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, CW, CH);
+  } else if (w === 'rain') {
+    ctx.fillStyle = 'rgba(30,50,70,.08)';
+    ctx.fillRect(0, 0, CW, CH);
+    ctx.strokeStyle = 'rgba(170,205,235,.17)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i < 56; i++) {
+      const x = ((i * 97 + t * 190) % (CW + 60)) - 30;
+      const y = ((i * 173 + t * 760) % (CH + 60)) - 30;
+      ctx.moveTo(x, y); ctx.lineTo(x - 5, y + 13);
+    }
+    ctx.stroke();
+  } else if (w === 'night') {
+    const nv = run.stats.nv;
+    ctx.fillStyle = nv ? 'rgba(6,20,14,.34)' : 'rgba(4,8,22,.58)';
+    ctx.fillRect(0, 0, CW, CH);
+  } else if (w === 'toxic') {
+    ctx.fillStyle = 'rgba(50,110,50,.10)';
+    ctx.fillRect(0, 0, CW, CH);
+    for (let i = 0; i < 34; i++) {
+      const x = (i * 113 + Math.sin(t * 0.5 + i) * 30 + t * 8) % CW;
+      const y = (i * 71 + Math.cos(t * 0.4 + i * 2) * 20) % CH;
+      ctx.fillStyle = `rgba(150,255,120,${0.10 + 0.08 * Math.sin(t * 2 + i)})`;
+      ctx.beginPath(); ctx.arc(x, y, 2 + (i % 3), 0, 6.283); ctx.fill();
+    }
+  }
+}
+
+function drawSpeedLines() {
+  const spd = Math.hypot(run.car.vx, run.car.vy);
+  const ratio = clamp(spd / (335 * run.stats.speed), 0, 1);
+  if (ratio < 0.62) return;
+  const a = (ratio - 0.62) / 0.38;
+  ctx.save();
+  ctx.strokeStyle = `rgba(255,255,255,${0.06 * a})`;
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 14; i++) {
+    const ang = (i / 14) * 6.283 + 0.2;
+    const r0 = Math.min(CW, CH) * (0.36 + Math.random() * 0.1);
+    const r1 = r0 + 90 * a;
+    const cx = CW / 2, cy = CH / 2;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0);
+    ctx.lineTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* ---------------- minimap ---------------- */
+function renderMinimap() {
+  if (!run) return;
+  const S = miniCanvas.width / run.mapSize;
+  mctx.setTransform(1, 0, 0, 1, 0, 0);
+  mctx.fillStyle = '#0b0908';
+  mctx.fillRect(0, 0, miniCanvas.width, miniCanvas.height);
+
+  // roads
+  mctx.strokeStyle = 'rgba(255,255,255,.05)';
+  mctx.lineWidth = 2;
+  mctx.beginPath();
+  for (const x of run.roadX) { mctx.moveTo(x * S, 0); mctx.lineTo(x * S, miniCanvas.height); }
+  for (const y of run.roadY) { mctx.moveTo(0, y * S); mctx.lineTo(miniCanvas.width, y * S); }
+  mctx.stroke();
+
+  // buildings
+  mctx.fillStyle = 'rgba(120,105,88,.30)';
+  for (const o of run.obstacles) {
+    if (o.type === 'wreck') continue;
+    mctx.fillRect(o.x * S, o.y * S, Math.max(1, o.w * S), Math.max(1, o.h * S));
+  }
+
+  // loot
+  mctx.fillStyle = 'rgba(242,177,52,.9)';
+  for (const l of run.loots) mctx.fillRect(l.x * S - 1.5, l.y * S - 1.5, 3, 3);
+
+  // extraction
+  for (const ex of run.extracts) {
+    mctx.strokeStyle = ex.inside ? '#f2b134' : '#34d399';
+    mctx.lineWidth = 3;
+    mctx.beginPath(); mctx.arc(ex.x * S, ex.y * S, 9, 0, 6.283); mctx.stroke();
+    mctx.fillStyle = 'rgba(52,211,153,.4)';
+    mctx.beginPath(); mctx.arc(ex.x * S, ex.y * S, 5, 0, 6.283); mctx.fill();
+  }
+
+  // enemies (radar reveals all; otherwise nearby only)
+  const radar = run.stats.radar;
+  mctx.fillStyle = 'rgba(248,80,80,.92)';
+  for (const e of run.enemies) {
+    const d = dist(e.x, e.y, run.car.x, run.car.y);
+    if (!radar && d > 620) continue;
+    const s = e.type === 'elite' ? 5 : e.type === 'raider' ? 4.5 : 3;
+    mctx.fillRect(e.x * S - s / 2, e.y * S - s / 2, s, s);
+  }
+
+  // player
+  mctx.save();
+  mctx.translate(run.car.x * S, run.car.y * S);
+  mctx.rotate(run.car.angle);
+  mctx.fillStyle = '#ffffff';
+  mctx.beginPath();
+  mctx.moveTo(8, 0); mctx.lineTo(-5, -5); mctx.lineTo(-2, 0); mctx.lineTo(-5, 5);
+  mctx.closePath(); mctx.fill();
+  mctx.restore();
+
+  // noise radius
+  mctx.strokeStyle = `rgba(242,177,52,${0.10 + run.noise / 400})`;
+  mctx.lineWidth = 2;
+  mctx.beginPath();
+  mctx.arc(run.car.x * S, run.car.y * S, (140 + run.noise * 3) * S, 0, 6.283);
+  mctx.stroke();
+}
+
+/* ---------------- util ---------------- */
+function rrect(x, y, w, h, r) {
+  ctx.beginPath();
+  if (ctx.roundRect) { ctx.roundRect(x, y, w, h, r); return; }
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function hexA(hex, a) {
+  const h = hex.replace('#', '');
+  const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+
+
+/* ===== main.js ===== */
+/* ============================================================
+   废土车手 — boot & test hooks
+   ============================================================ */
+
+function initGame() {
+  const loaded = loadGame();
+  if (!loaded) state = defaultState();
+  if (!Array.isArray(state.contracts) || state.contracts.length < 3) {
+    state.contracts = (Array.isArray(state.contracts) ? state.contracts.filter(c => c && !c.done) : []);
+    let guard = 0;
+    while (state.contracts.length < 3 && guard++ < 40) {
+      const cand = makeContract(Math.max(1, state.unlocked.length));
+      if (state.contracts.some(c => c.type === cand.type)) continue;
+      state.contracts.push(cand);
+    }
+  }
+  Sound.enabled = state.audio !== false;
+  initBase();
+  const audioBtn = $('btnAudio');
+  if (audioBtn) audioBtn.textContent = Sound.enabled ? '🔊' : '🔇';
+  renderAll();
+  if (!loaded) saveGame(true);
+}
+
+window.addEventListener('beforeunload', () => { try { saveGame(true); } catch (e) {} });
+
+/* test / debug hooks — harmless for players */
+window.__WD = {
+  get state() { return state; },
+  get run() { return run; },
+  get input() { return input; },
+  startRun,
+  endRun,
+  pauseRun,
+  resumeRun,
+  closeResult,
+  computeStats,
+  usedCargo,
+  renderAll,
+  launch(zoneId) {
+    if (zoneId) {
+      if (!state.unlocked.includes(zoneId)) state.unlocked.push(zoneId);
+      state.selectedZone = zoneId;
+    }
+    startRun(state.selectedZone);
+  },
+  teleport(x, y) { if (run) { run.car.x = x; run.car.y = y; } },
+  toExtract(i) {
+    if (!run || !run.extracts.length) return false;
+    const ex = run.extracts[i || 0];
+    run.car.x = ex.x; run.car.y = ex.y;
+    return true;
+  },
+  status() {
+    if (!run) return { phase: 'base', credits: state.credits, scrap: state.scrap, cargo: state.cargo.length };
+    return {
+      phase: run.finished ? 'done' : run.paused ? 'paused' : 'playing',
+      zone: run.zone.id, time: +run.time.toFixed(1),
+      hp: Math.round(state.hp), fuel: Math.round(state.fuel), ammo: state.ammo,
+      cargo: state.cargo.length, cargoCap: run.stats.cargoCap,
+      kills: run.kills, rams: run.rams, enemies: run.enemies.length, loots: run.loots.length,
+      noise: Math.round(run.noise), inExtract: !!run.inExtract,
+      extractProgress: run.extracts[0] ? +run.extracts[0].progress.toFixed(1) : 0,
+      car: { x: Math.round(run.car.x), y: Math.round(run.car.y), speed: Math.round(Math.hypot(run.car.vx, run.car.vy)) },
+      map: run.mapSize
+    };
+  }
+};
+
+initGame();
+</script>
+</body>
+</html>
