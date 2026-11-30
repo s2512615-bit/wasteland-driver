@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#12100e">
-<title>废土车手：市区搜刮 v0.3</title>
+<meta name="theme-color" content="#0b0908">
+<title>废土车手 v0.4</title>
 <style>/* ============================================================
    废土车手：市区搜刮 — v0.3 UI
    Self-contained stylesheet. No external fonts / CDN.
@@ -398,18 +398,294 @@ body.touch .hud-right .tip{ display:none }
   .banner{padding:3px 10px}
   .banner .t{font-size:18px}
 }
+
+/* ============================================================
+   v0.4 — 车库大厅 / 房间 / 可视化改装 / 目标 HUD
+   ============================================================ */
+
+/* ---------- hall ---------- */
+.hall{overflow:hidden;background:#090706}
+#hallCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hall-shade{position:absolute;inset:0;pointer-events:none;
+  background:
+    linear-gradient(90deg,rgba(7,6,5,.94) 0%,rgba(7,6,5,.62) 42%,rgba(7,6,5,.18) 68%,rgba(7,6,5,.55) 100%),
+    linear-gradient(0deg,rgba(7,6,5,.85) 0%,rgba(7,6,5,0) 40%),
+    radial-gradient(900px 500px at 70% 55%,rgba(255,180,90,.06),transparent 70%)}
+.hall-top{position:relative;z-index:3;display:flex;align-items:center;gap:14px;padding:12px 18px;flex-shrink:0}
+.hall-main{position:relative;z-index:3;flex:1;display:flex;justify-content:space-between;align-items:flex-end;gap:26px;padding:0 4vw 18px;min-height:0}
+.hall-side{width:min(540px,52vw);display:flex;flex-direction:column;gap:8px;flex-shrink:0}
+.hall-kicker{font-size:10px;letter-spacing:.28em;color:#c08a4a;font-weight:700}
+.hall-title{font-size:clamp(34px,4.6vw,62px);font-weight:900;letter-spacing:.03em;line-height:1;text-shadow:0 4px 24px rgba(0,0,0,.7)}
+.hall-brief{font-size:12.5px;color:#c2b6a6;line-height:1.55;max-width:46ch}
+.hall-btns{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:6px}
+.hall-btn{display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:10px;text-align:left;
+  border:1px solid #4b3a28;background:linear-gradient(180deg,rgba(52,40,28,.92),rgba(24,18,13,.95));
+  box-shadow:0 4px 0 rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);transition:.13s;color:#efe9e2}
+.hall-btn:hover{border-color:var(--amber);transform:translateY(-1px);background:linear-gradient(180deg,rgba(70,52,32,.96),rgba(30,22,15,.96))}
+.hall-btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.45)}
+.hall-btn .ic{font-size:21px;line-height:1;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}
+.hall-btn .tx{flex:1;min-width:0}
+.hall-btn .tx b{display:block;font-size:15px;letter-spacing:.08em;font-weight:800}
+.hall-btn .tx i{display:block;font-style:normal;font-size:10px;color:#a89d90;margin-top:1px}
+.hall-btn .arrow{font-size:12px;color:#ffd27a;opacity:.8}
+.hall-btn.go{grid-column:1/3;padding:14px 16px;background:linear-gradient(180deg,#ef7a32,#a23a0e);border-color:#ffbe8f;
+  box-shadow:0 5px 0 #5d2107,inset 0 1px 0 rgba(255,255,255,.25)}
+.hall-btn.go:hover{background:linear-gradient(180deg,#ff8c43,#b5430f)}
+.hall-btn.go .tx b{font-size:19px}
+.hall-btn.go .tx i{color:#ffe2c9}
+.hall-btn.go .ic{font-size:24px}
+
+.hall-vehicle{background:rgba(14,11,9,.72);border:1px solid #332a21;border-radius:10px;padding:8px 10px;backdrop-filter:blur(4px)}
+.hv-head{display:flex;align-items:center;gap:8px}
+.hv-name{font-size:12px;font-weight:800;letter-spacing:.04em}
+.hv-tag{margin-left:auto;font-size:9.5px;color:#a89d90;font-family:var(--mono)}
+.hv-slots{font-size:10px;color:#8d8175;margin-top:2px;font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hv-bars{display:flex;flex-wrap:wrap;gap:10px;margin-top:5px;font-size:10px;color:#a89d90;font-family:var(--mono);align-items:center}
+.hv-bars b{color:#efe9e2;font-weight:600}
+.hv-link{margin-left:auto;color:#f2b134;cursor:pointer;text-decoration:underline;text-underline-offset:2px;font-size:10px}
+
+.hall-zones{width:min(460px,36vw);display:flex;flex-direction:column;gap:6px;flex-shrink:0}
+.hall-zones-head{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.2em;color:#c08a4a;font-weight:700}
+.hall-zones-head .mono{letter-spacing:0;color:#8d8175}
+.hall-zones-grid{grid-template-columns:1fr 1fr}
+.hall-zones .zone{background:rgba(15,12,10,.86);backdrop-filter:blur(3px)}
+.hall-zones .zone.sel{background:linear-gradient(180deg,rgba(226,103,42,.22),rgba(18,13,10,.9))}
+.hall-obj{display:flex;gap:8px;align-items:center;background:rgba(14,11,9,.8);border:1px solid #3a2f24;border-left:3px solid #f2b134;
+  border-radius:8px;padding:7px 10px;margin-top:2px}
+.hall-obj .ho-ic{font-size:15px}
+.hall-obj .ho-t{font-size:9px;letter-spacing:.18em;color:#c08a4a;font-weight:700}
+.hall-obj .ho-d{font-size:11px;color:#d8cdc0;margin-top:1px}
+.hall-foot{position:relative;z-index:3;display:flex;align-items:center;gap:12px;padding:6px 18px;border-top:1px solid #241d17;
+  background:rgba(8,6,5,.7);font-size:10px;color:#8d8175;font-family:var(--mono);flex-wrap:wrap;flex-shrink:0}
+.hall-foot b{color:#d8cdc0;font-weight:600}
+.hall-foot .sep{width:1px;height:10px;background:#2c2520}
+.hall-foot .right{margin-left:auto;color:#6f6459}
+
+/* ---------- rooms ---------- */
+.room{background:radial-gradient(900px 500px at 70% 0%,rgba(226,103,42,.07),transparent 60%),#0d0b09;overflow:hidden}
+.room-top{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid #2c241d;background:#100d0b;flex-shrink:0;z-index:2}
+.backbtn{padding:6px 11px;border-radius:8px;border:1px solid #4a3a2a;background:#1b1612;font-size:12px;font-weight:700;color:#d8cdc0}
+.backbtn:hover{border-color:var(--amber);color:#fff}
+.room-top h2{font-size:18px;font-weight:900;letter-spacing:.08em}
+.room-wallet{margin-left:auto;display:flex;gap:14px;font-family:var(--mono);font-size:13px;color:#f2b134}
+.room-wallet b{font-weight:700}
+.room-body{flex:1;min-height:0;padding:10px 14px 14px;overflow:hidden}
+.inv-note{font-size:10px;color:#8d8175;line-height:1.45;border-top:1px dashed #2a221b;padding-top:6px;margin-top:2px}
+
+/* garage */
+.garage-grid{display:grid;grid-template-columns:minmax(0,1fr) 384px;gap:10px;height:100%}
+.garage-stage{position:relative;display:flex;flex-direction:column;min-height:0;border:1px solid #332a21;border-radius:12px;
+  background:radial-gradient(700px 380px at 50% 38%,rgba(255,190,110,.06),transparent 70%),linear-gradient(180deg,#14110e,#0b0908);overflow:hidden}
+#garageCanvas{flex:1;width:100%;min-height:0;display:block;cursor:pointer}
+.garage-hint{position:absolute;top:10px;left:12px;font-size:10.5px;color:#b3a696;background:rgba(0,0,0,.45);border:1px solid #3a3026;padding:3px 9px;border-radius:99px}
+.garage-bottom{display:flex;gap:8px;padding:7px 9px;border-top:1px solid #2a221b;background:rgba(0,0,0,.28);height:172px;flex-shrink:0}
+#radarCanvas{width:212px;height:158px;flex-shrink:0}
+.garage-stats{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;font-size:10.5px;align-content:center;min-width:0}
+.garage-stats div{display:flex;justify-content:space-between;gap:6px;border-bottom:1px dashed #2a221b;padding:2px 0;color:#a89d90}
+.garage-stats b{font-family:var(--mono);color:#efe9e2;font-weight:600}
+.garage-stats .up b{color:#6ee7a0}
+.garage-stats .down b{color:#ff8b93}
+
+.garage-drawer{border:1px solid #332a21;border-radius:12px;background:linear-gradient(180deg,#171310,#0e0b09);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-bottom:1px solid #2a221b;font-size:11px;letter-spacing:.14em;color:#c08a4a;font-weight:800}
+.drawer-head .tag{font-size:9.5px;color:#8d8175;letter-spacing:0;font-family:var(--mono)}
+.slot-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px}
+.slot-tab{padding:6px 2px;border:1px solid #332a22;border-radius:7px;background:#141110;color:#a89d90;font-size:10px;text-align:center;line-height:1.25;transition:.1s}
+.slot-tab .i{display:block;font-size:13px}
+.slot-tab:hover{border-color:#6b5a3a;color:#e5d9c8}
+.slot-tab.on{background:linear-gradient(180deg,#3d2c19,#241a11);border-color:var(--amber);color:#ffd27a;box-shadow:0 0 0 1px rgba(242,177,52,.25) inset}
+.mod-list{flex:1;overflow-y:auto;padding:0 8px 8px;display:flex;flex-direction:column;gap:5px;scrollbar-width:thin;min-height:0}
+.mod-list::-webkit-scrollbar{width:6px}
+.mod-list::-webkit-scrollbar-thumb{background:#3b3229;border-radius:3px}
+.modsec{display:flex;align-items:center;gap:6px;font-size:10px;letter-spacing:.12em;color:#c08a4a;font-weight:800;margin:2px 2px 2px}
+.modsec .cur{margin-left:auto;color:#38d6c0;letter-spacing:0;font-size:9.5px;font-family:var(--mono)}
+.modopt{display:flex;gap:8px;align-items:center;padding:6px 8px;border:1px solid #2c241d;border-radius:8px;background:#14110e;cursor:pointer;transition:.12s}
+.modopt:hover{border-color:#5a4a38;background:#1b1612}
+.modopt.equipped{border-color:#2f7a68;background:linear-gradient(90deg,rgba(56,214,192,.12),rgba(56,214,192,.02));box-shadow:inset 2px 0 0 var(--teal)}
+.modopt.locked{opacity:.7}
+.modopt .mi{flex:1;min-width:0}
+.modopt .mt{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;flex-wrap:wrap}
+.modopt .mt .bp{font-size:8.5px;padding:0 4px;border-radius:3px;background:#3b2a55;color:#d8b4fe;font-weight:700}
+.modopt .md{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.modopt .d{font-size:9.5px;padding:0 4px;border-radius:3px;background:#1a2a1e;color:#6ee7a0;font-family:var(--mono)}
+.modopt .d.down{background:#2b1518;color:#ff8b93}
+.modopt .mc{flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-family:var(--mono);font-size:9.5px;min-width:74px}
+.modopt .mc .cr{color:#f2b134}
+.modopt .mc .sc{color:#38d6c0}
+.modopt .mc .ok{color:#38d6c0;font-weight:700}
+.modopt .mc .lk{color:#8d8175;font-weight:700}
+.modopt .mc .btn{margin-top:2px}
+#btnGarageFac{margin:0 8px 8px;flex:0 0 auto}
+#garageFacWrap{padding:0 8px 8px;flex:0 0 auto;max-height:240px;overflow-y:auto}
+
+/* inventory / jobs */
+.inv-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:10px;overflow-y:auto}
+.inv-grid .panel{min-height:0}
+.inv-grid .panel .pbody{overflow-y:auto;min-height:0}
+.jobs-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:10px;overflow-y:auto}
+.jobs-grid .panel{min-height:0}
+.jobs-grid .panel .pbody{overflow-y:auto;min-height:0}
+.opcard{display:flex;gap:10px;align-items:flex-start;background:linear-gradient(90deg,rgba(226,103,42,.12),#151210);
+  border:1px solid #5a3a24;border-radius:9px;padding:10px}
+.opcard .op-ic{font-size:22px}
+.opcard .op-t{font-size:13px;font-weight:800;letter-spacing:.06em}
+.opcard .op-d{font-size:10.5px;color:#a89d90;line-height:1.5;margin-top:3px}
+
+/* ---------- run HUD additions ---------- */
+.hud-tl{display:flex;flex-direction:column;gap:6px;max-width:270px;min-width:0}
+.objcard{display:flex;gap:8px;align-items:center;padding:6px 9px;max-width:270px;background:rgba(14,11,9,.9);border-color:#4a3a28}
+.objcard .oi{font-size:17px;line-height:1}
+.objcard .ob{flex:1;min-width:0}
+.objcard .ot{display:flex;justify-content:space-between;gap:6px;font-size:10.5px}
+.objcard .ot b{letter-spacing:.03em}
+.objcard .ot .mono{font-size:9px;color:#f2b134}
+.objcard .od{font-size:9.5px;color:#a89d90;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.objcard .bar{height:3px;margin-top:3px}
+.objcard .bar > i{background:linear-gradient(90deg,#a5651b,#f2b134)}
+.objcard.done{border-color:#3f8f68}
+.objcard.done .bar > i{background:#4ade80}
+.objcard.failed{border-color:#7a2b33}
+.objcard.failed .bar > i{background:#f0525c}
+.purge{background:rgba(16,13,11,.92);border:1px solid #5a3f2c;border-radius:8px;padding:4px 10px;width:236px;
+  box-shadow:0 4px 14px rgba(0,0,0,.5);backdrop-filter:blur(4px)}
+.purge .pt{display:flex;justify-content:space-between;font-size:9.5px;color:#e6b98d;letter-spacing:.08em}
+.purge .pt b{font-size:11px;color:#ffe0bb}
+.purge .bar{height:3px;margin-top:3px;background:#191410}
+.purge .bar > i{background:linear-gradient(90deg,#8a5a1e,#f2b134);width:100%}
+.purge.warn{border-color:#f2b134}
+.purge.bad{border-color:#f0525c;animation:purgePulse 1s infinite}
+@keyframes purgePulse{0%,100%{box-shadow:0 0 0 rgba(240,82,92,0)}50%{box-shadow:0 0 18px rgba(240,82,92,.45)}}
+.breakdown{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:8;display:flex;flex-direction:column;
+  align-items:center;gap:6px;background:rgba(22,10,8,.96);border:2px solid #f0525c;border-radius:14px;padding:14px 24px;
+  box-shadow:0 20px 60px rgba(0,0,0,.8),0 0 40px rgba(240,82,92,.2);text-align:center;min-width:280px}
+.breakdown .bt{font-size:24px;font-weight:900;color:#ffb3b8;letter-spacing:.1em}
+.breakdown .bd{font-size:11.5px;color:#ffd9a0}
+.breakdown .bs{font-size:9.5px;color:#a89d90}
+.mission-intro{position:absolute;left:50%;top:17%;transform:translateX(-50%);z-index:8;width:min(520px,86vw);
+  background:rgba(10,8,6,.94);border:1px solid #5a4a32;border-left:3px solid #f2b134;border-radius:10px;
+  padding:9px 16px 11px;box-shadow:0 16px 50px rgba(0,0,0,.7);animation:miIn .3s ease-out}
+@keyframes miIn{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
+.mi-top{display:flex;justify-content:space-between;font-size:9px;letter-spacing:.2em;color:#f2b134}
+.mi-wave{letter-spacing:2px;opacity:.6}
+.mi-title{font-size:20px;font-weight:900;letter-spacing:.04em;margin:3px 0 2px}
+.mi-desc{font-size:11.5px;color:#c9bdae;line-height:1.5}
+.upg-scrap{font-size:12px;color:#a89d90;margin-bottom:6px}
+.upg-scrap b{color:#f2b134;font-size:16px}
+.upgrade-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:8px 0 10px}
+.upg{display:flex;gap:8px;align-items:center;border:1px solid #3a2f24;border-radius:9px;padding:8px;background:#151210;cursor:pointer;transition:.12s}
+.upg:hover{border-color:#6b5a3a;background:#1c1713}
+.upg.disabled{opacity:.45;cursor:not-allowed}
+.upg .ui{font-size:17px}
+.upg .ut{flex:1;min-width:0}
+.upg .un{font-size:11.5px;font-weight:700}
+.upg .ud{font-size:9.5px;color:#a89d90;margin-top:2px;line-height:1.35}
+.upg .uc{font-family:var(--mono);font-size:10px;color:#f2b134;white-space:nowrap}
+.upg .uc.lv{color:#38d6c0}
+
+/* ---------- responsive ---------- */
+@media (max-width:1080px){
+  .garage-grid{grid-template-columns:minmax(0,1fr) 330px}
+  .hall-main{padding:0 24px 14px;gap:16px}
+  .hall-title{font-size:clamp(30px,5vw,48px)}
+}
+@media (max-width:860px){
+  .hall-top{padding:8px 10px}
+  .hall-top .brand h1{font-size:15px}
+  #ticker{display:none}
+  .hall-main{flex-direction:column;justify-content:flex-end;align-items:stretch;padding:0 10px 8px;overflow-y:auto;gap:10px}
+  .hall-side{width:100%;order:2}
+  .hall-zones{width:100%;order:1}
+  .hall-title{font-size:30px}
+  .hall-brief{display:none}
+  .hall-btns{grid-template-columns:1fr 1fr}
+  .hall-btn.go{grid-column:1/3}
+  .hall-vehicle{display:none}
+  .hall-foot .right{display:none}
+  .hall-foot{font-size:9px;gap:8px;padding:5px 10px}
+  .hall-zones-grid{grid-template-columns:1fr 1fr}
+  .hall-zones .zone{padding:5px 6px}
+  .hall-zones .zd{display:none}
+  .hall-obj{padding:6px 8px}
+  .room-top{padding:8px 10px;gap:8px}
+  .room-top h2{font-size:15px}
+  .room-body{padding:8px}
+  .garage-grid{display:flex;flex-direction:column;overflow-y:auto;gap:8px}
+  .garage-stage{min-height:330px;height:44vh;flex-shrink:0}
+  .garage-bottom{height:132px}
+  #radarCanvas{width:160px;height:124px}
+  .garage-stats{font-size:9.5px;gap:1px 8px}
+  .garage-drawer{flex:0 0 auto;max-height:none;overflow:visible}
+  .mod-list{max-height:none;overflow:visible}
+  .slot-tabs{grid-template-columns:repeat(4,1fr)}
+  .inv-grid,.jobs-grid{grid-template-columns:1fr;overflow-y:auto}
+  .inv-grid .panel .pbody,.jobs-grid .panel .pbody{overflow:visible}
+  .upgrade-grid{grid-template-columns:1fr}
+  .hud-tl{max-width:190px}
+  .objcard{max-width:190px;padding:5px 7px}
+  .objcard .od{font-size:9px}
+  .purge{width:168px;padding:3px 7px}
+  .purge .pt{font-size:8.5px}
+  .breakdown{padding:12px 16px;min-width:250px;top:44%}
+  .breakdown .bt{font-size:20px}
+  .mission-intro{top:12%;padding:7px 12px 9px}
+  .mi-title{font-size:17px}
+  .mi-desc{font-size:10.5px}
+}
+@media (max-width:480px){
+  .hall-btns{gap:6px}
+  .hall-btn{padding:9px 10px}
+  .hall-btn .tx b{font-size:13.5px}
+  .hall-btn .tx i{font-size:9px}
+  .hall-btn.go .tx b{font-size:17px}
+  .hall-zones-grid{grid-template-columns:1fr 1fr}
+  .room-wallet{font-size:11px;gap:8px}
+  .backbtn{font-size:11px;padding:5px 8px}
+  .hud-tl{max-width:150px}
+  .objcard{max-width:150px}
+  .objcard .ot{font-size:9.5px}
+  .objcard .ot .mono{display:none}
+  .purge{width:132px}
+  .purge .pt span{font-size:8px}
+}
+
+/* ---------- v0.4 layout fixes ---------- */
+.garage-stats{grid-template-columns:repeat(4,minmax(90px,1fr));gap:2px 18px}
+#hudCargoMini{display:none}
+body.touch #hudCargoMini{display:inline}
+body.touch .cargo-box{display:none}
+@media (max-width:860px){
+  .garage-stats{grid-template-columns:1fr 1fr;gap:2px 10px}
+  body.touch .hud-mid{top:8px;left:162px;transform:none;align-items:flex-start;max-width:none}
+  body.touch .purge{width:106px;padding:3px 6px}
+  body.touch .purge .pt span{display:none}
+  body.touch .purge .pt{justify-content:center}
+  body.touch .banner{position:fixed;top:114px;left:50%;transform:translateX(-50%)}
+  .hall-zones-grid{display:flex;overflow-x:auto;gap:6px;padding-bottom:3px}
+  .hall-zones .zone{flex:0 0 158px}
+  .hall-zones .zd{display:none}
+  .hall-btn:last-child{grid-column:1/3}
+}
+body.touch #hudTabHint{display:none}
+body.touch .gauges{width:172px}
+body.touch .gauges .gline{font-size:9.5px}
+@media (max-width:860px){
+  .mission-intro{top:17%}
+}
 </style>
 </head>
 <body>
 
-<!-- ============================== 基地 ============================== -->
-<div id="baseScreen" class="screen scan">
-  <header class="topbar">
+<!-- ============================== 车库大厅 ============================== -->
+<div id="hallScreen" class="screen hall">
+  <canvas id="hallCanvas"></canvas>
+  <div class="hall-shade"></div>
+
+  <header class="hall-top">
     <div class="brand">
       <div class="mark">🚚</div>
       <div>
-        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.3</span></h1>
-        <p id="ticker">📻 幸存者电台：商业区今日能见度良好，注意避开掠夺者路障……</p>
+        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.4</span></h1>
+        <p id="ticker">📻 幸存者电台：军方清城倒计时已经启动，别在外面磨蹭……</p>
       </div>
     </div>
     <div class="wallet">
@@ -420,116 +696,190 @@ body.touch .hud-right .tip{ display:none }
     </div>
   </header>
 
-  <nav class="tabbar" id="tabbar">
-    <button data-mtab="vehicle" class="on">战车</button>
-    <button data-mtab="mods">改装</button>
-    <button data-mtab="jobs">任务</button>
-    <button data-mtab="cargo">货舱</button>
-    <button data-mtab="launch">出车</button>
-  </nav>
+  <main class="hall-main">
+    <section class="hall-side">
+      <div class="hall-kicker">幸存者据点 · 03 号车库</div>
+      <h2 class="hall-title">该出车了。</h2>
+      <p class="hall-brief" id="hallBrief">选择区域，点火出发。无线电会告诉你这趟要干什么。</p>
 
-  <main class="bgrid">
-    <div class="bcol left">
-      <!-- 战车状态 -->
-      <section class="panel" data-tab="vehicle">
-        <div class="phead"><span class="hazard"></span><h2>战车整备</h2><span class="tag" id="vehTag">荒野皮卡 Mk.I</span></div>
-        <div class="pbody tight">
-          <div class="vehcard">
-            <div class="big">🚚</div>
-            <div style="min-width:0">
-              <div class="nm" id="vehName">改装荒野皮卡</div>
-              <div class="slots" id="vehSlots">原厂配置</div>
-            </div>
-          </div>
-          <div class="bars">
-            <div class="barrow">
-              <div class="lab"><span>🔰 装甲耐久</span><b id="baseHpText">100 / 100</b></div>
-              <div class="bar hp"><i id="baseHpBar"></i></div>
-            </div>
-            <div class="barrow">
-              <div class="lab"><span>⛽ 燃油储量</span><b id="baseFuelText">100 / 100</b></div>
-              <div class="bar fuel"><i id="baseFuelBar"></i></div>
-            </div>
-            <div class="barrow">
-              <div class="lab"><span>🔫 机枪弹药</span><b id="baseAmmoText">120 / 120</b></div>
-              <div class="bar ammo"><i id="baseAmmoBar"></i></div>
-            </div>
-          </div>
-          <div class="statgrid">
-            <div><span>极速</span><b id="statSpeed">100%</b></div>
-            <div><span>货舱</span><b id="statCargo">10 格</b></div>
-            <div><span>撞击减伤</span><b id="statRam">0%</b></div>
-            <div><span>油耗</span><b id="statFuelEff">标准</b></div>
-            <div><span>操控</span><b id="statTurn">100%</b></div>
-            <div><span>噪音</span><b id="statNoise">100%</b></div>
-          </div>
-          <div class="btnrow">
-            <button class="btn col" id="btnRepair"><span>🛠️ 维修装甲</span><span class="sub" id="repairCostLabel">装甲完好</span></button>
-            <button class="btn col" id="btnRefuel"><span>⛽ 补满油弹</span><span class="sub" id="refuelCostLabel">已满</span></button>
-          </div>
-          <button class="btn col" id="btnInsurance"><span>📄 出车保险 · 单次</span><span class="sub" id="insuranceLabel">未投保</span></button>
+      <div class="hall-btns">
+        <button class="hall-btn go" id="hallLaunch">
+          <span class="ic">🚀</span>
+          <span class="tx"><b>出发</b><i>点火，直接进图</i></span>
+          <span class="arrow">➤</span>
+        </button>
+        <button class="hall-btn" data-room="garage">
+          <span class="ic">🔧</span>
+          <span class="tx"><b>改装</b><i>可视化车间</i></span>
+        </button>
+        <button class="hall-btn" data-room="inventory">
+          <span class="ic">🎒</span>
+          <span class="tx"><b>库存</b><i>物资 · 维修 · 保险</i></span>
+        </button>
+        <button class="hall-btn" data-room="jobs">
+          <span class="ic">📻</span>
+          <span class="tx"><b>任务</b><i>幸存者委托</i></span>
+        </button>
+      </div>
+
+      <div class="hall-vehicle">
+        <div class="hv-head">
+          <span class="hv-name">改装荒野皮卡</span>
+          <span class="hv-tag" id="vehTag">荒野皮卡 Mk.I</span>
         </div>
-      </section>
-
-      <!-- 基地设施 -->
-      <section class="panel" data-tab="vehicle">
-        <div class="phead"><h2>基地设施</h2><span class="tag">永久成长</span></div>
-        <div class="pbody tight"><div class="facgrid" id="facilityGrid"></div></div>
-      </section>
-    </div>
-
-    <div class="bcol mid">
-      <!-- 改装车间 -->
-      <section class="panel grow" data-tab="mods" style="min-height:0">
-        <div class="phead"><span class="hazard"></span><h2>改装车间 · 取舍构筑</h2><span class="tag" id="modsTag">8 个槽位</span></div>
-        <div class="pbody scroll" id="modsList" style="flex:1"></div>
-      </section>
-    </div>
-
-    <div class="bcol right">
-      <!-- 任务板 -->
-      <section class="panel" data-tab="jobs">
-        <div class="phead"><h2>幸存者委托</h2><span class="tag">结算时发放</span>
-          <button class="iconbtn" data-act="reroll" title="刷新委托 · 60 积分" style="width:24px;height:24px;font-size:14px;margin-left:5px;flex-shrink:0">⟳</button>
+        <div class="hv-slots" id="vehSlots">原厂配置 · 8 个槽位可改</div>
+        <div class="hv-bars">
+          <span>🔰 <b id="baseHpText">100 / 100</b></span>
+          <span>⛽ <b id="baseFuelText">100 / 100</b></span>
+          <span>🔫 <b id="baseAmmoText">120 / 120</b></span>
+          <span class="hv-link" data-room="garage">去改装 →</span>
         </div>
-        <div class="pbody tight" id="jobsList"></div>
-      </section>
+      </div>
+    </section>
 
-      <!-- 货舱 -->
-      <section class="panel" data-tab="cargo">
-        <div class="phead"><h2>基地仓库</h2><span class="tag" id="baseCargoCount">0 / 10</span></div>
-        <div class="pbody tight">
-          <div class="cargo-wrap" id="baseCargoList"></div>
-          <div class="statgrid" style="grid-template-columns:1fr">
-            <div><span>预估售价</span><b id="cargoValue">0</b></div>
-          </div>
-          <div class="btnrow">
-            <button class="btn" id="btnSellAll">💰 变卖</button>
-            <button class="btn teal" id="btnDismantleAll">⚙️ 拆解</button>
-          </div>
+    <section class="hall-zones">
+      <div class="hall-zones-head">
+        <span>出车区域</span>
+        <span id="hallZoneHint" class="mono">危险 1/5</span>
+      </div>
+      <div class="zones hall-zones-grid" id="zoneList"></div>
+      <div class="hall-obj">
+        <span class="ho-ic">📻</span>
+        <div>
+          <div class="ho-t">本趟行动</div>
+          <div class="ho-d" id="hallObj">出发后由无线电下达目标</div>
         </div>
-      </section>
-
-      <!-- 出车 -->
-      <section class="panel" data-tab="launch">
-        <div class="phead"><span class="hazard"></span><h2>出车</h2><span class="tag" id="launchZoneTag">郊区公路</span></div>
-        <div class="pbody tight">
-          <div class="zones" id="zoneList"></div>
-          <div class="mono" id="launchHint" style="font-size:10.5px;color:#a89d90;line-height:1.5"></div>
-          <button class="btn primary big" id="btnLaunch">🔥 发动引擎 · 出发搜刮</button>
-        </div>
-      </section>
-    </div>
+      </div>
+    </section>
   </main>
 
-  <footer class="footbar">
-    <span>出车 <b id="stRuns">0</b> 次</span><span class="sep"></span>
-    <span>阵亡 <b id="stDeaths">0</b> 次</span><span class="sep"></span>
+  <footer class="hall-foot">
+    <span>出车 <b id="stRuns">0</b></span><span class="sep"></span>
+    <span>阵亡 <b id="stDeaths">0</b></span><span class="sep"></span>
     <span>累计收益 <b id="stEarned">0</b></span><span class="sep"></span>
     <span>最高单趟 <b id="stBest">0</b></span><span class="sep"></span>
     <span>总击杀 <b id="stKills">0</b></span>
-    <span style="margin-left:auto">WASD 驾驶 · 空格手刹 · Shift 氮气 · 鼠标左键开火 · 长按 E 搜刮</span>
+    <span class="right">WASD 驾驶 · 鼠标开火 · E 搜刮 · Tab 局内改装</span>
   </footer>
+</div>
+
+<!-- ============================== 房间（改装 / 库存 / 任务） ============================== -->
+<div id="roomScreen" class="screen room hidden">
+  <header class="room-top">
+    <button class="backbtn" id="roomBack">← 返回车库</button>
+    <h2 id="roomTitle">改装车间</h2>
+    <div class="room-wallet">
+      <span>💰 <b id="roomCredits">0</b></span>
+      <span>⚙️ <b id="roomScrap">0</b></span>
+    </div>
+  </header>
+
+  <!-- 改装 -->
+  <section id="roomGarage" class="room-body garage-grid">
+    <div class="garage-stage">
+      <canvas id="garageCanvas"></canvas>
+      <div class="garage-hint" id="garageHint">悬停车辆部位查看，点击进入改装</div>
+      <div class="garage-bottom">
+        <canvas id="radarCanvas" width="400" height="300"></canvas>
+        <div class="garage-stats" id="garageStats"></div>
+      </div>
+    </div>
+
+    <aside class="garage-drawer">
+      <div class="drawer-head">
+        <span>改装槽位</span>
+        <span class="tag" id="modsTag">8 个槽位</span>
+      </div>
+      <div class="slot-tabs" id="garageSlots"></div>
+      <div class="mod-list" id="modsList"></div>
+      <button class="btn ghost" id="btnGarageFac">🔩 车间设备 / 基地升级</button>
+      <div id="garageFacWrap" class="hidden" style="margin-top:8px">
+        <div class="facgrid" id="facilityGrid"></div>
+      </div>
+    </aside>
+  </section>
+
+  <!-- 库存 -->
+  <section id="roomInventory" class="room-body inv-grid hidden">
+    <div class="panel">
+      <div class="phead"><span class="hazard"></span><h2>战车状态</h2><span class="tag" id="invTag">荒野皮卡 Mk.I</span></div>
+      <div class="pbody">
+        <div class="vehcard">
+          <div class="big">🚚</div>
+          <div style="min-width:0">
+            <div class="nm">改装荒野皮卡</div>
+            <div class="slots" id="invSlots">原厂配置</div>
+          </div>
+        </div>
+        <div class="bars">
+          <div class="barrow">
+            <div class="lab"><span>🔰 装甲耐久</span><b id="invHpText">100 / 100</b></div>
+            <div class="bar hp"><i id="invHpBar"></i></div>
+          </div>
+          <div class="barrow">
+            <div class="lab"><span>⛽ 燃油储量</span><b id="invFuelText">100 / 100</b></div>
+            <div class="bar fuel"><i id="invFuelBar"></i></div>
+          </div>
+          <div class="barrow">
+            <div class="lab"><span>🔫 机枪弹药</span><b id="invAmmoText">120 / 120</b></div>
+            <div class="bar ammo"><i id="invAmmoBar"></i></div>
+          </div>
+        </div>
+        <div class="statgrid">
+          <div><span>极速</span><b id="statSpeed">100%</b></div>
+          <div><span>货舱</span><b id="statCargo">10 格</b></div>
+          <div><span>撞击减伤</span><b id="statRam">0%</b></div>
+          <div><span>油耗</span><b id="statFuelEff">标准</b></div>
+          <div><span>操控</span><b id="statTurn">100%</b></div>
+          <div><span>噪音</span><b id="statNoise">100%</b></div>
+        </div>
+        <div class="btnrow">
+          <button class="btn col" id="btnRepair"><span>🛠️ 维修装甲</span><span class="sub" id="repairCostLabel">装甲完好</span></button>
+          <button class="btn col" id="btnRefuel"><span>⛽ 补满油弹</span><span class="sub" id="refuelCostLabel">已满</span></button>
+        </div>
+        <button class="btn col" id="btnInsurance"><span>📄 出车保险 · 单次</span><span class="sub" id="insuranceLabel">未投保</span></button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="phead"><h2>基地仓库</h2><span class="tag" id="baseCargoCount">0 / 10</span></div>
+      <div class="pbody">
+        <div class="cargo-wrap" id="baseCargoList"></div>
+        <div class="statgrid" style="grid-template-columns:1fr">
+          <div><span>预估售价</span><b id="cargoValue">0</b></div>
+        </div>
+        <div class="btnrow">
+          <button class="btn" id="btnSellAll">💰 变卖</button>
+          <button class="btn teal" id="btnDismantleAll">⚙️ 拆解</button>
+        </div>
+        <div class="inv-note">未变卖的物资会随车出库，阵亡时可能丢失。出发前记得清仓。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 任务 -->
+  <section id="roomJobs" class="room-body jobs-grid hidden">
+    <div class="panel job-panel">
+      <div class="phead"><h2>幸存者委托</h2><span class="tag">结算时发放</span>
+        <button class="iconbtn" data-act="reroll" title="刷新委托 · 60 积分" style="width:24px;height:24px;font-size:14px;margin-left:5px;flex-shrink:0">⟳</button>
+      </div>
+      <div class="pbody" id="jobsList"></div>
+    </div>
+    <div class="panel op-panel">
+      <div class="phead"><span class="hazard"></span><h2>作战行动</h2><span class="tag">高强度 · 高奖励</span></div>
+      <div class="pbody">
+        <div class="opcard">
+          <div class="op-ic">🎯</div>
+          <div>
+            <div class="op-t">清剿行动</div>
+            <div class="op-d">进入当前区域，在 3 分钟内击杀 20 只感染者。完成即激活撤离点，奖励 220 积分。</div>
+          </div>
+        </div>
+        <button class="btn primary" id="btnOpClear">🎯 接下清剿行动 · 直接出发</button>
+        <div class="inv-note">提示：局内击杀会掉落废料，按 Tab 可以当场改装战车。</div>
+      </div>
+    </div>
+  </section>
 </div>
 
 <!-- ============================== 单局 ============================== -->
@@ -540,20 +890,36 @@ body.touch .hud-right .tip{ display:none }
 
   <div class="hud">
     <div class="hud-top">
-      <div class="chip">
-        <div class="zt"><span class="dot" id="hudDot"></span><span id="hudZone">郊区公路</span><span class="dim" style="font-family:var(--mono);font-size:9.5px" id="hudTimer">0:00</span></div>
-        <div class="noise bar noise" id="hudNoiseWrap" style="height:4px"><i id="hudNoiseBar"></i></div>
-        <div class="nl"><span class="muted">噪音</span><span id="hudNoiseText" class="good">低</span></div>
+      <div class="hud-tl">
+        <div class="chip">
+          <div class="zt"><span class="dot" id="hudDot"></span><span id="hudZone">郊区公路</span><span class="dim" style="font-family:var(--mono);font-size:9.5px" id="hudTimer">0:00</span></div>
+          <div class="noise bar noise" id="hudNoiseWrap" style="height:4px"><i id="hudNoiseBar"></i></div>
+          <div class="nl"><span class="muted">噪音</span><span id="hudNoiseText" class="good">低</span></div>
+        </div>
+        <div class="chip objcard" id="objectiveCard">
+          <span class="oi" id="objIcon">⛽</span>
+          <div class="ob">
+            <div class="ot"><b id="objName">取回燃油</b><span class="mono" id="objTimer"></span></div>
+            <div class="od" id="objDesc">前往废弃加油站</div>
+            <div class="bar"><i id="objFill"></i></div>
+          </div>
+        </div>
       </div>
+
       <div class="hud-mid">
+        <div class="purge" id="purgeWrap">
+          <div class="pt"><span>☢ 军方清城</span><b class="mono" id="purgeTime">10:00</b></div>
+          <div class="bar"><i id="purgeFill"></i></div>
+        </div>
         <div class="banner hidden" id="extractBanner">
           <div class="l" id="extractLabel">⚠️ 撤离信标 · 守住阵地</div>
           <div class="t" id="extractTimerText">20.0s</div>
         </div>
       </div>
+
       <div class="hud-right">
         <canvas id="minimap" width="264" height="264"></canvas>
-        <div class="tip">➤ 绿色箭头指向最近撤离点</div>
+        <div class="tip" id="mapTip">➤ 黄色菱形 = 目标 · 绿圈 = 撤离点</div>
       </div>
     </div>
 
@@ -573,12 +939,20 @@ body.touch .hud-right .tip{ display:none }
           <div class="lab"><span class="warn">⛽ 燃油</span><b id="hudFuelText">100/100</b></div>
           <div class="bar fuel"><i id="hudFuelBar"></i></div>
         </div>
-        <div class="gline"><span id="hudWeapon" class="mono" style="color:#9fd0ff">🔫 <span id="hudWeaponName">车载机枪</span> · <b id="hudAmmoText">120</b></span><span id="hudNitro" class="mono hidden" style="color:#c084fc">⚡ 氮气</span></div>
+        <div class="gline">
+          <span id="hudWeapon" class="mono" style="color:#9fd0ff">🔫 <span id="hudWeaponName">车载机枪</span> · <b id="hudAmmoText">120</b></span>
+          <span id="hudNitro" class="mono hidden" style="color:#c084fc">⚡ 氮气</span>
+        </div>
+        <div class="gline">
+          <span class="mono" style="color:#f2b134">⚙️ <b id="hudScrap">0</b> · 📦 <b id="hudCargoMini">0/10</b></span>
+          <span class="mono dim" id="hudTabHint" style="font-size:9.5px">Tab 局内改装</span>
+        </div>
       </div>
       <div class="hud-rb" style="display:flex;flex-direction:column;gap:5px;align-items:flex-end">
         <div class="runbtns">
           <button class="btn sm hidden" id="btnEmergency">🚁 紧急撤离 · 丢弃35%货舱</button>
           <button class="btn sm hidden" id="btnUseFuel">⛽ 用油桶 [R]</button>
+          <button class="btn sm ghost" id="btnUpgrade">🔧 局内改装</button>
           <button class="btn sm ghost" id="btnPause">⏸ 暂停</button>
         </div>
         <div class="cargo-box">
@@ -587,6 +961,19 @@ body.touch .hud-right .tip{ display:none }
         </div>
       </div>
     </div>
+
+    <div class="breakdown hidden" id="breakdownBanner">
+      <div class="bt">车辆抛锚！</div>
+      <div class="bd">救援到达倒计时 <b class="mono" id="breakdownTimer">8.0s</b></div>
+      <button class="btn primary" id="btnBreakdownRepair">🔧 紧急维修</button>
+      <div class="bs">在抛锚状态下再挨打就真的完了</div>
+    </div>
+  </div>
+
+  <div class="mission-intro hidden" id="missionIntro">
+    <div class="mi-top"><span>📻 无线电</span><span class="mi-wave">▮▮▮</span></div>
+    <div class="mi-title" id="miTitle">取回燃油</div>
+    <div class="mi-desc" id="miDesc"></div>
   </div>
 
   <div class="touchpad">
@@ -600,6 +987,20 @@ body.touch .hud-right .tip{ display:none }
   </div>
 </div>
 
+<!-- ============================== 局内改装 ============================== -->
+<div id="upgradeModal" class="modal hidden">
+  <div class="modal-card wide">
+    <div class="mc-badge">FIELD MOD</div>
+    <h2>局内改装</h2>
+    <div class="sub">击杀感染者会掉落废料。就地升级，不用等回基地。</div>
+    <div class="upg-scrap">⚙️ 可用废料 <b class="mono" id="upgScrap">0</b></div>
+    <div class="upgrade-grid" id="upgradeGrid"></div>
+    <div class="mc-foot">
+      <button class="btn primary" id="btnUpgradeClose" style="flex:1">继续战斗 [Tab]</button>
+    </div>
+  </div>
+</div>
+
 <!-- ============================== 结算 ============================== -->
 <div id="resultModal" class="modal hidden">
   <div class="modal-card">
@@ -609,7 +1010,7 @@ body.touch .hud-right .tip{ display:none }
     <div class="reslist" id="resRows"></div>
     <div id="resNote" class="reslist" style="display:none"></div>
     <div class="mc-foot">
-      <button class="btn primary" id="btnBackToBase" style="flex:1">返回基地整备</button>
+      <button class="btn primary" id="btnBackToBase" style="flex:1">返回车库</button>
     </div>
   </div>
 </div>
@@ -619,7 +1020,7 @@ body.touch .hud-right .tip{ display:none }
   <div class="modal-card" style="max-width:380px">
     <div class="mc-badge gold">PAUSED</div>
     <h2>行动暂停</h2>
-    <div class="sub">引擎已经熄火。离开游戏不会自动存档——中止行动会按「紧急脱离」结算。</div>
+    <div class="sub">引擎已经熄火。中止行动会按「紧急脱离」结算。</div>
     <div class="reslist" id="pauseInfo"></div>
     <div style="display:flex;flex-direction:column;gap:7px">
       <button class="btn primary" id="btnResume">继续驾驶</button>
@@ -636,21 +1037,22 @@ body.touch .hud-right .tip{ display:none }
   <div class="modal-card wide">
     <div class="mc-badge">FIELD MANUAL</div>
     <h2>废土生存手册</h2>
-    <div class="sub">驾驶是本体，搜刮只是节奏。每一次出车都是一次赌注：油、货舱、耐久与弹药都要算进去。</div>
+    <div class="sub">这趟出门只有一个目标：完成无线电交代的事，然后活着回来。</div>
     <div class="helpgrid" style="margin-bottom:12px">
       <div class="k"><span class="kbd">W A S D</span><span class="kbd">↑←↓→</span></div><div class="v">油门 / 刹车 / 转向（手机为左侧摇杆）</div>
       <div class="k"><span class="kbd">空格</span></div><div class="v">手刹漂移：甩尾、快速掉头，但会掉速</div>
       <div class="k"><span class="kbd">Shift</span></div><div class="v">氮气冲刺（需安装液氮系统）</div>
       <div class="k"><span class="kbd">鼠标左键</span></div><div class="v">车载武器开火（手机为右侧开火键，自动索敌）</div>
-      <div class="k"><span class="kbd">E</span></div><div class="v">长按搜刮物资（手机为右侧「搜刮」键）</div>
-      <div class="k"><span class="kbd">Q</span></div><div class="v">在撤离圈内紧急撤离，丢弃 35% 货舱（保命用）</div>
+      <div class="k"><span class="kbd">E</span></div><div class="v">长按搜刮物资 / 完成目标交互</div>
+      <div class="k"><span class="kbd">Tab</span></div><div class="v">局内改装：用击杀掉落的废料当场升级</div>
+      <div class="k"><span class="kbd">Q</span></div><div class="v">在撤离圈内紧急撤离，丢弃 35% 货舱</div>
       <div class="k"><span class="kbd">R</span></div><div class="v">消耗货舱里的汽油桶紧急补油</div>
       <div class="k"><span class="kbd">Esc</span></div><div class="v">暂停 / 紧急脱离</div>
     </div>
-    <div class="sub" style="margin:0 0 10px">进度会自动保存在本机浏览器。清空浏览器数据会丢失存档。</div>
+    <div class="sub" style="margin:0 0 10px">顶部「军方清城」倒计时归零会直接判死；耐久归零不再爆炸，而是抛锚 8 秒，可紧急维修或等救援。进度自动保存在本机浏览器。</div>
     <div class="mc-foot">
       <button class="btn" id="btnResetSave" style="color:#ffaab0">清空存档</button>
-      <button class="btn primary" id="btnCloseHelp" style="flex:1">返回基地</button>
+      <button class="btn primary" id="btnCloseHelp" style="flex:1">返回车库</button>
     </div>
   </div>
 </div>
@@ -798,6 +1200,81 @@ const ZONES = [
     blurb:'高浓度污染，图纸与遗物，精英出没' }
 ];
 const ZONE_BY_ID = Object.fromEntries(ZONES.map(z => [z.id, z]));
+
+/* ---------------- v0.4: objectives / purge / in-run upgrades ---------------- */
+const PURGE_TIME = 600; // 军方清城：10 分钟
+
+const OBJECTIVES = {
+  fuel: {
+    id: 'fuel', name: '取回燃油', icon: '⛽', verb: '抽取燃油',
+    brief: '去废弃加油站把油抽回来',
+    radio: '三号街的加油站还有存货。把油抽回来，别让那些东西围上来。',
+    reward: { credits: 90, scrap: 2 }
+  },
+  rescue: {
+    id: 'rescue', name: '营救幸存者', icon: '🆘', verb: '救出幸存者',
+    brief: '找到被困的幸存者并带回来',
+    radio: '便利店里还有人活着。去把他带出来，活人比货值钱。',
+    reward: { credits: 110, scrap: 2 }
+  },
+  barricade: {
+    id: 'barricade', name: '炸毁路障', icon: '🚧', verb: '摧毁路障',
+    brief: '摧毁军方路障，打通撤离路线',
+    radio: '军方在主干道留了路障，撤离车过不去。把它炸开。',
+    reward: { credits: 100, scrap: 3 }
+  },
+  clear: {
+    id: 'clear', name: '清剿行动', icon: '🎯', verb: '清剿感染者',
+    brief: '3 分钟内击杀 20 只感染者',
+    radio: '那片街区必须清干净才能撤。3 分钟，20 只，别恋战。',
+    reward: { credits: 220, scrap: 4 }, need: 20, time: 180
+  }
+};
+
+function pickObjectiveType(zone) {
+  const tier = zone ? zone.tier : 1;
+  const pool = tier <= 2
+    ? ['fuel', 'rescue', 'fuel', 'rescue', 'clear']
+    : tier <= 3
+      ? ['barricade', 'clear', 'fuel', 'rescue']
+      : ['barricade', 'clear', 'barricade', 'clear', 'rescue'];
+  return pick(pool);
+}
+
+const RUN_UPGRADES = [
+  { id: 'repair', name: '紧急维修', icon: '🔧', desc: '装甲 +40；抛锚时可直接复活', cost: 20, max: 99 },
+  { id: 'rof', name: '机枪改造', icon: '🔫', desc: '射速 +12%', cost: 25, max: 3 },
+  { id: 'armor', name: '装甲加固', icon: '🔰', desc: '最大耐久 +20，并回复 20', cost: 30, max: 3 },
+  { id: 'ammo', name: '弹药补给', icon: '📦', desc: '机枪弹药 +40', cost: 15, max: 99 },
+  { id: 'nitro', name: '氮气充能', icon: '⚡', desc: '立刻补满氮气（需液氮改装）', cost: 20, max: 99 }
+];
+
+/* readable stat deltas for a mod (for the garage drawer) */
+function modDeltas(m) {
+  const e = m.effect || {};
+  const out = [];
+  const pct = (v) => `${v > 0 ? '+' : ''}${Math.round(v * 100)}%`;
+  if (e.maxHp) out.push([`耐久 ${e.maxHp > 0 ? '+' : ''}${e.maxHp}`, e.maxHp > 0]);
+  if (e.speed) out.push([`极速 ${pct(e.speed)}`, e.speed > 0]);
+  if (e.accel) out.push([`加速 ${pct(e.accel)}`, e.accel > 0]);
+  if (e.turn) out.push([`操控 ${pct(e.turn)}`, e.turn > 0]);
+  if (e.cargoCap) out.push([`货舱 ${e.cargoCap} 格`, true]);
+  if (e.maxFuel) out.push([`燃油 +${e.maxFuel}`, true]);
+  if (e.ramResist) out.push([`撞击减伤 +${Math.round(e.ramResist * 100)}%`, true]);
+  if (e.impactResist) out.push([`撞墙减伤 +${Math.round(e.impactResist * 100)}%`, true]);
+  if (e.lootSpeed) out.push([`搜刮速度 +${Math.round(e.lootSpeed * 100)}%`, true]);
+  if (e.fuelUse) out.push([`油耗 ${pct(e.fuelUse)}`, e.fuelUse < 0]);
+  if (e.noise) out.push([`噪音 ${pct(e.noise)}`, e.noise < 0]);
+  if (e.weapon) out.push([`武器：${WEAPONS[e.weapon].name}`, true]);
+  if (e.nitro) out.push(['解锁氮气', true]);
+  if (e.repairKit) out.push(['应急修理包', true]);
+  if (e.radar) out.push(['全场雷达', true]);
+  if (e.nv) out.push(['夜视', true]);
+  if (e.sonar) out.push(['物资分级', true]);
+  if (e.hordeResist) out.push([`尸潮阈值 +${e.hordeResist}`, true]);
+  return out;
+}
+
 
 /* ---------------- contract templates (§4.9) ---------------- */
 const JOB_STYLES = [
@@ -1159,50 +1636,680 @@ function shuffle(arr) {
 }
 
 
+/* ===== garage.js ===== */
+/* ============================================================
+   废土车手 v0.4 — 车库可视化（大厅 / 改装台 / 雷达图）
+   ============================================================ */
+
+const hallCanvas = $('hallCanvas');
+const hallCtx = hallCanvas.getContext('2d');
+const garageCanvas = $('garageCanvas');
+const garageCtx = garageCanvas.getContext('2d');
+const radarCanvas = $('radarCanvas');
+const radarCtx = radarCanvas.getContext('2d');
+
+let hallActive = true;
+let hallT = 0;
+let garageT = 0;
+let garageOpen = false;
+let garageSlot = 'engine';
+let garageHover = null;
+let garageHit = [];
+let garageRaf = 0;
+let hallRaf = 0;
+
+/* ---------------- helpers ---------------- */
+function rr(g, x, y, w, h, r) {
+  g.beginPath();
+  if (g.roundRect) { g.roundRect(x, y, w, h, r); return; }
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+
+function fitCanvas(c, g) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(1, c.clientWidth), h = Math.max(1, c.clientHeight);
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+    c.width = Math.round(w * dpr);
+    c.height = Math.round(h * dpr);
+  }
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { w, h, dpr };
+}
+
+function carLight() {
+  return {
+    engine: state.equipped.engine,
+    tires: state.equipped.tires,
+    armor: state.equipped.armor,
+    weapon: state.equipped.weapon,
+    cargo: state.equipped.cargo,
+    tank: state.equipped.tank,
+    scout: state.equipped.scout,
+    special: state.equipped.special
+  };
+}
+
+/* ---------------- side-view car ---------------- */
+/* local space: x -120..125, y -85..55; ground at y≈48 */
+const GARAGE_PARTS = [
+  { slot: 'engine', rect: [42, -14, 68, 38], label: '引擎' },
+  { slot: 'tires', rect: [-88, 6, 52, 44], label: '轮胎', alt: [38, 6, 52, 44] },
+  { slot: 'armor', rect: [-44, -8, 92, 34], label: '装甲' },
+  { slot: 'weapon', rect: [-14, -70, 64, 32], label: '车顶武器' },
+  { slot: 'cargo', rect: [-108, -22, 62, 46], label: '货舱' },
+  { slot: 'tank', rect: [-114, 2, 30, 36], label: '油箱' },
+  { slot: 'scout', rect: [16, -84, 30, 40], label: '侦察' },
+  { slot: 'special', rect: [-120, 20, 26, 30], label: '特殊' }
+];
+
+function drawSideCar(g, s, opt) {
+  opt = opt || {};
+  const eq = opt.equipped || carLight();
+  const dim = opt.dim || 1;
+  g.save();
+  g.translate(opt.x || 0, opt.y || 0);
+  g.scale(s, s);
+
+  const alpha = (a) => (a * dim).toFixed(3);
+  const bigTires = eq.tires === 'tires_offroad' || eq.tires === 'tires_ap';
+  const wheelR = bigTires ? 23 : 19;
+
+  // ground shadow
+  g.fillStyle = `rgba(0,0,0,${alpha(0.38)})`;
+  g.beginPath(); g.ellipse(2, 50, 106, 9, 0, 0, 6.283); g.fill();
+
+  // ---- wheels ----
+  const wheel = (x) => {
+    g.fillStyle = '#12100e';
+    g.beginPath(); g.arc(x, 26, wheelR, 0, 6.283); g.fill();
+    g.strokeStyle = '#2b2622'; g.lineWidth = 2; g.stroke();
+    g.fillStyle = bigTires ? '#5d5142' : '#6d645a';
+    g.beginPath(); g.arc(x, 26, wheelR * 0.56, 0, 6.283); g.fill();
+    g.fillStyle = '#2c2722';
+    g.beginPath(); g.arc(x, 26, wheelR * 0.24, 0, 6.283); g.fill();
+    if (bigTires) {
+      g.strokeStyle = 'rgba(20,16,12,.9)'; g.lineWidth = 3;
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * 6.283;
+        g.beginPath();
+        g.moveTo(x + Math.cos(a) * (wheelR - 5), 26 + Math.sin(a) * (wheelR - 5));
+        g.lineTo(x + Math.cos(a) * (wheelR + 1), 26 + Math.sin(a) * (wheelR + 1));
+        g.stroke();
+      }
+    }
+    // hub
+    g.fillStyle = '#a89d90';
+    g.beginPath(); g.arc(x, 26, 3.4, 0, 6.283); g.fill();
+  };
+  wheel(-62); wheel(62);
+
+  // ---- chassis ----
+  g.fillStyle = '#241c15';
+  rr(g, -104, 10, 210, 18, 4); g.fill();
+
+  // ---- bed ----
+  g.fillStyle = '#3a2b20';
+  rr(g, -108, -16, 82, 38, 4); g.fill();
+  g.fillStyle = '#2a1f18';
+  g.fillRect(-102, -10, 70, 26);
+  g.strokeStyle = '#5a4630'; g.lineWidth = 1.2;
+  for (let i = 0; i < 3; i++) {
+    g.beginPath(); g.moveTo(-100 + i * 23, -9); g.lineTo(-100 + i * 23, 15); g.stroke();
+  }
+  // cargo rack / crates
+  if (eq.cargo === 'cargo_rack' || eq.cargo === 'cargo_magnet' || eq.cargo === 'cargo_trailer') {
+    g.strokeStyle = '#8b8378'; g.lineWidth = 2;
+    g.strokeRect(-106, -20, 76, 6);
+    g.beginPath(); g.moveTo(-104, -20); g.lineTo(-96, -34); g.moveTo(-78, -20); g.lineTo(-70, -34); g.stroke();
+    if (eq.cargo === 'cargo_trailer') {
+      g.fillStyle = '#5d4a32'; rr(g, -140, -18, 30, 34, 4); g.fill();
+      g.strokeStyle = '#2a2017'; g.lineWidth = 1.5; g.stroke();
+      g.beginPath(); g.moveTo(-112, 10); g.lineTo(-108, 12); g.stroke();
+    }
+  }
+
+  // ---- cab ----
+  const cabG = g.createLinearGradient(0, -44, 0, 12);
+  cabG.addColorStop(0, '#d96a2c');
+  cabG.addColorStop(1, '#8f3d14');
+  g.fillStyle = cabG;
+  g.beginPath();
+  g.moveTo(-28, 10);
+  g.lineTo(-28, -26);
+  g.lineTo(-8, -42);
+  g.lineTo(30, -42);
+  g.lineTo(46, -24);
+  g.lineTo(46, 10);
+  g.closePath();
+  g.fill();
+  g.strokeStyle = '#2a1a10'; g.lineWidth = 2; g.stroke();
+  // windows
+  g.fillStyle = 'rgba(18,26,34,.92)';
+  g.beginPath();
+  g.moveTo(-24, -24); g.lineTo(-8, -37); g.lineTo(10, -37); g.lineTo(10, -24);
+  g.closePath(); g.fill();
+  g.beginPath();
+  g.moveTo(15, -37); g.lineTo(29, -37); g.lineTo(40, -24); g.lineTo(15, -24);
+  g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(140,190,220,.18)'; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(-20, -26); g.lineTo(-7, -35); g.stroke();
+  // roof
+  g.strokeStyle = 'rgba(255,196,140,.28)'; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(-26, -27); g.lineTo(-7, -43); g.lineTo(29, -43); g.lineTo(45, -25); g.stroke();
+
+  // ---- hood / front ---- 
+  const hoodG = g.createLinearGradient(46, -10, 108, 10);
+  hoodG.addColorStop(0, '#b9541f');
+  hoodG.addColorStop(1, '#7d320f');
+  g.fillStyle = hoodG;
+  g.beginPath();
+  g.moveTo(44, -22); g.lineTo(88, -18); g.lineTo(104, -8); g.lineTo(104, 12); g.lineTo(44, 12);
+  g.closePath(); g.fill();
+  g.strokeStyle = '#2a1a10'; g.lineWidth = 2; g.stroke();
+  // grille + headlight
+  g.fillStyle = '#1b1511'; g.fillRect(96, 0, 10, 12);
+  g.fillStyle = '#ffeeb0'; g.fillRect(97, 2, 6, 4);
+  g.fillStyle = 'rgba(255,230,150,.18)'; g.beginPath(); g.arc(100, 4, 7, 0, 6.283); g.fill();
+
+  // ---- armor ----
+  if (eq.armor === 'armor_plate' || eq.armor === 'armor_reactive') {
+    g.fillStyle = 'rgba(90,84,76,.92)';
+    g.fillRect(-24, -12, 66, 9);
+    g.fillRect(-100, -12, 72, 9);
+    g.strokeStyle = '#3a352f'; g.lineWidth = 1;
+    for (let i = 0; i < 5; i++) g.strokeRect(-22 + i * 13, -11, 11, 7);
+  }
+  if (eq.armor === 'armor_light') {
+    g.strokeStyle = 'rgba(180,220,200,.25)'; g.lineWidth = 1.4;
+    g.strokeRect(-26, -13, 70, 24);
+  }
+  // ram spikes
+  if (eq.armor === 'armor_reactive') {
+    g.fillStyle = '#cfc8bd';
+    for (let i = 0; i < 5; i++) {
+      g.beginPath();
+      g.moveTo(105, -8 + i * 4.4); g.lineTo(116, -6 + i * 4.4); g.lineTo(105, -4 + i * 4.4);
+      g.fill();
+    }
+  }
+
+  // ---- turret ----
+  g.save();
+  g.translate(14, -45);
+  g.fillStyle = '#26201a';
+  g.beginPath(); g.arc(0, 0, 8, 0, 6.283); g.fill();
+  g.strokeStyle = '#5a4c3c'; g.lineWidth = 1.5; g.stroke();
+  const w = eq.weapon;
+  if (w === 'weapon_twin') {
+    g.fillStyle = '#948c81'; g.fillRect(4, -5, 34, 3); g.fillRect(4, 2, 34, 3);
+  } else if (w === 'weapon_shotgun') {
+    g.fillStyle = '#948c81'; g.fillRect(4, -4, 32, 8);
+    g.fillStyle = '#3a332c'; g.fillRect(4, -5.5, 8, 11);
+  } else if (w === 'weapon_grenade') {
+    g.fillStyle = '#7c8a6a'; g.fillRect(4, -3.4, 26, 6.8);
+    g.fillStyle = '#3a432f'; g.beginPath(); g.arc(31, 0, 5, 0, 6.283); g.fill();
+  } else {
+    g.fillStyle = '#948c81'; g.fillRect(4, -2.6, 32, 5.2);
+    g.fillStyle = '#4d453b'; g.fillRect(4, -3.6, 8, 7.2);
+  }
+  g.restore();
+
+  // ---- fuel tank ----
+  if (eq.tank !== 'tank_stock') {
+    g.fillStyle = '#4d4438';
+    rr(g, -114, 4, 26, 26, 8); g.fill();
+    g.strokeStyle = '#2b251f'; g.lineWidth = 1.5; g.stroke();
+    g.fillStyle = '#8a7d6b'; g.fillRect(-111, 8, 3, 18);
+    if (eq.tank === 'tank_dual') { g.fillStyle = '#4d4438'; rr(g, -114, 26, 26, 14, 6); g.fill(); g.stroke(); }
+  }
+
+  // ---- scout ----
+  if (eq.scout !== 'scout_stock') {
+    g.strokeStyle = '#b9b2a8'; g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(30, -42); g.lineTo(30, -76); g.stroke();
+    if (eq.scout === 'scout_radar') {
+      g.strokeStyle = '#b9b2a8'; g.lineWidth = 1.4;
+      g.beginPath(); g.arc(30, -80, 9, -2.4, -0.5); g.stroke();
+      g.beginPath(); g.moveTo(30, -80); g.lineTo(37, -83); g.stroke();
+    } else {
+      g.fillStyle = '#38d6c0';
+      g.beginPath(); g.arc(30, -78, 2.2, 0, 6.283); g.fill();
+    }
+  }
+
+  // ---- special ----
+  if (eq.special === 'special_nitro') {
+    g.fillStyle = '#2f6f8a';
+    rr(g, -116, 26, 12, 26, 5); g.fill();
+    g.strokeStyle = '#7dd3fc'; g.lineWidth = 1; g.stroke();
+    g.fillStyle = '#7dd3fc'; g.fillRect(-112, 24, 4, 4);
+  } else if (eq.special === 'special_kit') {
+    g.fillStyle = '#5a3a1e';
+    rr(g, -108, 14, 14, 10, 2); g.fill();
+    g.fillStyle = '#e8e0d2'; g.fillRect(-105, 17, 8, 3);
+  } else if (eq.special === 'special_jammer') {
+    g.strokeStyle = '#c084fc'; g.lineWidth = 1.2;
+    g.beginPath(); g.arc(-100, 0, 7, -1.2, 1.2); g.stroke();
+    g.beginPath(); g.arc(-100, 0, 12, -1.2, 1.2); g.stroke();
+  }
+
+  // exhaust
+  g.fillStyle = '#1a1511';
+  g.fillRect(-108, 30, 20, 6);
+  g.fillStyle = 'rgba(255,200,140,.14)';
+  g.beginPath(); g.arc(120, 4, 16, 0, 6.283); g.fill();
+
+  g.restore();
+}
+
+/* ---------------- garage scene ---------------- */
+function garageHotspotRects() {
+  const out = [];
+  for (const p of GARAGE_PARTS) {
+    out.push({ slot: p.slot, label: p.label, rect: p.rect, center: [p.rect[0] + p.rect[2] / 2, p.rect[1] + p.rect[3] / 2] });
+    if (p.alt) out.push({ slot: p.slot, label: p.label, rect: p.alt, center: [p.alt[0] + p.alt[2] / 2, p.alt[1] + p.alt[3] / 2] });
+  }
+  return out;
+}
+
+function drawGarageScene() {
+  if (!garageCanvas || !garageOpen) return;
+  const { w, h } = fitCanvas(garageCanvas, garageCtx);
+  const g = garageCtx;
+  g.clearRect(0, 0, w, h);
+
+  // floor
+  const bg = g.createRadialGradient(w * 0.5, h * 0.42, 30, w * 0.5, h * 0.42, Math.max(w, h) * 0.7);
+  bg.addColorStop(0, '#1b1612');
+  bg.addColorStop(1, '#0b0908');
+  g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  // floor grid
+  g.strokeStyle = 'rgba(255,220,170,.045)';
+  g.lineWidth = 1;
+  for (let i = 0; i < 9; i++) {
+    const y = h * 0.42 + i * 16;
+    g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
+  }
+  // light pool
+  const lp = g.createRadialGradient(w * 0.5, h * 0.38, 10, w * 0.5, h * 0.38, Math.min(w, h) * 0.55);
+  lp.addColorStop(0, 'rgba(255,190,110,.13)');
+  lp.addColorStop(1, 'rgba(255,190,110,0)');
+  g.fillStyle = lp; g.fillRect(0, 0, w, h);
+
+  const s = Math.min(w / 290, h / 190);
+  const cx = w / 2, cy = h * 0.48;
+  // shadow pool under car
+  g.fillStyle = 'rgba(0,0,0,.32)';
+  g.beginPath(); g.ellipse(cx, cy + 48 * s, 112 * s, 13 * s, 0, 0, 6.283); g.fill();
+
+  drawSideCar(g, s, { x: cx, y: cy });
+
+  // hotspots
+  garageHit = [];
+  const t = garageT;
+  for (const p of GARAGE_PARTS) {
+    const r = p.rect;
+    const sx = cx + r[0] * s, sy = cy + r[1] * s, sw = r[2] * s, sh = r[3] * s;
+    garageHit.push({ slot: p.slot, label: p.label, x: sx, y: sy, w: sw, h: sh });
+    const active = garageHover === p.slot || garageSlot === p.slot;
+    // small anchor dot
+    const ax = cx + (r[0] + r[2] / 2) * s;
+    const ay = cy + (r[1] + r[3] / 2) * s;
+    if (active) {
+      const pulse = 0.55 + 0.45 * Math.sin(t * 4);
+      g.strokeStyle = `rgba(242,177,52,${pulse})`;
+      g.lineWidth = 2;
+      g.setLineDash([6, 5]);
+      rr(g, sx, sy, sw, sh, 8); g.stroke();
+      g.setLineDash([]);
+      g.fillStyle = 'rgba(242,177,52,.07)';
+      rr(g, sx, sy, sw, sh, 8); g.fill();
+    } else {
+      g.fillStyle = 'rgba(255,210,150,.20)';
+      g.beginPath(); g.arc(ax, ay, 3.4, 0, 6.283); g.fill();
+      g.strokeStyle = 'rgba(255,210,150,.28)';
+      g.lineWidth = 1;
+      g.beginPath(); g.arc(ax, ay, 7 + Math.sin(t * 2 + r[0]) * 1.5, 0, 6.283); g.stroke();
+    }
+  }
+
+  // selected label
+  const sel = GARAGE_PARTS.find(p => p.slot === garageSlot);
+  if (sel) {
+    const r = sel.rect;
+    const ax = cx + (r[0] + r[2] / 2) * s;
+    const top = cy + r[1] * s - 16;
+    const label = (MODS[state.equipped[sel.slot]] || {}).name || sel.label;
+    g.font = 'bold 12px "Segoe UI","Microsoft YaHei",sans-serif';
+    const tw = g.measureText(label).width;
+    g.fillStyle = 'rgba(12,9,7,.85)';
+    rr(g, ax - tw / 2 - 9, top - 15, tw + 18, 22, 11); g.fill();
+    g.strokeStyle = 'rgba(242,177,52,.7)'; g.lineWidth = 1; g.stroke();
+    g.fillStyle = '#ffd27a'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(label, ax, top - 4);
+    g.beginPath();
+    g.moveTo(ax, top - 15 + 22); g.lineTo(ax, cy + r[1] * s);
+    g.strokeStyle = 'rgba(242,177,52,.5)';
+    g.stroke();
+  }
+}
+
+/* ---------------- radar ---------------- */
+function drawRadar() {
+  if (!radarCanvas) return;
+  const { w, h } = fitCanvas(radarCanvas, radarCtx);
+  const g = radarCtx;
+  g.clearRect(0, 0, w, h);
+  const st = computeStats();
+  const cx = w / 2, cy = h / 2 + 4, R = Math.min(w, h) * 0.36;
+  const axes = [
+    { key: 'speed', label: '极速', v: clamp((st.speed - 0.55) / 0.9, 0.08, 1) },
+    { key: 'turn', label: '操控', v: clamp((st.turn - 0.55) / 0.9, 0.08, 1) },
+    { key: 'hp', label: '耐久', v: clamp(st.maxHp / 190, 0.08, 1) },
+    { key: 'fire', label: '火力', v: { mg: 0.42, twin: 0.62, shotgun: 0.7, grenade: 0.9 }[st.weapon] || 0.4 },
+    { key: 'armor', label: '装甲', v: clamp(0.2 + (st.ramResist + st.impactResist) * 0.75, 0.08, 1) }
+  ];
+  const pt = (i, r) => {
+    const a = -Math.PI / 2 + (i / axes.length) * Math.PI * 2;
+    return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+  };
+  // grid
+  for (let ring = 1; ring <= 3; ring++) {
+    g.beginPath();
+    for (let i = 0; i < axes.length; i++) {
+      const [x, y] = pt(i, R * ring / 3);
+      i ? g.lineTo(x, y) : g.moveTo(x, y);
+    }
+    g.closePath();
+    g.strokeStyle = `rgba(255,220,170,${0.05 + ring * 0.02})`;
+    g.lineWidth = 1; g.stroke();
+  }
+  g.strokeStyle = 'rgba(255,220,170,.08)';
+  for (let i = 0; i < axes.length; i++) {
+    const [x, y] = pt(i, R);
+    g.beginPath(); g.moveTo(cx, cy); g.lineTo(x, y); g.stroke();
+  }
+  // polygon
+  g.beginPath();
+  axes.forEach((a, i) => {
+    const [x, y] = pt(i, R * a.v);
+    i ? g.lineTo(x, y) : g.moveTo(x, y);
+  });
+  g.closePath();
+  g.fillStyle = 'rgba(242,177,52,.16)';
+  g.fill();
+  g.strokeStyle = 'rgba(242,177,52,.9)';
+  g.lineWidth = 2; g.stroke();
+  axes.forEach((a, i) => {
+    const [x, y] = pt(i, R * a.v);
+    g.fillStyle = '#ffd27a';
+    g.beginPath(); g.arc(x, y, 3, 0, 6.283); g.fill();
+  });
+  // labels
+  g.font = '10px "Segoe UI","Microsoft YaHei",sans-serif';
+  g.fillStyle = '#a89d90';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  axes.forEach((a, i) => {
+    const [x, y] = pt(i, R + 15);
+    g.fillText(a.label, x, y);
+  });
+}
+
+/* ---------------- stats list ---------------- */
+function renderGarageStats() {
+  const st = computeStats();
+  const rows = [
+    ['极速', `${Math.round(st.speed * 100)}%`],
+    ['操控', `${Math.round(st.turn * 100)}%`],
+    ['耐久', `${st.maxHp}`],
+    ['货舱', `${st.cargoCap} 格`],
+    ['火力', WEAPONS[st.weapon].name],
+    ['撞击减伤', `${Math.round(st.ramResist * 100)}%`],
+    ['油耗', st.fuelUse > 1.001 ? `+${Math.round((st.fuelUse - 1) * 100)}%` : st.fuelUse < 0.999 ? `-${Math.round((1 - st.fuelUse) * 100)}%` : '标准'],
+    ['噪音', `${Math.round(st.noise * 100)}%`]
+  ];
+  const el = $('garageStats');
+  if (el) el.innerHTML = rows.map(r => `<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
+}
+
+function renderGarage() {
+  if (!garageOpen) return;
+  drawGarageScene();
+  drawRadar();
+  renderGarageStats();
+}
+
+/* ---------------- loops ---------------- */
+function hallLoop(now) {
+  if (!hallActive) { hallRaf = 0; return; }
+  hallT += 0.016;
+  drawHallScene(hallT);
+  hallRaf = requestAnimationFrame(hallLoop);
+}
+
+function startHall() {
+  hallActive = true;
+  if (!hallRaf) hallRaf = requestAnimationFrame(hallLoop);
+}
+function stopHall() {
+  hallActive = false;
+  if (hallRaf) cancelAnimationFrame(hallRaf);
+  hallRaf = 0;
+}
+
+function garageLoop() {
+  if (!garageOpen) { garageRaf = 0; return; }
+  garageT += 0.016;
+  drawGarageScene();
+  garageRaf = requestAnimationFrame(garageLoop);
+}
+function startGarage() {
+  garageOpen = true;
+  if (!garageRaf) garageRaf = requestAnimationFrame(garageLoop);
+}
+function stopGarage() {
+  garageOpen = false;
+  if (garageRaf) cancelAnimationFrame(garageRaf);
+  garageRaf = 0;
+}
+
+/* ---------------- hall garage scene ---------------- */
+function drawHallScene(t) {
+  if (!hallCanvas) return;
+  const { w, h } = fitCanvas(hallCanvas, hallCtx);
+  const g = hallCtx;
+  g.clearRect(0, 0, w, h);
+
+  // back wall
+  const wall = g.createLinearGradient(0, 0, 0, h * 0.7);
+  wall.addColorStop(0, '#171310');
+  wall.addColorStop(1, '#0b0908');
+  g.fillStyle = wall; g.fillRect(0, 0, w, h);
+
+  // roller door on the right
+  const dx = w * 0.64, dy = h * 0.10, dw = w * 0.30, dh = h * 0.52;
+  g.fillStyle = '#221b15';
+  g.fillRect(dx, dy, dw, dh);
+  g.strokeStyle = '#3a2f24'; g.lineWidth = 2; g.strokeRect(dx, dy, dw, dh);
+  for (let i = 0; i < 14; i++) {
+    const y = dy + 8 + i * (dh - 16) / 14;
+    g.fillStyle = 'rgba(0,0,0,.22)';
+    g.fillRect(dx + 6, y, dw - 12, 2);
+  }
+  // light shafts through the door
+  const beam = g.createLinearGradient(dx, 0, dx - 260, h);
+  beam.addColorStop(0, 'rgba(255,190,110,.18)');
+  beam.addColorStop(1, 'rgba(255,190,110,0)');
+  g.fillStyle = beam;
+  g.beginPath();
+  g.moveTo(dx, dy + 10); g.lineTo(dx + dw, dy + 30); g.lineTo(dx + dw - 120, h); g.lineTo(dx - 300, h);
+  g.closePath(); g.fill();
+
+  // floor
+  const fl = g.createLinearGradient(0, h * 0.62, 0, h);
+  fl.addColorStop(0, '#17120e');
+  fl.addColorStop(1, '#0a0806');
+  g.fillStyle = fl; g.fillRect(0, h * 0.62, w, h * 0.38);
+  g.strokeStyle = 'rgba(255,210,150,.035)';
+  for (let i = 0; i < 8; i++) {
+    const y = h * 0.64 + i * 20;
+    g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
+  }
+
+  // shelves / tools silhouettes
+  g.fillStyle = 'rgba(30,24,18,.85)';
+  g.fillRect(w * 0.06, h * 0.34, w * 0.16, h * 0.30);
+  g.fillStyle = 'rgba(60,48,36,.5)';
+  for (let i = 0; i < 4; i++) g.fillRect(w * 0.07, h * 0.36 + i * h * 0.07, w * 0.14, 3);
+  // hanging lamp
+  const lx = w * 0.52, ly = h * 0.10;
+  g.strokeStyle = 'rgba(80,66,52,.8)'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(lx, 0); g.lineTo(lx, ly); g.stroke();
+  g.fillStyle = '#2a2119';
+  g.beginPath(); g.moveTo(lx - 14, ly); g.lineTo(lx + 14, ly); g.lineTo(lx + 8, ly + 8); g.lineTo(lx - 8, ly + 8); g.closePath(); g.fill();
+  const flick = 0.86 + 0.14 * Math.sin(t * 7.3) * Math.sin(t * 2.1);
+  const lamp = g.createRadialGradient(lx, ly + 6, 4, lx, ly + 6, h * 0.5);
+  lamp.addColorStop(0, `rgba(255,196,120,${0.20 * flick})`);
+  lamp.addColorStop(1, 'rgba(255,196,120,0)');
+  g.fillStyle = lamp;
+  g.beginPath(); g.arc(lx, ly + 6, h * 0.5, 0, 6.283); g.fill();
+
+  // car: desktop right-hand hero; narrow screens use the empty upper half
+  const narrow = w < 620;
+  const s = narrow ? Math.min(w / 400, h / 800) : Math.min(w / 520, h / 360);
+  drawSideCar(g, s, { x: narrow ? w * 0.52 : w * 0.60, y: narrow ? h * 0.26 : h * 0.58, dim: narrow ? 0.72 : 0.55 });
+
+  // dust motes
+  for (let i = 0; i < 34; i++) {
+    const x = ((i * 137 + t * 12) % (w + 40)) - 20;
+    const y = h * 0.25 + ((i * 71 + Math.sin(t * 0.6 + i) * 30) % (h * 0.55));
+    g.fillStyle = `rgba(255,220,170,${0.05 + 0.05 * Math.sin(t + i)})`;
+    g.beginPath(); g.arc(x, y, 1 + (i % 3), 0, 6.283); g.fill();
+  }
+
+  // vignette
+  const vg = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.max(w, h) * 0.8);
+  vg.addColorStop(0, 'rgba(0,0,0,0)');
+  vg.addColorStop(1, 'rgba(0,0,0,.55)');
+  g.fillStyle = vg; g.fillRect(0, 0, w, h);
+}
+
+/* ---------------- garage pointer ---------------- */
+function garageLocalPoint(e) {
+  const r = garageCanvas.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+
+function garagePick(px, py) {
+  for (const h of garageHit) {
+    if (px >= h.x && px <= h.x + h.w && py >= h.y && py <= h.y + h.h) return h;
+  }
+  return null;
+}
+
+function garagePointerMove(e) {
+  if (!garageOpen) return;
+  const p = garageLocalPoint(e);
+  const hit = garagePick(p.x, p.y);
+  const next = hit ? hit.slot : null;
+  if (next !== garageHover) {
+    garageHover = next;
+    if (next) {
+      const part = GARAGE_PARTS.find(x => x.slot === next);
+      $('garageHint').textContent = `点击改装：${part ? part.label : ''} · 当前 ${MODS[state.equipped[next]].name}`;
+      garageCanvas.style.cursor = 'pointer';
+    } else {
+      $('garageHint').textContent = '悬停车辆部位查看，点击进入改装';
+      garageCanvas.style.cursor = 'default';
+    }
+    drawGarageScene();
+  }
+}
+
+function garagePointerClick(e) {
+  if (!garageOpen) return;
+  const p = garageLocalPoint(e);
+  const hit = garagePick(p.x, p.y);
+  if (hit) selectGarageSlot(hit.slot);
+}
+
+
 /* ===== base.js ===== */
 /* ============================================================
-   废土车手 — base screen UI & economy actions
+   废土车手 v0.4 — 大厅 / 房间 / 改装 / 经济
    ============================================================ */
 
 const TICKER_LINES = [
-  '📻 幸存者电台：商业区今日能见度良好，注意避开掠夺者路障……',
-  '📻 幸存者电台：别再往感染核心跑了，那里连鸟都不剩。',
+  '📻 幸存者电台：军方清城倒计时已经启动，别在外面磨蹭……',
+  '📻 幸存者电台：商业区今天能见度差，掠夺者车队在巡街。',
   '📻 幸存者电台：有人用三箱罐头换了一张图纸，疯子。',
-  '📻 幸存者电台：工业区的掠夺者车队又在巡街，绕开主路。',
   '📻 幸存者电台：油比命贵，别把油浪费在漂移上。',
   '📻 幸存者电台：据说核心区有种会发光的遗物，值大钱。'
 ];
 let tickerIdx = 0;
 let tickerTimer = null;
+let currentRoom = null;
 
+const ROOM_NAMES = { garage: '改装车间', inventory: '库存与维修', jobs: '幸存者委托' };
+
+/* ---------------- render ---------------- */
 function renderAll() {
   const st = computeStats();
   state.hp = clamp(state.hp, 0, st.maxHp);
   state.fuel = clamp(state.fuel, 0, st.maxFuel);
   state.ammo = clamp(state.ammo, 0, st.maxAmmo);
   renderWallet();
-  renderVehicle(st);
+  renderHallVehicle(st);
+  renderInventory(st);
   renderFacilities();
   renderMods();
   renderCargo(st);
   renderJobs();
   renderZones(st);
   renderFooter();
+  if (garageOpen) { drawGarageScene(); drawRadar(); renderGarageStats(); }
 }
 
 function renderWallet() {
-  $('uiCredits').textContent = fmt(state.credits);
-  $('uiScrap').textContent = fmt(state.scrap);
+  const c = $('uiCredits'), s = $('uiScrap');
+  if (c) c.textContent = fmt(state.credits);
+  if (s) s.textContent = fmt(state.scrap);
+  const rc = $('roomCredits'), rs = $('roomScrap');
+  if (rc) rc.textContent = fmt(state.credits);
+  if (rs) rs.textContent = fmt(state.scrap);
 }
 
-function renderVehicle(st) {
-  $('vehTag').textContent = state.insurance ? '已投保' : '荒野皮卡 Mk.I';
-  $('baseHpText').textContent = `${Math.ceil(state.hp)} / ${st.maxHp}`;
-  $('baseHpBar').style.width = `${clamp(state.hp / st.maxHp * 100, 0, 100)}%`;
-  $('baseFuelText').textContent = `${Math.ceil(state.fuel)} / ${st.maxFuel}`;
-  $('baseFuelBar').style.width = `${clamp(state.fuel / st.maxFuel * 100, 0, 100)}%`;
-  $('baseAmmoText').textContent = `${state.ammo} / ${st.maxAmmo}`;
-  $('baseAmmoBar').style.width = `${clamp(state.ammo / st.maxAmmo * 100, 0, 100)}%`;
+function renderHallVehicle(st) {
+  const badges = equippedMods().filter(m => !m.free).map(m => m.name);
+  if ($('vehTag')) $('vehTag').textContent = state.insurance ? '已投保' : '荒野皮卡 Mk.I';
+  if ($('vehSlots')) $('vehSlots').textContent = badges.length ? badges.join(' · ') : '原厂配置 · 8 个槽位可改';
+  if ($('baseHpText')) $('baseHpText').textContent = `${Math.ceil(state.hp)} / ${st.maxHp}`;
+  if ($('baseFuelText')) $('baseFuelText').textContent = `${Math.ceil(state.fuel)} / ${st.maxFuel}`;
+  if ($('baseAmmoText')) $('baseAmmoText').textContent = `${state.ammo} / ${st.maxAmmo}`;
+  const brief = $('hallBrief');
+  if (brief) {
+    if (state.hp / st.maxHp < 0.35) brief.textContent = '装甲快撑不住了，先去库存修车，再考虑出车。';
+    else if (state.fuel / st.maxFuel < 0.3) brief.textContent = '油不多了。补满油再出门，别在半路抛锚。';
+    else brief.textContent = '选择区域，点火出发。无线电会告诉你这趟要干什么。';
+  }
+}
+
+function renderInventory(st) {
+  if (!$('invHpText')) return;
+  $('invTag').textContent = state.insurance ? '已投保' : '荒野皮卡 Mk.I';
+  $('invHpText').textContent = `${Math.ceil(state.hp)} / ${st.maxHp}`;
+  $('invHpBar').style.width = `${clamp(state.hp / st.maxHp * 100, 0, 100)}%`;
+  $('invFuelText').textContent = `${Math.ceil(state.fuel)} / ${st.maxFuel}`;
+  $('invFuelBar').style.width = `${clamp(state.fuel / st.maxFuel * 100, 0, 100)}%`;
+  $('invAmmoText').textContent = `${state.ammo} / ${st.maxAmmo}`;
+  $('invAmmoBar').style.width = `${clamp(state.ammo / st.maxAmmo * 100, 0, 100)}%`;
+  const badges = equippedMods().filter(m => !m.free).map(m => m.name);
+  $('invSlots').textContent = badges.length ? badges.join(' · ') : '原厂配置 · 8 个槽位可改';
 
   $('statSpeed').textContent = `${Math.round(st.speed * 100)}%`;
   $('statCargo').textContent = `${st.cargoCap} 格`;
@@ -1211,65 +2318,63 @@ function renderVehicle(st) {
   $('statTurn').textContent = `${Math.round(st.turn * 100)}%`;
   $('statNoise').textContent = `${Math.round(st.noise * 100)}%`;
 
-  const badges = equippedMods().filter(m => !m.free).map(m => `${m.name}`);
-  $('vehSlots').textContent = badges.length ? badges.join(' · ') : '原厂配置 · 8 个槽位可改';
-
   const rc = repairCost();
-  const repairBtn = $('btnRepair');
-  repairBtn.disabled = rc <= 0 || state.credits < rc;
+  $('btnRepair').disabled = rc <= 0 || state.credits < rc;
   $('repairCostLabel').textContent = rc <= 0 ? '装甲完好' : `${fmt(rc)} 积分`;
   const fc = refuelCost();
-  const refuelBtn = $('btnRefuel');
-  refuelBtn.disabled = fc <= 0 || state.credits < fc;
+  $('btnRefuel').disabled = fc <= 0 || state.credits < fc;
   $('refuelCostLabel').textContent = fc <= 0 ? '油弹已满' : `${fmt(fc)} 积分`;
-
-  const insBtn = $('btnInsurance');
-  insBtn.disabled = state.insurance || state.credits < 150;
+  $('btnInsurance').disabled = state.insurance || state.credits < 150;
   $('insuranceLabel').textContent = state.insurance ? '已投保 · 阵亡多保留 30% 物资' : '未投保 · 150 积分';
 }
 
 function renderMods() {
+  if (!$('modsList') || !$('garageSlots')) return;
   const st = computeStats();
-  $('modsTag').textContent = `${st.cargoCap} 格货舱 · ${WEAPONS[st.weapon].name}`;
-  const html = MOD_SLOTS.map(slot => {
-    const curId = state.equipped[slot.id];
-    const cur = MODS[curId];
-    const mods = MOD_LIST.filter(m => m.slot === slot.id)
-      .sort((a, b) => (a.free ? -1 : b.free ? 1 : a.price - b.price));
-    const opts = mods.map(m => {
-      const eq = curId === m.id;
-      const owned = state.owned.includes(m.id);
-      const bpKnown = !m.bp || state.unlockedBp.includes(m.id);
-      const price = modPrice(m);
-      const afford = state.credits >= price && state.scrap >= m.scrap;
-      let action = '';
-      if (eq) action = `<span class="ok">● 已装配</span>`;
-      else if (owned) action = `<button class="btn sm" data-act="equip:${slot.id}:${m.id}">装配</button>`;
-      else if (!bpKnown) action = `<span class="lk">📜 需图纸</span>`;
-      else action = `<button class="btn sm" data-act="buy:${m.id}" ${afford ? '' : 'disabled'}>购买</button>`;
-      const cost = owned ? '' : `<span class="cr">💰${fmt(price)}</span><span class="sc">⚙️${m.scrap}</span>`;
-      return `<div class="modopt ${eq ? 'equipped' : ''} ${!owned && !bpKnown ? 'locked' : ''}">
-        <div class="mi">
-          <div class="mt">${m.name}${m.bp ? `<span class="bp">${state.unlockedBp.includes(m.id) ? '图纸已解锁' : '图纸'}</span>` : ''}</div>
-          <div class="md">${m.desc}</div>
-        </div>
-        <div class="mc">${cost}${action}</div>
-      </div>`;
-    }).join('');
-    return `<div class="slotblock">
-      <div class="slotheada"><span class="ic">${slot.icon}</span><span class="nm">${slot.name}</span><span class="cur">${cur.name}</span></div>
-      ${opts}
+  $('modsTag').textContent = `${st.cargoCap} 格 · ${WEAPONS[st.weapon].name}`;
+  $('garageSlots').innerHTML = MOD_SLOTS.map(s => {
+    return `<button class="slot-tab ${garageSlot === s.id ? 'on' : ''}" data-act="slot:${s.id}">
+      <span class="i">${s.icon}</span>${s.name}
+    </button>`;
+  }).join('');
+
+  const slot = MOD_SLOTS.find(s => s.id === garageSlot) || MOD_SLOTS[0];
+  const curId = state.equipped[slot.id];
+  const cur = MODS[curId];
+  const mods = MOD_LIST.filter(m => m.slot === slot.id)
+    .sort((a, b) => (a.free ? -1 : b.free ? 1 : a.price - b.price));
+
+  const opts = mods.map(m => {
+    const eq = curId === m.id;
+    const owned = state.owned.includes(m.id);
+    const bpKnown = !m.bp || state.unlockedBp.includes(m.id);
+    const price = modPrice(m);
+    const afford = state.credits >= price && state.scrap >= m.scrap;
+    let action = '';
+    if (eq) action = `<span class="ok">● 已装配</span>`;
+    else if (owned) action = `<button class="btn sm" data-act="equip:${slot.id}:${m.id}">装配</button>`;
+    else if (!bpKnown) action = `<span class="lk">📜 需图纸</span>`;
+    else action = `<button class="btn sm" data-act="buy:${m.id}" ${afford ? '' : 'disabled'}>购买</button>`;
+    const cost = owned ? '' : `<span class="cr">💰${fmt(price)}</span><span class="sc">⚙️${m.scrap}</span>`;
+    const deltas = modDeltas(m).map(([txt, up]) => `<span class="d ${up ? '' : 'down'}">${txt}</span>`).join('');
+    return `<div class="modopt ${eq ? 'equipped' : ''} ${!owned && !bpKnown ? 'locked' : ''}" data-act="pick:${m.id}">
+      <div class="mi">
+        <div class="mt">${m.name}${m.bp ? `<span class="bp">${state.unlockedBp.includes(m.id) ? '图纸已解锁' : '图纸'}</span>` : ''}</div>
+        <div class="md">${deltas || `<span class="d" style="background:#1d1a16;color:#8d8175">${m.desc}</span>`}</div>
+      </div>
+      <div class="mc">${cost}${action}</div>
     </div>`;
   }).join('');
-  $('modsList').innerHTML = html;
+
+  $('modsList').innerHTML = `<div class="modsec">${slot.icon} ${slot.name}<span class="cur">当前：${cur.name}</span></div>` + opts;
 }
 
 function renderFacilities() {
-  const html = FACILITIES.map(f => {
+  if (!$('facilityGrid')) return;
+  $('facilityGrid').innerHTML = FACILITIES.map(f => {
     const lvl = facilityLevel(f.id);
     const maxed = lvl >= f.max;
     const cost = facilityCost(f);
-    const afford = state.credits >= cost.credits && state.scrap >= cost.scrap;
     const dots = Array.from({ length: f.max }, (_, i) => `<i style="display:inline-block;width:5px;height:5px;border-radius:50%;margin-right:2px;background:${i < lvl ? '#4ade80' : '#3b3229'}"></i>`).join('');
     return `<div class="fac ${maxed ? 'maxed' : ''}" data-act="${maxed ? '' : 'upgrade:' + f.id}">
       <div class="top"><span>${f.icon}</span><span>${f.name}</span><span class="lv">${maxed ? 'MAX' : 'Lv.' + lvl}</span></div>
@@ -1278,20 +2383,18 @@ function renderFacilities() {
       <div class="cost">${maxed ? '<span class="good">已满级</span>' : `<b>💰${fmt(cost.credits)}</b> · ⚙️${cost.scrap}`}</div>
     </div>`;
   }).join('');
-  $('facilityGrid').innerHTML = html;
 }
 
 function renderCargo(st) {
   st = st || computeStats();
-  const used = usedCargo();
-  $('baseCargoCount').textContent = `${used} / ${st.cargoCap}`;
-  const list = $('baseCargoList');
+  if (!$('baseCargoList')) return;
+  $('baseCargoCount').textContent = `${usedCargo()} / ${st.cargoCap}`;
   if (!state.cargo.length) {
-    list.innerHTML = `<div class="empty">基地仓库空空如也。<br>发动引擎，去市区里捞点东西回来。</div>`;
+    $('baseCargoList').innerHTML = `<div class="empty">基地仓库空空如也。<br>发动引擎，去市区里捞点东西回来。</div>`;
   } else {
     const groups = {};
     state.cargo.forEach(id => { groups[id] = (groups[id] || 0) + 1; });
-    list.innerHTML = Object.entries(groups).map(([id, n]) => {
+    $('baseCargoList').innerHTML = Object.entries(groups).map(([id, n]) => {
       const it = ITEMS[id];
       return `<div class="cargo-row"><span class="ic">${it.icon}</span><span class="nm">${it.name}</span>
         <span class="ct">×${n}</span><span class="vl">💰${fmt(it.value * n * sellBonus())}</span></div>`;
@@ -1307,9 +2410,9 @@ function renderCargo(st) {
 }
 
 function renderJobs() {
-  const wrap = $('jobsList');
+  if (!$('jobsList')) return;
   if (!state.contracts.length) state.contracts = makeContractBatch(3);
-  wrap.innerHTML = state.contracts.map(c => {
+  $('jobsList').innerHTML = state.contracts.map(c => {
     const pct = clamp(c.progress / c.qty * 100, 0, 100);
     return `<div class="job ${c.done ? 'done' : ''}">
       <div class="t">${c.done ? '✔' : '▸'} ${c.title}<span class="zt">${c.zoneId ? ZONE_BY_ID[c.zoneId].name : '任意区域'}</span></div>
@@ -1323,29 +2426,24 @@ function renderJobs() {
 
 function renderZones(st) {
   st = st || computeStats();
-  const html = ZONES.map(z => {
+  if (!$('zoneList')) return;
+  $('zoneList').innerHTML = ZONES.map(z => {
     const unlocked = state.unlocked.includes(z.id);
     const sel = state.selectedZone === z.id;
-    const risk = '▮'.repeat(z.risk);
     return `<button class="zone ${sel ? 'sel' : ''} ${unlocked ? '' : 'locked'}" data-act="zone:${z.id}">
-      <div class="zt">${z.name}<span class="risk">${risk}</span></div>
+      <div class="zt">${z.name}<span class="risk">${'▮'.repeat(z.risk)}</span></div>
       <div class="zd">${unlocked ? z.blurb : `Lv.${z.tier} 风险区 · 需解锁`}</div>
       ${unlocked ? '' : `<div class="lockbadge">🔒 💰${fmt(z.cost)}</div>`}
     </button>`;
   }).join('');
-  $('zoneList').innerHTML = html;
   const z = ZONE_BY_ID[state.selectedZone];
-  $('launchZoneTag').textContent = z.name;
-  const detail = facilityLevel('radio') > 0
-    ? `预计物资 ${z.loot} 处 · 感染者约 ${z.enemies} 只 · 撤离点 ${z.extracts} 个`
-    : `危险等级 ${z.risk}/5 · 撤离点 ${z.extracts} 个`;
-  const cargoWarn = state.cargo.length ? `⚠️ 车上有 ${state.cargo.length} 件未变卖的物资，阵亡会一起丢。` : '';
-  $('launchHint').innerHTML = `${detail}<br>${state.insurance ? '<span class="good">📄 本趟已投保</span>' : ''} ${cargoWarn}`;
-  $('btnLaunch').disabled = state.hp <= 20 || state.fuel <= 15;
-  $('btnLaunch').textContent = state.hp <= 20 ? '🛠️ 装甲过低 · 先维修' : state.fuel <= 15 ? '⛽ 燃油不足 · 先加油' : '🔥 发动引擎 · 出发搜刮';
+  $('hallZoneHint').textContent = `危险 ${z.risk}/5 · 撤离点 ${z.extracts}`;
+  const pool = z.tier <= 2 ? '取油 / 救援 / 清剿' : z.tier <= 3 ? '路障 / 清剿 / 取油' : '路障 / 清剿';
+  $('hallObj').textContent = `目标由无线电下达（${pool}）${state.insurance ? ' · 已投保' : ''}`;
 }
 
 function renderFooter() {
+  if (!$('stRuns')) return;
   $('stRuns').textContent = state.stats.runs;
   $('stDeaths').textContent = state.stats.deaths;
   $('stEarned').textContent = fmt(state.stats.earned);
@@ -1377,6 +2475,14 @@ function equipMod(slot, id) {
   Sound.ui();
   saveGame(true);
   renderAll();
+}
+
+function selectGarageSlot(slot) {
+  if (!MOD_SLOTS.some(s => s.id === slot)) return;
+  garageSlot = slot;
+  Sound.ui();
+  renderMods();
+  drawGarageScene();
 }
 
 function doRepair() {
@@ -1467,7 +2573,7 @@ function selectZone(id) {
   const z = ZONE_BY_ID[id];
   if (!z) return;
   if (!state.unlocked.includes(id)) {
-    askConfirm(`解锁 ${z.name}`, `需要 ${fmt(z.cost)} 基地积分。区域危险等级 ${z.risk}/5：${z.blurb}。`, () => {
+    askConfirm(`解锁 ${z.name}`, `需要 ${fmt(z.cost)} 基地积分。危险等级 ${z.risk}/5：${z.blurb}。`, () => {
       if (state.credits < z.cost) { toast('积分不足，先多跑几趟', 'warn'); return; }
       state.credits -= z.cost;
       state.unlocked.push(id);
@@ -1492,26 +2598,86 @@ function rerollContracts() {
   renderAll();
 }
 
-function launchRun() {
-  if (state.hp <= 20) { toast('装甲太薄了，先维修再出车', 'warn'); return; }
-  if (state.fuel <= 15) { toast('燃油不足，先加油', 'warn'); return; }
+function launchRun(forceObjective) {
+  if (state.hp <= 20) { toast('装甲太薄了，先去库存维修', 'warn'); openRoom('inventory'); return; }
+  if (state.fuel <= 15) { toast('燃油不足，先去库存补给', 'warn'); openRoom('inventory'); return; }
   Sound.init();
   saveGame(true);
-  startRun(state.selectedZone);
+  hideAllScreens();
+  startRun(state.selectedZone, { objective: forceObjective || null });
+}
+
+/* ---------------- screens ---------------- */
+function hideAllScreens() {
+  stopHall();
+  stopGarage();
+  $('hallScreen').classList.add('hidden');
+  $('roomScreen').classList.add('hidden');
+}
+
+function showHall() {
+  $('roomScreen').classList.add('hidden');
+  $('hallScreen').classList.remove('hidden');
+  currentRoom = null;
+  stopGarage();
+  startHall();
+  renderAll();
+}
+
+function openRoom(name) {
+  if (!ROOM_NAMES[name]) return;
+  stopHall();
+  currentRoom = name;
+  $('hallScreen').classList.add('hidden');
+  $('roomScreen').classList.remove('hidden');
+  $('roomTitle').textContent = ROOM_NAMES[name];
+  $('roomGarage').classList.toggle('hidden', name !== 'garage');
+  $('roomInventory').classList.toggle('hidden', name !== 'inventory');
+  $('roomJobs').classList.toggle('hidden', name !== 'jobs');
+  if (name === 'garage') {
+    startGarage();
+    requestAnimationFrame(() => { drawGarageScene(); drawRadar(); renderGarageStats(); });
+  } else {
+    stopGarage();
+  }
+  renderAll();
+}
+
+function closeRoom() {
+  showHall();
 }
 
 /* ---------------- wiring ---------------- */
-function switchTab(tab) {
-  document.body.dataset.mtab = tab;
-  document.querySelectorAll('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.mtab === tab));
-}
-
 function initBase() {
-  document.body.dataset.mtab = 'vehicle';
-
-  document.querySelectorAll('#tabbar button').forEach(b => {
-    b.addEventListener('click', () => { switchTab(b.dataset.mtab); Sound.ui(); });
+  document.querySelectorAll('[data-room]').forEach(el => {
+    el.addEventListener('click', (e) => {
+      e.preventDefault();
+      Sound.ui();
+      openRoom(el.dataset.room);
+    });
   });
+  $('roomBack').addEventListener('click', () => { Sound.ui(); closeRoom(); });
+
+  $('hallLaunch').addEventListener('click', () => launchRun(null));
+
+  $('btnGarageFac').addEventListener('click', () => {
+    $('garageFacWrap').classList.toggle('hidden');
+    Sound.ui();
+  });
+
+  const gc = $('garageCanvas');
+  gc.addEventListener('mousemove', garagePointerMove);
+  gc.addEventListener('click', garagePointerClick);
+  gc.addEventListener('mouseleave', () => {
+    if (garageHover) { garageHover = null; drawGarageScene(); }
+  });
+  gc.addEventListener('touchstart', (e) => {
+    if (!e.touches.length) return;
+    const t = e.touches[0];
+    const p = garageLocalPoint(t);
+    const hit = garagePick(p.x, p.y);
+    if (hit) { selectGarageSlot(hit.slot); e.preventDefault(); }
+  }, { passive: false });
 
   $('btnAudio').addEventListener('click', () => {
     Sound.init();
@@ -1530,7 +2696,7 @@ function initBase() {
   $('btnInsurance').addEventListener('click', buyInsurance);
   $('btnSellAll').addEventListener('click', sellAll);
   $('btnDismantleAll').addEventListener('click', dismantleAll);
-  $('btnLaunch').addEventListener('click', launchRun);
+  $('btnOpClear').addEventListener('click', () => launchRun('clear'));
 
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-act]');
@@ -1544,6 +2710,14 @@ function initBase() {
     else if (act === 'zone') selectZone(parts[1]);
     else if (act === 'upgrade') upgradeFacility(parts[1]);
     else if (act === 'reroll') rerollContracts();
+    else if (act === 'slot') selectGarageSlot(parts[1]);
+    else if (act === 'pick') {
+      const m = MODS[parts[1]];
+      if (!m) return;
+      if (state.owned.includes(m.id)) equipMod(m.slot, m.id);
+      else buyMod(m.id);
+      drawGarageScene();
+    }
   });
 
   tickerTimer = setInterval(() => {
@@ -1551,6 +2725,8 @@ function initBase() {
     const t = $('ticker');
     if (t) t.textContent = TICKER_LINES[tickerIdx];
   }, 9000);
+
+  startHall();
 }
 
 
@@ -1653,7 +2829,7 @@ function addBuilding(list, x, y, w, h, palette) {
   list.push({ x, y, w, h, type: 'building', shade: Math.random(), burnt: Math.random() < 0.3, palette });
 }
 
-function buildCity(zone) {
+function buildCity(zone, opts) {
   const { ROAD, BLOCK, EDGE } = CITY;
   const PITCH = ROAD + BLOCK;
   const blocks = clamp(zone.blocks || 5, 4, 8);
@@ -1820,7 +2996,143 @@ function buildCity(zone) {
     const p = randomRoadPoint(12, 12);
     run.cracks.push({ x: p.x, y: p.y, pts: Array.from({ length: randInt(3, 6) }, () => ({ x: rand(-26, 26), y: rand(-26, 26) })) });
   }
+
+  placeObjective(zone, opts || {});
 }
+
+/* ---------------- v0.4 objectives ---------------- */
+function placeObjective(zone, opts) {
+  const type = opts.objective || pickObjectiveType(zone);
+  const def = OBJECTIVES[type];
+  const obj = {
+    type, icon: def.icon, name: def.name, brief: def.brief, radio: def.radio,
+    need: def.need || 1, progress: 0, done: false, failed: false,
+    timer: def.time || 0, reward: def.reward || { credits: 0, scrap: 0 },
+    x: 0, y: 0, hp: 0, maxHp: 0, radius: 30
+  };
+  if (type !== 'clear') {
+    let p = null;
+    for (let i = 0; i < 260 && !p; i++) {
+      const q = randomRoadPoint(60, 60);
+      if (dist(q.x, q.y, run.car.x, run.car.y) < 620) continue;
+      if (run.extracts.some(e => dist(e.x, e.y, q.x, q.y) < 240)) continue;
+      if (run.obstacles.some(o => pointInRect(q.x, q.y, o, 46))) continue;
+      p = q;
+    }
+    if (!p) p = { x: run.mapSize * 0.5, y: run.mapSize * 0.5 };
+    obj.x = p.x; obj.y = p.y;
+    if (type === 'barricade') {
+      obj.hp = 240; obj.maxHp = 240; obj.radius = 34;
+      run.obstacles.push({ x: p.x - 56, y: p.y - 13, w: 112, h: 26, type: 'barricade', obj: true, shade: 0.5 });
+    }
+  }
+  run.objective = obj;
+}
+
+function showMissionIntro() {
+  const obj = run.objective;
+  if (!obj) return;
+  const intro = $('missionIntro');
+  $('miTitle').textContent = `${obj.icon} ${obj.name}`;
+  $('miDesc').textContent = `${obj.radio} —— ${obj.brief}`;
+  intro.classList.remove('hidden');
+  clearTimeout(showMissionIntro._t);
+  showMissionIntro._t = setTimeout(() => intro.classList.add('hidden'), 4800);
+  Sound.alarm();
+  toast(`任务：${obj.name}`, 'warn');
+}
+
+function completeObjective() {
+  const obj = run.objective;
+  if (!obj || obj.done) return;
+  obj.done = true;
+  obj.progress = obj.need;
+  run.bonusCredits = (run.bonusCredits || 0) + obj.reward.credits;
+  run.bonusScrap = (run.bonusScrap || 0) + obj.reward.scrap;
+  Sound.upgrade();
+  toast(`目标完成：${obj.name} +💰${obj.reward.credits} +⚙️${obj.reward.scrap}`, 'ok');
+  toast('撤离点已激活 —— 去绿圈守住 18 秒', 'warn');
+  $('mapTip').textContent = '撤离点已激活！';
+}
+
+function failObjective() {
+  const obj = run.objective;
+  if (!obj || obj.done || obj.failed) return;
+  obj.failed = true;
+  Sound.error();
+  toast('目标失败，撤离点仍可使用，但没有奖励', 'bad');
+}
+
+function updateObjective(dt) {
+  const obj = run.objective;
+  run.objPrompt = false;
+  if (!obj || obj.done || obj.failed) return;
+  const car = run.car;
+
+  if (obj.type === 'clear') {
+    obj.progress = Math.min(obj.need, run.kills);
+    obj.timer = Math.max(0, obj.timer - dt);
+    $('objTimer').textContent = fmtTime(obj.timer);
+    if (run.kills >= obj.need) completeObjective();
+    else if (obj.timer <= 0) failObjective();
+    return;
+  }
+
+  if (obj.type === 'barricade') {
+    if (obj.hp <= 0) { completeObjective(); return; }
+    return;
+  }
+
+  // fuel / rescue: hold E near the target
+  const d = dist(car.x, car.y, obj.x, obj.y);
+  if (d < 84) {
+    run.objPrompt = true;
+    const promptEl = $('centerPrompt');
+    promptEl.classList.remove('hidden');
+    $('promptTitle').textContent = `${obj.icon} 长按 ${input.touch ? '「搜刮」' : 'E'} ${obj.type === 'fuel' ? '抽取燃油' : '救出幸存者'}`;
+    $('promptHint').textContent = obj.type === 'fuel' ? '加满油箱，顺便捎两桶走' : '活人比货值钱';
+    if (input.loot) {
+      obj.progress += dt / 2.6;
+      run.noise = Math.min(100, run.noise + 8 * dt);
+      if (obj.progress >= 1) {
+        obj.progress = 1;
+        if (obj.type === 'fuel') {
+          state.fuel = Math.min(run.stats.maxFuel, state.fuel + 45);
+          let cans = 0;
+          while (cans < 2 && usedCargo() + 2 <= run.stats.cargoCap) { state.cargo.push('fuel'); run.looted.push('fuel'); cans++; }
+          toast(`加注燃油 +45${cans ? `，带上 ${cans} 桶` : ''}`, 'ok');
+        } else {
+          toast('幸存者已救出，他会自己回据点', 'ok');
+        }
+        completeObjective();
+      }
+    } else {
+      obj.progress = Math.max(0, obj.progress - dt * 1.5);
+    }
+    $('promptBarFill').style.width = `${clamp(obj.progress * 100, 0, 100)}%`;
+  }
+}
+
+function damageBarricade(dmg) {
+  const obj = run.objective;
+  if (!obj || obj.type !== 'barricade' || obj.done) return;
+  obj.hp = Math.max(0, obj.hp - dmg);
+  Sound.hit();
+  for (let i = 0; i < 6; i++) {
+    run.particles.push({ x: obj.x + rand(-30, 30), y: obj.y + rand(-12, 12), vx: rand(-90, 90), vy: rand(-90, 90), life: rand(0.2, 0.5), max: 0.5, size: rand(2, 4), color: '#ffd27a', kind: 'spark' });
+  }
+  if (obj.hp <= 0) {
+    run.obstacles = run.obstacles.filter(o => !(o.type === 'barricade' && o.obj));
+    run.cam.shake = 0.6;
+    Sound.explode();
+    for (let i = 0; i < 26; i++) {
+      const a = rand(0, 6.283), s = rand(50, 220);
+      run.particles.push({ x: obj.x, y: obj.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(0.3, 0.9), max: 0.9, size: rand(2, 6), color: i % 2 ? '#f59e0b' : '#ef4444', kind: 'fire' });
+    }
+    completeObjective();
+  }
+}
+
 
 function randomRoadPoint(padX, padY) {
   const size = run.mapSize;
@@ -1865,15 +3177,20 @@ function spawnWave(n, around) {
 }
 
 /* ---------------- run start ---------------- */
-function startRun(zoneId) {
+function startRun(zoneId, opts) {
+  opts = opts || {};
   const zone = ZONE_BY_ID[zoneId] || ZONES[0];
   const st = computeStats();
-  $('baseScreen').classList.add('hidden');
+  stopHall();
+  stopGarage();
+  $('hallScreen').classList.add('hidden');
+  $('roomScreen').classList.add('hidden');
   $('runScreen').classList.remove('hidden');
   resizeCanvas();
   requestAnimationFrame(() => { if (run && !run.finished) resizeCanvas(); });
   $('resultModal').classList.add('hidden');
   $('pauseModal').classList.add('hidden');
+  $('upgradeModal').classList.add('hidden');
   $('dmgFlash').style.opacity = '0';
 
   run = {
@@ -1887,13 +3204,19 @@ function startRun(zoneId) {
     inExtract: null, hordeT: 8, stallT: 0, dmgFlash: 0,
     weapon: st.weapon, repairUsed: false, weatherT: 0, weatherP: [], ammoWarn: 0, flashCd: 0, maul: 0,
     warnedFuel: false, warnedHp: false, warnedEmpty: false,
-    timeOfDay: zone.weather === 'night' ? 0.2 : 1
+    timeOfDay: zone.weather === 'night' ? 0.2 : 1,
+    /* v0.4 */
+    objective: null, forcedObjective: opts.objective || null,
+    purge: PURGE_TIME, purgeSpawnT: 30, purgeWarn5: false, purgeWarn2: false, purgeWarn30: false,
+    scrap: 0, pickups: [], broken: false, brokenT: 0, brokenGrace: 0, pendingDeath: false,
+    upg: { repair: 0, rof: 0, armor: 0, ammo: 0, nitro: 0 }, fireRateMult: 1,
+    objPrompt: false, introDone: false, opMission: !!opts.op
   };
   state.hp = clamp(state.hp, 1, st.maxHp);
   state.fuel = clamp(state.fuel, 1, st.maxFuel);
   state.ammo = clamp(state.ammo, 0, st.maxAmmo);
 
-  buildCity(zone);
+  buildCity(zone, opts);
   buildWeather();
 
   $('hudZone').textContent = zone.name;
@@ -1903,9 +3226,12 @@ function startRun(zoneId) {
   $('promptTitle').textContent = '按住 E 搜刮';
   $('promptBarFill').style.width = '0%';
   $('centerPrompt').classList.add('hidden');
+  $('breakdownBanner').classList.add('hidden');
+  $('upgradeModal').classList.add('hidden');
   $('btnTnitro').style.opacity = st.nitro ? '1' : '0.35';
   $('hudNitro').classList.toggle('hidden', !st.nitro);
-  document.querySelectorAll('#tabbar button').forEach(b => b.classList.remove('on'));
+  $('hudScrap').textContent = '0';
+  $('purgeWrap').classList.remove('warn', 'bad');
   Sound.init();
   Sound.engineStart && Sound.engineStart();
   Sound.engine(0.2, true);
@@ -1914,7 +3240,7 @@ function startRun(zoneId) {
   hudClock = 0;
   if (rafId) cancelAnimationFrame(rafId);
   rafId = requestAnimationFrame(loop);
-  toast(`${zone.name} · 搜索物资，找到撤离点`, 'warn');
+  showMissionIntro();
 }
 
 function loop(now) {
@@ -1935,8 +3261,15 @@ function updateRun(dt) {
   run.time += dt;
   run.weatherT += dt;
 
+  // ---- 军方清城倒计时 ----
+  run.purge = Math.max(0, run.purge - dt);
+  if (!run.purgeWarn5 && run.purge <= 300) { run.purgeWarn5 = true; toast('📻 军方清城还有 5 分钟', 'warn'); Sound.alarm(); }
+  if (!run.purgeWarn2 && run.purge <= 120) { run.purgeWarn2 = true; toast('📻 还有 2 分钟，该撤了', 'bad'); Sound.alarm(); }
+  if (!run.purgeWarn30 && run.purge <= 30) { run.purgeWarn30 = true; toast('📻 30 秒后轰炸！立刻撤离！', 'bad'); Sound.alarm(); }
+  if (run.purge <= 0) { endRun(false, { reason: 'bombed' }); return; }
+
   const speed = Math.hypot(car.vx, car.vy);
-  const speedRatio = clamp(speed / (340 * st.speed), 0, 1.3);
+  const speedRatio = clamp(speed / (235 * st.speed), 0, 1.3);
 
   // ---- input ----
   let throttle = (input.keys['KeyW'] || input.keys['ArrowUp'] ? 1 : 0) - (input.keys['KeyS'] || input.keys['ArrowDown'] ? 1 : 0);
@@ -1945,6 +3278,7 @@ function updateRun(dt) {
   if (Math.abs(input.joy.y) > 0.12) throttle = -input.joy.y;
   throttle = clamp(throttle, -1, 1);
   steer = clamp(steer, -1, 1);
+  if (run.broken) { throttle = 0; steer = 0; }
 
   const wantNitro = (input.keys['ShiftLeft'] || input.keys['ShiftRight'] || input.nitro) && st.nitro && state.fuel > 4 && car.nitroCd <= 0;
   if (wantNitro && car.nitro <= 0) car.nitro = 1.6;
@@ -1966,9 +3300,9 @@ function updateRun(dt) {
     car.angle += steer * turnRate * dt;
   }
 
-  const maxSpeed = 335 * st.speed * (boosting ? 1.45 : 1);
+  const maxSpeed = 235 * st.speed * (boosting ? 1.4 : 1);
   if (throttle !== 0 && state.fuel > 0) {
-    const accel = 560 * st.accel * (boosting ? 1.55 : 1) * (throttle > 0 ? 1 : 0.62);
+    const accel = 520 * st.accel * (boosting ? 1.5 : 1) * (throttle > 0 ? 1 : 0.62);
     car.vx += Math.cos(car.angle) * throttle * accel * dt;
     car.vy += Math.sin(car.angle) * throttle * accel * dt;
     // fuel + noise
@@ -2019,24 +3353,42 @@ function updateRun(dt) {
   let impact = 0;
   for (const obs of run.obstacles) {
     if (obs.x > car.x + 60 || obs.x + obs.w < car.x - 60 || obs.y > car.y + 60 || obs.y + obs.h < car.y - 60) continue;
-    const hit = circleRectResolve(car.x, car.y, 16, obs);
+    const hit = circleRectResolve(car.x, car.y, 12, obs);
     if (!hit) continue;
     car.x += hit.nx * (hit.depth + 0.5);
     car.y += hit.ny * (hit.depth + 0.5);
     const vn = car.vx * hit.nx + car.vy * hit.ny;
-    if (vn < 0) { car.vx -= vn * hit.nx * 1.45; car.vy -= vn * hit.ny * 1.45; }
-    impact = Math.max(impact, -vn);
-    if (obs.type === 'lot') { /* drive over lots */ }
+    const imp = -vn;
+    if (vn < 0) {
+      if (imp < 55) {
+        // low-speed scrape: slide along the wall, no damage
+        car.vx -= vn * hit.nx;
+        car.vy -= vn * hit.ny;
+        car.vx *= 0.92; car.vy *= 0.92;
+      } else {
+        car.vx -= vn * hit.nx * 1.45;
+        car.vy -= vn * hit.ny * 1.45;
+      }
+    }
+    if (obs.type === 'barricade') damageBarricade(Math.max(1, imp * 0.2));
+    impact = Math.max(impact, imp);
   }
-  if (impact > 100) {
-    car.shake = Math.min(0.45, impact / 900);
-    const dmg = Math.round((impact - 90) * 0.05 * (1 - st.impactResist));
-    if (dmg > 0) { damageCar(dmg, 'crash'); Sound.crash(); run.noise = Math.min(100, run.noise + 6); }
-    for (let i = 0; i < 6; i++) {
+  if (impact >= 55) {
+    const medium = impact < 130;
+    const dmg = Math.round((impact - 55) * (medium ? 0.030 : 0.055) * (1 - st.impactResist));
+    car.shake = Math.max(car.shake, Math.min(0.5, impact / 1100));
+    if (dmg > 0) {
+      damageCar(dmg, 'crash');
+      Sound.crash();
+      run.noise = Math.min(100, run.noise + (medium ? 3 : 7));
+    }
+    const n = medium ? 4 : 9;
+    for (let i = 0; i < n; i++) {
       run.particles.push({ x: car.x, y: car.y, vx: rand(-90, 90), vy: rand(-90, 90), life: rand(0.15, 0.35), max: 0.35, size: rand(1.5, 3), color: '#ffd27a', kind: 'spark' });
     }
   }
   if (car.shake > 0) car.shake = Math.max(0, car.shake - dt * 1.6);
+  if (run.finished) return;
 
   // ---- aiming & firing ----
   const carSX = (car.x - run.cam.x) * (run.cam.zoom || 1) + CW / 2;
@@ -2056,7 +3408,7 @@ function updateRun(dt) {
     const w = WEAPONS[run.weapon];
     if (state.ammo >= w.ammo) {
       if (car.fireCd <= 0) {
-        car.fireCd = w.cd;
+        car.fireCd = w.cd / (run.fireRateMult || 1);
         state.ammo -= w.ammo;
         run.noise = Math.min(100, run.noise + 3.5 * w.ammo * st.noise);
         Sound.shoot(run.weapon === 'grenade' ? 'grenade' : run.weapon === 'shotgun' ? 'shotgun' : run.weapon === 'twin' ? 'twin' : 'mg');
@@ -2085,22 +3437,35 @@ function updateRun(dt) {
 
   updateBullets(dt);
   updateEnemies(dt);
+  if (run.finished) return;
+  updateObjective(dt);
   updateLoot(dt);
+  updatePickups(dt);
+  updateBreakdown(dt);
   updateExtraction(dt);
+  if (run.finished) return;
   updateParticles(dt);
   updateCamera(dt, spd);
   updateHUD(dt);
 
+  // 军方清城的密度压力：越到后面，额外刷新的尸群越频繁
+  const danger = 1 - run.purge / PURGE_TIME;
+  run.purgeSpawnT -= dt;
+  if (run.purgeSpawnT <= 0) {
+    run.purgeSpawnT = Math.max(16, 42 - danger * 24);
+    spawnWave(1 + Math.floor(danger * 4), rand(540, 840));
+  }
+
   // repair kit
-  if (st.repairKit && !run.repairUsed && state.hp <= st.maxHp * 0.25) {
+  if (st.repairKit && !run.repairUsed && state.hp <= st.maxHp * 0.25 && !run.broken) {
     run.repairUsed = true;
     state.hp = Math.min(st.maxHp, state.hp + 45);
     Sound.upgrade();
     toast('应急修理包启动：装甲 +45', 'ok');
   }
 
-  // fail states
-  if (state.hp <= 0) { endRun(false, { reason: 'destroyed' }); return; }
+  // fail states — 耐久归零不再爆炸，而是抛锚
+  if (!run.broken && state.hp <= 0) { triggerBreakdown(); return; }
   if (state.fuel <= 0) {
     run.stallT += dt;
     if (spd < 9) {
@@ -2111,6 +3476,13 @@ function updateRun(dt) {
 
 function damageCar(amount, cause) {
   if (!run || run.finished) return;
+  if (run.broken) {
+    if (run.brokenGrace > 0) return;
+    // 抛锚状态下再挨打就是真的完了
+    state.hp = 0;
+    endRun(false, { reason: 'destroyed' });
+    return;
+  }
   state.hp = Math.max(0, state.hp - amount);
   run.dmgFlash = Math.min(1, run.dmgFlash + amount / 30);
   if (run.flashCd > 0) return;
@@ -2143,6 +3515,7 @@ function updateBullets(dt) {
         if (obs.type === 'lot') continue;
         if (b.x < obs.x - 10 || b.x > obs.x + obs.w + 10 || b.y < obs.y - 10 || b.y > obs.y + obs.h + 10) continue;
         if (segmentHitsRect(b.px, b.py, b.x, b.y, obs)) {
+          if (obs.type === 'barricade') damageBarricade(b.kind === 'grenade' ? b.dmg * 1.6 : b.dmg);
           if (b.kind === 'grenade') explode(b.x, b.y, b.radius, b.dmg);
           else {
             for (let k = 0; k < 3; k++) run.particles.push({ x: b.x, y: b.y, vx: rand(-60, 60), vy: rand(-60, 60), life: 0.2, max: 0.2, size: 2, color: '#fde68a', kind: 'spark' });
@@ -2218,6 +3591,7 @@ function killEnemy(e) {
     const a = rand(0, 6.28), s = rand(30, e.type === 'elite' ? 190 : 120);
     run.particles.push({ x: e.x, y: e.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(0.3, 0.7), max: 0.7, size: rand(2, 5), color: k % 4 === 0 ? '#7f1d1d' : '#b91c1c', kind: 'blood' });
   }
+  dropKillScrap(e);
   if (e.type === 'elite') {
     const table = run.zone.lootW.filter(id => id !== 'artifact');
     for (let k = 0; k < 3; k++) {
@@ -2227,6 +3601,207 @@ function killEnemy(e) {
     toast('精英感染者倒下，掉落物资！', 'ok');
   }
 }
+
+/* ---------------- v0.4: 掉落废料 / 磁吸拾取 ---------------- */
+function dropKillScrap(e) {
+  if (!run) return;
+  const rolls = e.type === 'elite' ? 6 : e.type === 'raider' ? 4 : e.type === 'turret' ? 2 : 2;
+  for (let i = 0; i < rolls; i++) {
+    spawnPickup(e.x + rand(-14, 14), e.y + rand(-14, 14), 'scrap', 1);
+  }
+  if (e.type === 'raider') spawnPickup(e.x, e.y, 'ammo', 35);
+  if (e.type === 'elite') spawnPickup(e.x, e.y, 'part', 8);
+}
+
+function spawnPickup(x, y, type, value) {
+  if (run.pickups.length > 90) return;
+  run.pickups.push({
+    x, y, type, value, t: 0, life: 26,
+    vx: rand(-55, 55), vy: rand(-55, 55)
+  });
+}
+
+function updatePickups(dt) {
+  const car = run.car;
+  for (let i = run.pickups.length - 1; i >= 0; i--) {
+    const p = run.pickups[i];
+    p.t += dt;
+    p.life -= dt;
+    if (p.life <= 0) { run.pickups.splice(i, 1); continue; }
+    const d = dist(p.x, p.y, car.x, car.y);
+    if (d < 190) {
+      const pull = 620 * (1 - d / 190) + 140;
+      const a = Math.atan2(car.y - p.y, car.x - p.x);
+      p.vx += Math.cos(a) * pull * dt;
+      p.vy += Math.sin(a) * pull * dt;
+      p.vx *= 1 - 2.4 * dt;
+      p.vy *= 1 - 2.4 * dt;
+    } else {
+      p.vx *= 1 - 2.8 * dt;
+      p.vy *= 1 - 2.8 * dt;
+    }
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    if (d < 26) {
+      if (p.type === 'ammo') {
+        state.ammo = Math.min(run.stats.maxAmmo, state.ammo + p.value);
+        toast(`拾取弹药 +${p.value}`, 'ok');
+      } else {
+        run.scrap += p.value;
+        Sound.tone(680 + Math.random() * 120, 0.05, 'square', 0.03, 900);
+      }
+      for (let k = 0; k < 4; k++) {
+        run.particles.push({ x: p.x, y: p.y, vx: rand(-50, 50), vy: rand(-50, 50), life: 0.2, max: 0.2, size: 2, color: p.type === 'ammo' ? '#9fd0ff' : '#f2b134', kind: 'spark' });
+      }
+      run.pickups.splice(i, 1);
+    }
+  }
+}
+
+/* ---------------- v0.4: 抛锚 / 紧急维修 ---------------- */
+function triggerBreakdown() {
+  if (!run || run.broken || run.finished) return;
+  run.broken = true;
+  run.brokenT = 8;
+  run.brokenGrace = 2.4;
+  run.car.vx = 0;
+  run.car.vy = 0;
+  // shove nearby infected back so the player actually gets a repair window
+  for (const e of run.enemies) {
+    if (e.type === 'turret') continue;
+    const d = dist(e.x, e.y, run.car.x, run.car.y);
+    if (d < 130) {
+      const a = Math.atan2(e.y - run.car.y, e.x - run.car.x);
+      e.x = run.car.x + Math.cos(a) * 150;
+      e.y = run.car.y + Math.sin(a) * 150;
+    }
+  }
+  $('breakdownBanner').classList.remove('hidden');
+  $('breakdownTimer').textContent = '8.0s';
+  const hasKit = run.stats.repairKit && !run.repairUsed;
+  const btn = $('btnBreakdownRepair');
+  btn.disabled = !hasKit && run.scrap < 30;
+  btn.textContent = hasKit ? '🔧 使用应急修理包' : '🔧 紧急维修（30 废料）';
+  Sound.alarm();
+  toast('战车抛锚！8 秒内维修，否则会被拖回', 'bad');
+}
+
+function updateBreakdown(dt) {
+  if (!run.broken || run.finished) return;
+  run.brokenT -= dt;
+  if (run.brokenGrace > 0) run.brokenGrace = Math.max(0, run.brokenGrace - dt);
+  $('breakdownTimer').textContent = `${Math.max(0, run.brokenT).toFixed(1)}s`;
+  if (Math.random() < 0.7) {
+    run.particles.push({
+      x: run.car.x + rand(-12, 12), y: run.car.y + rand(-10, 10),
+      vx: rand(-14, 14), vy: rand(-30, -8),
+      life: rand(0.6, 1.4), max: 1.4, size: rand(5, 11),
+      color: Math.random() < 0.5 ? '#17130f' : '#3a342c', kind: 'smoke'
+    });
+  }
+  if (run.brokenT <= 0) endRun(false, { reason: 'breakdown' });
+}
+
+function repairBreakdown() {
+  if (!run || !run.broken || run.finished) return;
+  const st = run.stats;
+  const hasKit = st.repairKit && !run.repairUsed;
+  if (hasKit) {
+    run.repairUsed = true;
+  } else if (run.scrap >= 30) {
+    run.scrap -= 30;
+  } else {
+    toast('没有修理包，废料也不够 30', 'warn');
+    Sound.error();
+    return;
+  }
+  run.broken = false;
+  run.brokenT = 0;
+  state.hp = Math.min(st.maxHp, 40);
+  $('breakdownBanner').classList.add('hidden');
+  Sound.upgrade();
+  toast('紧急维修完成，装甲恢复 40', 'ok');
+  updateHUD(1);
+}
+
+/* ---------------- v0.4: 局内改装面板 ---------------- */
+function openUpgrade() {
+  if (!run || run.finished || !$('upgradeModal').classList.contains('hidden')) return;
+  if (!$('pauseModal').classList.contains('hidden')) return;
+  run.paused = true;
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = 0;
+  Sound.engine(0, false);
+  renderUpgradePanel();
+  $('upgradeModal').classList.remove('hidden');
+}
+
+function closeUpgrade() {
+  if (!run) return;
+  $('upgradeModal').classList.add('hidden');
+  if (!run.finished) {
+    run.paused = false;
+    lastT = performance.now();
+    rafId = requestAnimationFrame(loop);
+    Sound.engine(0.2, true);
+  }
+}
+
+function toggleUpgrade() {
+  if (!run || run.finished) return;
+  if ($('upgradeModal').classList.contains('hidden')) openUpgrade(); else closeUpgrade();
+}
+
+function renderUpgradePanel() {
+  if (!run) return;
+  $('upgScrap').textContent = run.scrap;
+  $('upgradeGrid').innerHTML = RUN_UPGRADES.map(u => {
+    const lv = run.upg[u.id] || 0;
+    const maxed = lv >= u.max;
+    const disabled = maxed || run.scrap < u.cost;
+    const lvTxt = u.max < 90 ? ` <span class="lv">Lv.${lv}/${u.max}</span>` : '';
+    return `<div class="upg ${disabled ? 'disabled' : ''}" data-upg="${u.id}">
+      <span class="ui">${u.icon}</span>
+      <div class="ut"><div class="un">${u.name}${lvTxt}</div><div class="ud">${u.desc}</div></div>
+      <span class="uc">${maxed ? 'MAX' : '⚙️' + u.cost}</span>
+    </div>`;
+  }).join('');
+}
+
+function buyRunUpgrade(id) {
+  if (!run || run.finished) return;
+  const u = RUN_UPGRADES.find(x => x.id === id);
+  if (!u) return;
+  const lv = run.upg[u.id] || 0;
+  if (lv >= u.max) return;
+  if (run.scrap < u.cost) { toast('废料不够', 'warn'); Sound.error(); return; }
+  if (u.id === 'nitro' && !run.stats.nitro) { toast('没有安装液氮系统', 'warn'); return; }
+  run.scrap -= u.cost;
+  run.upg[u.id] = lv + 1;
+  if (u.id === 'repair') {
+    if (run.broken) {
+      run.broken = false;
+      run.brokenT = 0;
+      $('breakdownBanner').classList.add('hidden');
+    }
+    state.hp = Math.min(run.stats.maxHp, state.hp + 40);
+  } else if (u.id === 'rof') {
+    run.fireRateMult = 1 + 0.12 * run.upg.rof;
+  } else if (u.id === 'armor') {
+    run.stats.maxHp += 20;
+    state.hp = Math.min(run.stats.maxHp, state.hp + 20);
+  } else if (u.id === 'ammo') {
+    state.ammo = Math.min(run.stats.maxAmmo, state.ammo + 40);
+  } else if (u.id === 'nitro') {
+    run.car.nitro = 1.6;
+    run.car.nitroCd = 0;
+  }
+  Sound.upgrade();
+  toast(`${u.name} 完成`, 'ok');
+  renderUpgradePanel();
+  updateHUD(1);
+}
+
 
 function updateEnemies(dt) {
   const car = run.car;
@@ -2362,6 +3937,7 @@ function updateEnemies(dt) {
 function updateLoot(dt) {
   const car = run.car;
   const st = run.stats;
+  if (run.objPrompt) { run.lootTarget = null; run.lootProgress = 0; return; }
   let nearest = null, nd = 78;
   for (const l of run.loots) {
     const d = dist(car.x, car.y, l.x, l.y);
@@ -2413,6 +3989,7 @@ function updateLoot(dt) {
 
 function updateExtraction(dt) {
   const car = run.car;
+  const ready = run.objective && (run.objective.done || run.objective.failed);
   let active = null;
   for (const ex of run.extracts) {
     ex.inside = dist(car.x, car.y, ex.x, ex.y) < ex.r;
@@ -2421,20 +3998,34 @@ function updateExtraction(dt) {
   run.inExtract = active;
   const banner = $('extractBanner');
   if (active) {
-    active.progress += dt;
-    active.pulsing += dt;
-    banner.classList.remove('hidden');
-    $('extractLabel').textContent = `⚠️ ${active.name} · 守住撤离区`;
-    $('extractTimerText').textContent = `${Math.max(0, active.hold - active.progress).toFixed(1)}s`;
-    $('btnEmergency').classList.remove('hidden');
-    // waves
-    active.waveT -= dt;
-    if (active.waveT <= 0) {
-      active.waveT = rand(1.7, 2.6);
-      spawnWave(randInt(2, 3), rand(280, 420));
-      run.noise = Math.min(100, run.noise + 10);
+    if (!ready) {
+      banner.classList.remove('hidden');
+      $('extractLabel').textContent = '🔒 撤离点未激活 · 先完成目标';
+      $('extractTimerText').textContent = '--';
+      $('btnEmergency').classList.add('hidden');
+      active.progress = 0;
+    } else if (run.broken) {
+      banner.classList.remove('hidden');
+      $('extractLabel').textContent = '⚠️ 车辆抛锚 · 无法撤离';
+      $('extractTimerText').textContent = '--';
+      $('btnEmergency').classList.add('hidden');
+      active.progress = 0;
+    } else {
+      active.progress += dt;
+      active.pulsing += dt;
+      banner.classList.remove('hidden');
+      $('extractLabel').textContent = `⚠️ ${active.name} · 守住撤离区`;
+      $('extractTimerText').textContent = `${Math.max(0, active.hold - active.progress).toFixed(1)}s`;
+      $('btnEmergency').classList.remove('hidden');
+      // waves
+      active.waveT -= dt;
+      if (active.waveT <= 0) {
+        active.waveT = rand(1.7, 2.6);
+        spawnWave(randInt(2, 3), rand(280, 420));
+        run.noise = Math.min(100, run.noise + 10);
+      }
+      if (active.progress >= active.hold) { endRun(true, { reason: 'extracted' }); return; }
     }
-    if (active.progress >= active.hold) { endRun(true, { reason: 'extracted' }); return; }
   } else {
     banner.classList.add('hidden');
     $('btnEmergency').classList.add('hidden');
@@ -2477,12 +4068,12 @@ function updateParticles(dt) {
 
 function updateCamera(dt, spd) {
   const car = run.car;
-  const baseZoom = clamp(Math.min(CW, CH) / 780, 0.62, 1.18);
-  const ratio = clamp(spd / (335 * run.stats.speed), 0, 1.1);
-  const target = baseZoom * (1 - ratio * 0.10) * (car.boost > 0.15 ? 0.95 : 1);
+  const baseZoom = clamp(Math.min(CW, CH) / 860, 0.6, 1.16);
+  const ratio = clamp(spd / (235 * run.stats.speed), 0, 1.1);
+  const target = baseZoom * (1 - ratio * 0.20) * (car.boost > 0.15 ? 0.95 : 1);
   run.cam.zoom = lerp(run.cam.zoom || baseZoom, target, 1 - Math.pow(0.002, dt));
-  const lookX = car.x + car.vx * 0.16;
-  const lookY = car.y + car.vy * 0.16;
+  const lookX = car.x + car.vx * 0.30;
+  const lookY = car.y + car.vy * 0.30;
   run.cam.x = lerp(run.cam.x, lookX, 1 - Math.pow(0.0006, dt));
   run.cam.y = lerp(run.cam.y, lookY, 1 - Math.pow(0.0006, dt));
   const z = run.cam.zoom;
@@ -2493,7 +4084,7 @@ function updateCamera(dt, spd) {
   if (run.cam.shake > 0) run.cam.shake = Math.max(0, run.cam.shake - dt * 1.7);
   run.cam.shakeX = (Math.random() - 0.5) * run.cam.shake * 26;
   run.cam.shakeY = (Math.random() - 0.5) * run.cam.shake * 26;
-  Sound.engine(clamp(spd / (335 * run.stats.speed), 0, 1.2), true);
+  Sound.engine(clamp(spd / (235 * run.stats.speed), 0, 1.2), !run.broken);
 }
 
 /* ---------------- HUD ---------------- */
@@ -2510,6 +4101,7 @@ function updateHUD(dt) {
   $('hudWeaponName').textContent = WEAPONS[run.weapon].name;
   const used = usedCargo();
   $('hudCargo').textContent = `${used} / ${st.cargoCap}`;
+  $('hudCargoMini').textContent = `${used}/${st.cargoCap}`;
   $('hudCargo').classList.toggle('full', used >= st.cargoCap);
   $('hudCargoValue').textContent = `💰${fmt(state.cargo.reduce((s, id) => s + ITEMS[id].value, 0))}`;
   $('hudTimer').textContent = fmtTime(run.time);
@@ -2527,6 +4119,46 @@ function updateHUD(dt) {
   const hasFuelCan = state.cargo.includes('fuel');
   $('btnUseFuel').classList.toggle('hidden', !hasFuelCan || state.fuel >= st.maxFuel);
   $('btnTfuel').style.opacity = hasFuelCan ? '1' : '0.4';
+
+  // ---- v0.4: 废料 / 清城倒计时 / 目标 ----
+  $('hudScrap').textContent = run.scrap;
+  $('purgeTime').textContent = fmtTime(run.purge);
+  $('purgeFill').style.width = `${clamp(run.purge / PURGE_TIME * 100, 0, 100)}%`;
+  const pw = $('purgeWrap');
+  pw.classList.toggle('warn', run.purge <= 120 && run.purge > 30);
+  pw.classList.toggle('bad', run.purge <= 30);
+
+  const obj = run.objective;
+  if (obj) {
+    $('objIcon').textContent = obj.icon;
+    $('objName').textContent = obj.name;
+    let pct = 0, desc = obj.brief;
+    if (obj.type === 'clear') {
+      pct = run.kills / obj.need;
+      desc = `击杀 ${Math.min(run.kills, obj.need)} / ${obj.need}`;
+      $('objTimer').textContent = obj.done ? '✓' : fmtTime(obj.timer);
+    } else if (obj.type === 'barricade') {
+      pct = 1 - obj.hp / obj.maxHp;
+      desc = obj.done ? '路障已摧毁' : `路障耐久 ${Math.ceil(obj.hp)} / ${obj.maxHp}`;
+      $('objTimer').textContent = '';
+    } else {
+      pct = obj.progress;
+      desc = obj.done ? '目标完成 · 去撤离点' : `距离 ${Math.round(dist(run.car.x, run.car.y, obj.x, obj.y) / 8)}m · 长按 E`;
+      $('objTimer').textContent = '';
+    }
+    if (obj.done) desc = '目标完成 · 撤离点已激活';
+    if (obj.failed) desc = '目标失败 · 可直接撤离';
+    $('objDesc').textContent = desc;
+    $('objFill').style.width = `${clamp((obj.done ? 1 : pct) * 100, 0, 100)}%`;
+    const card = $('objectiveCard');
+    card.classList.toggle('done', obj.done);
+    card.classList.toggle('failed', obj.failed);
+  }
+
+  if (run.broken) {
+    const hasKit = run.stats.repairKit && !run.repairUsed;
+    $('btnBreakdownRepair').disabled = !hasKit && run.scrap < 30;
+  }
 
   if (!run.warnedFuel && state.fuel / st.maxFuel < 0.2) {
     run.warnedFuel = true;
@@ -2564,13 +4196,26 @@ function endRun(success, opts) {
   rafId = 0;
   Sound.engine(0, false);
   $('pauseModal').classList.add('hidden');
+  $('upgradeModal').classList.add('hidden');
   $('extractBanner').classList.add('hidden');
   $('centerPrompt').classList.add('hidden');
+  $('breakdownBanner').classList.add('hidden');
   $('dmgFlash').style.opacity = '0';
 
   const st = run.stats;
   const zone = run.zone;
   const lootedValue = Math.round(run.lootValue);
+  const obj = run.objective;
+  const objDone = !!(obj && obj.done);
+  const objFailed = !!(obj && obj.failed);
+  const objBonus = objDone ? (obj.reward || { credits: 0, scrap: 0 }) : { credits: 0, scrap: 0 };
+  const scrapKept = success ? run.scrap : Math.floor(run.scrap * 0.5);
+  if (success && objDone) {
+    state.credits += objBonus.credits;
+    state.scrap += objBonus.scrap;
+    state.stats.earned += objBonus.credits;
+  }
+  state.scrap += scrapKept;
   const insured = state.insurance;
   let lostCount = 0, lostValue = 0, fee = 0, keepRate = 1;
 
@@ -2656,19 +4301,36 @@ function endRun(success, opts) {
     title.textContent = opts.emergency ? '丢下部分货物，保住了车' : '安全返回废土基地';
     desc.textContent = opts.emergency
       ? '你在撤离圈里直接呼叫了拖车，丢弃了部分货舱物资，但人车都回来了。'
-      : '你守住了撤离区，所有车上物资已安全入库。去变卖、改装，再挑更危险的区域。';
+      : '你守住了撤离区，所有车上物资已安全入库。去变卖、改装，再挑一个目标。';
   } else {
     Sound.hit();
     badge.className = 'mc-badge bad';
     badge.textContent = '行动失败';
-    title.textContent = opts.bail ? '紧急脱离，弃车撤离' : opts.reason === 'outoffuel' ? '燃油耗尽，车辆抛锚' : '战车被打穿，救援拖回';
-    desc.textContent = opts.bail
-      ? '你放弃了这趟行程，保留了大部分物资，但车辆状态不会恢复。'
-      : '搜救队把你拖回了基地，但混乱中丢掉了大部分未固定的货物，还要付一笔救援费。';
+    const reason = opts.reason;
+    if (reason === 'bombed') {
+      title.textContent = '军方清城，你没能在轰炸前撤出';
+      desc.textContent = '整个街区被夷为平地。搜救队只找回了一小部分物资。下一次，盯着顶部的倒计时。';
+    } else if (reason === 'breakdown') {
+      title.textContent = '战车抛锚，被救援拖回';
+      desc.textContent = '你在抛锚的驾驶室里等来了救援。车拖回去了，货丢了一半。';
+    } else if (reason === 'destroyed') {
+      title.textContent = '抛锚后被感染者围住';
+      desc.textContent = '车动不了，尸群围了上来。搜救队赶到时，只剩下一具空车壳。';
+    } else if (reason === 'outoffuel') {
+      title.textContent = '燃油耗尽，车辆抛锚';
+      desc.textContent = '油箱见底，车停在尸潮中间。拖车费不便宜。';
+    } else if (opts.bail) {
+      title.textContent = '紧急脱离，弃车撤离';
+      desc.textContent = '你放弃了这趟行程，保留了大部分物资，但车辆状态不会恢复。';
+    } else {
+      title.textContent = '战车被打穿，救援拖回';
+      desc.textContent = '搜救队把你拖回了基地，但混乱中丢掉了大部分未固定的货物，还要付一笔救援费。';
+    }
   }
 
   const cargoValuation = Math.round(cargoValue());
   const rows = [
+    ['行动目标', obj ? `${obj.name} · ${objDone ? '完成' : objFailed ? '失败' : '未完成'}` : '无'],
     ['带回物资', `${state.cargo.length} 件 · 估值 💰${fmt(cargoValuation)}`],
     ['本趟搜刮', `${run.looted.length} 件 · 价值 💰${fmt(lootedValue)}`],
     ['击杀 / 撞飞', `${run.kills} 只 / ${run.rams} 只`],
@@ -2676,6 +4338,8 @@ function endRun(success, opts) {
     ['区域', zone.name],
     ['装甲剩余', `${Math.ceil(state.hp)} / ${st.maxHp}`]
   ];
+  if (success && objDone) rows.push(['行动奖励', `+💰${fmt(objBonus.credits)} +⚙️${objBonus.scrap}`]);
+  if (scrapKept > 0) rows.push(['回收局内废料', `+⚙️${scrapKept}${success ? '' : '（失败，仅一半）'}`]);
   if (lostCount > 0) rows.push(['损失物资', `-${lostCount} 件（约 💰${fmt(lostValue)}）`]);
   if (fee > 0) rows.push(['紧急救援费', `-💰${fee}`]);
   if (completed.length) {
@@ -2703,13 +4367,11 @@ function endRun(success, opts) {
 function closeResult() {
   $('resultModal').classList.add('hidden');
   $('runScreen').classList.add('hidden');
-  $('baseScreen').classList.remove('hidden');
   $('pauseModal').classList.add('hidden');
-  document.body.dataset.mtab = 'vehicle';
-  document.querySelectorAll('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.mtab === 'vehicle'));
+  $('upgradeModal').classList.add('hidden');
   run = null;
   Sound.engine(0, false);
-  renderAll();
+  showHall();
 }
 
 /* ---------------- pause ---------------- */
@@ -2755,6 +4417,10 @@ function useFuelCan() {
 function emergencyExtract() {
   if (!run || !run.active) return;
   if (!run.inExtract) { toast('必须在撤离圈内才能紧急撤离', 'warn'); return; }
+  if (!run.objective || (!run.objective.done && !run.objective.failed)) {
+    toast('撤离点还没激活 —— 先完成这趟的目标', 'warn');
+    return;
+  }
   // drop 35% of cargo, keep the rest
   const before = state.cargo.length;
   state.cargo.sort((a, b) => ITEMS[b].value - ITEMS[a].value);
@@ -2771,7 +4437,11 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyE') input.loot = true;
   if (e.code === 'KeyR') useFuelCan();
   if (e.code === 'KeyQ') emergencyExtract();
-  if (e.code === 'Escape') { if (run.paused) resumeRun(); else pauseRun(); }
+  if (e.code === 'Tab') { toggleUpgrade(); return; }
+  if (e.code === 'Escape') {
+    if (!$('upgradeModal').classList.contains('hidden')) { closeUpgrade(); return; }
+    if (run.paused) resumeRun(); else pauseRun();
+  }
 });
 window.addEventListener('keyup', (e) => {
   input.keys[e.code] = false;
@@ -2877,7 +4547,17 @@ $('btnPauseAudio').addEventListener('click', () => {
 });
 $('btnUseFuel').addEventListener('click', useFuelCan);
 $('btnEmergency').addEventListener('click', emergencyExtract);
+$('btnUpgrade').addEventListener('click', toggleUpgrade);
+$('btnUpgradeClose').addEventListener('click', closeUpgrade);
+$('btnBreakdownRepair').addEventListener('click', repairBreakdown);
 $('btnBackToBase').addEventListener('click', closeResult);
+
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-upg]');
+  if (!el) return;
+  if (el.classList.contains('disabled')) return;
+  buyRunUpgrade(el.dataset.upg);
+});
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && run && run.active && !run.paused) pauseRun();
@@ -2923,9 +4603,11 @@ function renderRun() {
   drawStreetlights(left, right, top, bottom);
   drawBuildings(left, right, top, bottom);
   drawExtracts(left, right, top, bottom);
+  drawObjective(left, right, top, bottom);
   drawWrecks(left, right, top, bottom);
   drawMarks();
   drawLoot(left, right, top, bottom);
+  drawPickups(left, right, top, bottom);
   drawEnemies(left, right, top, bottom);
   drawCar(car);
   drawReticle();
@@ -3149,44 +4831,152 @@ function drawWrecks(left, right, top, bottom) {
 
 function drawExtracts(left, right, top, bottom) {
   const t = run.time;
+  const ready = run.objective && (run.objective.done || run.objective.failed);
   for (const ex of run.extracts) {
     if (ex.x < left - 120 || ex.x > right + 120 || ex.y < top - 120 || ex.y > bottom + 120) continue;
     const pulse = 0.5 + 0.5 * Math.sin(t * 2.2);
+    const col = ready ? '74,222,128' : '150,140,125';
     // pad
     const g = ctx.createRadialGradient(ex.x, ex.y, 8, ex.x, ex.y, ex.r);
-    g.addColorStop(0, ex.inside ? 'rgba(74,222,128,.32)' : 'rgba(74,222,128,.16)');
-    g.addColorStop(1, 'rgba(74,222,128,0)');
+    g.addColorStop(0, `rgba(${col},${ex.inside && ready ? .32 : .14})`);
+    g.addColorStop(1, `rgba(${col},0)`);
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.arc(ex.x, ex.y, ex.r, 0, 6.283); ctx.fill();
     // hazard ring
     ctx.save();
     ctx.translate(ex.x, ex.y);
     ctx.rotate(t * 0.35);
-    ctx.strokeStyle = `rgba(74,222,128,${0.55 + pulse * 0.35})`;
+    ctx.strokeStyle = `rgba(${col},${ready ? 0.55 + pulse * 0.35 : 0.3})`;
     ctx.lineWidth = 3;
     ctx.setLineDash([16, 12]);
     ctx.beginPath(); ctx.arc(0, 0, ex.r - 6, 0, 6.283); ctx.stroke();
     ctx.setLineDash([]);
     ctx.restore();
     // progress arc
-    if (ex.progress > 0) {
+    if (ex.progress > 0 && ready) {
       ctx.strokeStyle = '#f2b134';
       ctx.lineWidth = 5;
       ctx.beginPath();
       ctx.arc(ex.x, ex.y, ex.r - 15, -Math.PI / 2, -Math.PI / 2 + 6.283 * clamp(ex.progress / ex.hold, 0, 1));
       ctx.stroke();
     }
-    // H mark
-    ctx.fillStyle = 'rgba(220,255,235,.32)';
-    ctx.font = 'bold 30px "Segoe UI",sans-serif';
+    // H mark / lock
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('H', ex.x, ex.y + 1);
+    if (ready) {
+      ctx.fillStyle = 'rgba(220,255,235,.32)';
+      ctx.font = 'bold 30px "Segoe UI",sans-serif';
+      ctx.fillText('H', ex.x, ex.y + 1);
+    } else {
+      ctx.font = '20px "Segoe UI Emoji","Segoe UI",sans-serif';
+      ctx.fillText('🔒', ex.x, ex.y);
+    }
     ctx.font = 'bold 11px "Segoe UI",sans-serif';
-    ctx.fillStyle = 'rgba(200,255,220,.75)';
-    ctx.fillText(ex.name, ex.x, ex.y - ex.r + 16);
+    ctx.fillStyle = ready ? 'rgba(200,255,220,.75)' : 'rgba(220,210,195,.6)';
+    ctx.fillText(ready ? ex.name : `${ex.name} · 未激活`, ex.x, ex.y - ex.r + 16);
   }
 }
+
+/* ---------------- v0.4: objective target / pickups ---------------- */
+function drawObjective(left, right, top, bottom) {
+  const obj = run.objective;
+  if (!obj || obj.type === 'clear' || obj.done) return;
+  if (obj.x < left - 100 || obj.x > right + 100 || obj.y < top - 100 || obj.y > bottom + 100) return;
+  const t = run.time;
+  const pulse = 0.5 + 0.5 * Math.sin(t * 2.4);
+  // beacon ring
+  ctx.strokeStyle = `rgba(242,177,52,${0.5 + pulse * 0.4})`;
+  ctx.lineWidth = 2.5;
+  ctx.setLineDash([10, 8]);
+  ctx.beginPath(); ctx.arc(obj.x, obj.y, 46, 0, 6.283); ctx.stroke();
+  ctx.setLineDash([]);
+  const g = ctx.createRadialGradient(obj.x, obj.y, 4, obj.x, obj.y, 60);
+  g.addColorStop(0, 'rgba(242,177,52,.16)');
+  g.addColorStop(1, 'rgba(242,177,52,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(obj.x, obj.y, 60, 0, 6.283); ctx.fill();
+
+  if (obj.type === 'fuel') {
+    // fuel pump
+    ctx.save();
+    ctx.translate(obj.x, obj.y);
+    ctx.fillStyle = '#3a2b20';
+    ctx.strokeStyle = '#1a1410'; ctx.lineWidth = 2;
+    rrect(-14, -22, 28, 44, 3); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#d9a13a'; ctx.fillRect(-9, -17, 18, 12);
+    ctx.fillStyle = '#1a1410'; ctx.font = 'bold 10px "Consolas",monospace'; ctx.textAlign = 'center';
+    ctx.fillText('FUEL', 0, -8);
+    ctx.strokeStyle = '#1a1410'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(14, -14); ctx.lineTo(20, -14); ctx.lineTo(20, 14); ctx.stroke();
+    ctx.restore();
+  } else if (obj.type === 'rescue') {
+    ctx.save();
+    ctx.translate(obj.x, obj.y);
+    ctx.fillStyle = 'rgba(56,214,192,.18)';
+    ctx.strokeStyle = 'rgba(56,214,192,.8)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, -16, 6, 0, 6.283); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(0, 8); ctx.moveTo(-9, -2); ctx.lineTo(9, -2);
+    ctx.moveTo(0, 8); ctx.lineTo(-7, 20); ctx.moveTo(0, 8); ctx.lineTo(7, 20); ctx.stroke();
+    ctx.restore();
+  } else if (obj.type === 'barricade') {
+    ctx.save();
+    ctx.translate(obj.x, obj.y);
+    // striped barrier
+    ctx.fillStyle = '#3a322a';
+    rrect(-56, -13, 112, 26, 3); ctx.fill();
+    ctx.strokeStyle = '#1a1410'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.save();
+    ctx.beginPath(); ctx.rect(-54, -11, 108, 22); ctx.clip();
+    for (let i = -60; i < 60; i += 18) {
+      ctx.fillStyle = '#f2b134';
+      ctx.beginPath();
+      ctx.moveTo(i, -11); ctx.lineTo(i + 9, -11); ctx.lineTo(i - 9, 11); ctx.lineTo(i - 18, 11);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+    // hp bar
+    const hpR = clamp(obj.hp / obj.maxHp, 0, 1);
+    ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(-46, -24, 92, 5);
+    ctx.fillStyle = '#f0525c'; ctx.fillRect(-46, -24, 92 * hpR, 5);
+    ctx.restore();
+  }
+  // label
+  ctx.font = 'bold 11px "Segoe UI",sans-serif';
+  ctx.fillStyle = 'rgba(255,220,160,.9)';
+  ctx.textAlign = 'center';
+  ctx.fillText(`${obj.icon} ${obj.name}`, obj.x, obj.y - 52);
+}
+
+function drawPickups(left, right, top, bottom) {
+  const t = run.time;
+  for (const p of run.pickups) {
+    if (p.x < left || p.x > right || p.y < top || p.y > bottom) continue;
+    const bob = Math.sin(t * 6 + p.t * 3) * 1.5;
+    const col = p.type === 'ammo' ? '#9fd0ff' : p.type === 'part' ? '#38d6c0' : '#f2b134';
+    ctx.save();
+    ctx.translate(p.x, p.y + bob);
+    ctx.fillStyle = `rgba(0,0,0,.35)`;
+    ctx.beginPath(); ctx.ellipse(0, 5, 6, 2.5, 0, 0, 6.283); ctx.fill();
+    ctx.fillStyle = col;
+    if (p.type === 'ammo') {
+      ctx.fillRect(-5, -5, 10, 8);
+      ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(-3, -3, 6, 1.5);
+    } else if (p.type === 'part') {
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = i / 6 * 6.283;
+        ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a) * 5, Math.sin(a) * 5);
+      }
+      ctx.closePath(); ctx.fill();
+    } else {
+      ctx.beginPath(); ctx.arc(0, 0, 3.4, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,220,150,.6)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, 6.283); ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
 
 function drawMarks() {
   ctx.strokeStyle = 'rgba(10,8,6,.5)';
@@ -3641,11 +5431,17 @@ function drawParticles() {
 }
 
 function drawCompass() {
-  if (!run.extracts.length) return;
-  let best = null, bd = Infinity;
-  for (const ex of run.extracts) {
-    const d = dist(run.car.x, run.car.y, ex.x, ex.y);
-    if (d < bd) { bd = d; best = ex; }
+  const obj = run.objective;
+  let best = null, bd = Infinity, isObj = false;
+  if (obj && obj.type !== 'clear' && !obj.done) {
+    best = { x: obj.x, y: obj.y };
+    bd = dist(run.car.x, run.car.y, obj.x, obj.y);
+    isObj = true;
+  } else {
+    for (const ex of run.extracts) {
+      const d = dist(run.car.x, run.car.y, ex.x, ex.y);
+      if (d < bd) { bd = d; best = ex; }
+    }
   }
   if (!best) return;
   const ang = Math.atan2(best.y - run.car.y, best.x - run.car.x);
@@ -3656,14 +5452,14 @@ function drawCompass() {
   ctx.translate(ax, ay);
   ctx.rotate(ang);
   ctx.globalAlpha = 0.55 + pulse * 0.35;
-  ctx.fillStyle = '#34d399';
+  ctx.fillStyle = isObj ? '#f2b134' : '#34d399';
   ctx.beginPath();
   ctx.moveTo(12, 0); ctx.lineTo(-5, -7); ctx.lineTo(-2, 0); ctx.lineTo(-5, 7);
   ctx.closePath(); ctx.fill();
   ctx.globalAlpha = 1;
   ctx.restore();
   ctx.font = 'bold 10px "Consolas",monospace';
-  ctx.fillStyle = 'rgba(160,255,210,.72)';
+  ctx.fillStyle = isObj ? 'rgba(255,215,140,.8)' : 'rgba(160,255,210,.72)';
   ctx.textAlign = 'center';
   ctx.fillText(`${Math.round(bd / 8)}m`, ax, ay + 23);
 }
@@ -3772,12 +5568,28 @@ function renderMinimap() {
   for (const l of run.loots) mctx.fillRect(l.x * S - 1.5, l.y * S - 1.5, 3, 3);
 
   // extraction
+  const ready = run.objective && (run.objective.done || run.objective.failed);
   for (const ex of run.extracts) {
-    mctx.strokeStyle = ex.inside ? '#f2b134' : '#34d399';
+    mctx.strokeStyle = ready ? (ex.inside ? '#f2b134' : '#34d399') : 'rgba(170,158,140,.7)';
     mctx.lineWidth = 3;
     mctx.beginPath(); mctx.arc(ex.x * S, ex.y * S, 9, 0, 6.283); mctx.stroke();
-    mctx.fillStyle = 'rgba(52,211,153,.4)';
+    mctx.fillStyle = ready ? 'rgba(52,211,153,.4)' : 'rgba(170,158,140,.18)';
     mctx.beginPath(); mctx.arc(ex.x * S, ex.y * S, 5, 0, 6.283); mctx.fill();
+  }
+
+  // objective marker
+  const obj = run.objective;
+  if (obj && obj.type !== 'clear' && !obj.done) {
+    const ox = obj.x * S, oy = obj.y * S;
+    mctx.save();
+    mctx.translate(ox, oy);
+    mctx.rotate(Math.PI / 4);
+    mctx.fillStyle = '#f2b134';
+    mctx.fillRect(-5, -5, 10, 10);
+    mctx.strokeStyle = 'rgba(0,0,0,.6)';
+    mctx.lineWidth = 1.5;
+    mctx.strokeRect(-5, -5, 10, 10);
+    mctx.restore();
   }
 
   // enemies (radar reveals all; otherwise nearby only)
@@ -3829,7 +5641,7 @@ function hexA(hex, a) {
 
 /* ===== main.js ===== */
 /* ============================================================
-   废土车手 — boot & test hooks
+   废土车手 v0.4 — boot & test hooks
    ============================================================ */
 
 function initGame() {
@@ -3867,12 +5679,20 @@ window.__WD = {
   computeStats,
   usedCargo,
   renderAll,
-  launch(zoneId) {
+  openRoom,
+  closeRoom,
+  showHall,
+  completeObjective,
+  repairBreakdown,
+  openUpgrade,
+  closeUpgrade,
+  buyRunUpgrade,
+  launch(zoneId, objective) {
     if (zoneId) {
       if (!state.unlocked.includes(zoneId)) state.unlocked.push(zoneId);
       state.selectedZone = zoneId;
     }
-    startRun(state.selectedZone);
+    startRun(state.selectedZone, { objective: objective || null });
   },
   teleport(x, y) { if (run) { run.car.x = x; run.car.y = y; } },
   toExtract(i) {
@@ -3881,8 +5701,15 @@ window.__WD = {
     run.car.x = ex.x; run.car.y = ex.y;
     return true;
   },
+  toObjective() {
+    if (!run || !run.objective || !run.objective.x) return false;
+    run.car.x = run.objective.x;
+    run.car.y = run.objective.y + 60;
+    return true;
+  },
   status() {
     if (!run) return { phase: 'base', credits: state.credits, scrap: state.scrap, cargo: state.cargo.length };
+    const obj = run.objective;
     return {
       phase: run.finished ? 'done' : run.paused ? 'paused' : 'playing',
       zone: run.zone.id, time: +run.time.toFixed(1),
@@ -3892,7 +5719,15 @@ window.__WD = {
       noise: Math.round(run.noise), inExtract: !!run.inExtract,
       extractProgress: run.extracts[0] ? +run.extracts[0].progress.toFixed(1) : 0,
       car: { x: Math.round(run.car.x), y: Math.round(run.car.y), speed: Math.round(Math.hypot(run.car.vx, run.car.vy)) },
-      map: run.mapSize
+      map: run.mapSize,
+      objective: obj ? {
+        type: obj.type, done: !!obj.done, failed: !!obj.failed,
+        progress: +obj.progress.toFixed(2), need: obj.need,
+        hp: Math.round(obj.hp || 0), timer: Math.round(obj.timer || 0)
+      } : null,
+      purge: Math.round(run.purge), scrap: run.scrap, pickups: run.pickups.length,
+      broken: !!run.broken, brokenT: +run.brokenT.toFixed(1),
+      fireRateMult: run.fireRateMult
     };
   }
 };
