@@ -671,6 +671,25 @@ body.touch .gauges .gline{font-size:9.5px}
 @media (max-width:860px){
   .mission-intro{top:17%}
 }
+
+/* ---------- easter egg admin ---------- */
+#btnAdmin{margin-left:2px}
+.admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.admin-row{display:flex;align-items:center;gap:8px;background:#100d0b;border:1px solid #2d2620;border-radius:8px;padding:6px 9px}
+.admin-row span{font-size:11px;color:#a89d90;flex:1}
+.admin-row input{width:114px;background:#1b1612;border:1px solid #4a3a2a;border-radius:6px;color:#ffd27a;
+  font-family:var(--mono);font-size:13px;padding:4px 7px;text-align:right;-moz-appearance:textfield}
+.admin-row input:focus{outline:none;border-color:var(--amber)}
+.admin-row input:disabled{color:#8d8175;border-color:#2d2620}
+.admin-quick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.admin-quick .btn{flex:0 0 auto;font-size:11px;padding:5px 9px}
+@media (max-width:560px){
+  .admin-grid{grid-template-columns:1fr}
+}
+.wcard .lb{white-space:nowrap}
+@media (max-width:520px){
+  #btnAdmin{position:fixed;top:104px;right:10px;z-index:9;width:32px;height:32px;background:rgba(20,16,12,.92)}
+}
 </style>
 </head>
 <body>
@@ -682,7 +701,7 @@ body.touch .gauges .gline{font-size:9.5px}
 
   <header class="hall-top">
     <div class="brand">
-      <div class="mark">🚚</div>
+      <div class="mark" id="brandMark">🚚</div>
       <div>
         <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.4</span></h1>
         <p id="ticker">📻 幸存者电台：军方清城倒计时已经启动，别在外面磨蹭……</p>
@@ -691,6 +710,7 @@ body.touch .gauges .gline{font-size:9.5px}
     <div class="wallet">
       <div class="wcard cr"><span class="ic">💰</span><div><div class="lb">基地积分</div><div class="vl" id="uiCredits">0</div></div></div>
       <div class="wcard sc"><span class="ic">⚙️</span><div><div class="lb">改装废料</div><div class="vl" id="uiScrap">0</div></div></div>
+      <button class="iconbtn hidden" id="btnAdmin" title="管理员界面">⚙</button>
       <button class="iconbtn" id="btnAudio" title="音效开关">🔊</button>
       <button class="iconbtn" id="btnHelp" title="操作说明 / 存档">❔</button>
     </div>
@@ -768,6 +788,7 @@ body.touch .gauges .gline{font-size:9.5px}
   <header class="room-top">
     <button class="backbtn" id="roomBack">← 返回车库</button>
     <h2 id="roomTitle">改装车间</h2>
+    <button class="iconbtn hidden" id="btnAdminRoom" title="管理员界面">⚙</button>
     <div class="room-wallet">
       <span>💰 <b id="roomCredits">0</b></span>
       <span>⚙️ <b id="roomScrap">0</b></span>
@@ -1053,6 +1074,35 @@ body.touch .gauges .gline{font-size:9.5px}
     <div class="mc-foot">
       <button class="btn" id="btnResetSave" style="color:#ffaab0">清空存档</button>
       <button class="btn primary" id="btnCloseHelp" style="flex:1">返回车库</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================== 管理员 ============================== -->
+<div id="adminModal" class="modal hidden">
+  <div class="modal-card wide">
+    <div class="mc-badge gold">ADMIN · 调试模式</div>
+    <h2>管理员界面</h2>
+    <div class="sub">隐藏后门。修改会立即写入本地存档，可能让游戏失去挑战。</div>
+    <div class="admin-grid">
+      <label class="admin-row"><span>基地积分</span><input id="admCredits" type="number" min="0" step="100"></label>
+      <label class="admin-row"><span>改装废料</span><input id="admScrap" type="number" min="0" step="10"></label>
+      <label class="admin-row"><span>装甲耐久</span><input id="admHp" type="number" min="0" step="10"></label>
+      <label class="admin-row"><span>燃油</span><input id="admFuel" type="number" min="0" step="10"></label>
+      <label class="admin-row"><span>弹药</span><input id="admAmmo" type="number" min="0" step="10"></label>
+      <label class="admin-row"><span>货舱容量</span><input id="admCargo" type="number" disabled></label>
+    </div>
+    <div class="admin-quick">
+      <button class="btn sm" data-admin="credits">+1000 积分</button>
+      <button class="btn sm" data-admin="scrap">+100 废料</button>
+      <button class="btn sm" data-admin="hp">修满装甲</button>
+      <button class="btn sm" data-admin="fuel">补满油弹</button>
+      <button class="btn sm" data-admin="zones">解锁全部区域</button>
+      <button class="btn sm" data-admin="mods">解锁全部改装</button>
+    </div>
+    <div class="mc-foot">
+      <button class="btn primary" id="btnAdminApply" style="flex:1">应用修改</button>
+      <button class="btn ghost" id="btnAdminClose">关闭</button>
     </div>
   </div>
 </div>
@@ -2257,6 +2307,90 @@ let currentRoom = null;
 
 const ROOM_NAMES = { garage: '改装车间', inventory: '库存与维修', jobs: '幸存者委托' };
 
+/* ---------------- easter egg: admin ---------------- */
+let adminUnlocked = false;
+let markClickCount = 0;
+let markClickTimer = null;
+
+function adminSessionRead() {
+  try { return sessionStorage.getItem('wd_admin') === '1'; } catch (e) { return false; }
+}
+function adminSessionWrite() {
+  try { sessionStorage.setItem('wd_admin', '1'); } catch (e) {}
+}
+function showAdminButtons() {
+  ['btnAdmin', 'btnAdminRoom'].forEach(id => {
+    const b = $(id);
+    if (b) b.classList.remove('hidden');
+  });
+}
+function unlockAdmin(quiet) {
+  if (adminUnlocked) return;
+  adminUnlocked = true;
+  adminSessionWrite();
+  showAdminButtons();
+  if (!quiet) {
+    Sound.upgrade();
+    toast('🔓 管理员权限已解锁：点右上角 ⚙ 打开', 'ok');
+  }
+}
+function openAdmin() {
+  if (!adminUnlocked) return;
+  const st = computeStats();
+  $('admCredits').value = state.credits;
+  $('admScrap').value = state.scrap;
+  $('admHp').value = Math.ceil(state.hp);
+  $('admHp').max = st.maxHp;
+  $('admFuel').value = Math.ceil(state.fuel);
+  $('admFuel').max = st.maxFuel;
+  $('admAmmo').value = state.ammo;
+  $('admAmmo').max = st.maxAmmo;
+  $('admCargo').value = st.cargoCap;
+  $('adminModal').classList.remove('hidden');
+}
+function closeAdmin() {
+  $('adminModal').classList.add('hidden');
+}
+function adminInt(id, fallback, min, max) {
+  const raw = $(id).value;
+  const v = parseInt(raw, 10);
+  if (!Number.isFinite(v)) return fallback;
+  return clamp(Math.floor(v), min, max);
+}
+function applyAdmin() {
+  if (!adminUnlocked) return;
+  const st = computeStats();
+  state.credits = adminInt('admCredits', state.credits, 0, 99999999);
+  state.scrap = adminInt('admScrap', state.scrap, 0, 9999999);
+  state.hp = adminInt('admHp', state.hp, 0, st.maxHp);
+  state.fuel = adminInt('admFuel', state.fuel, 0, st.maxFuel);
+  state.ammo = adminInt('admAmmo', state.ammo, 0, st.maxAmmo);
+  saveGame(true);
+  renderAll();
+  openAdmin();
+  Sound.upgrade();
+  toast('管理员修改已应用', 'ok');
+}
+function handleAdminAction(act) {
+  if (!adminUnlocked) return;
+  const st = computeStats();
+  if (act === 'credits') state.credits += 1000;
+  else if (act === 'scrap') state.scrap += 100;
+  else if (act === 'hp') state.hp = st.maxHp;
+  else if (act === 'fuel') { state.fuel = st.maxFuel; state.ammo = st.maxAmmo; }
+  else if (act === 'zones') state.unlocked = ZONES.map(z => z.id);
+  else if (act === 'mods') {
+    state.owned = MOD_LIST.map(m => m.id);
+    state.unlockedBp = MOD_LIST.filter(m => m.bp).map(m => m.id);
+  }
+  saveGame(true);
+  renderAll();
+  openAdmin();
+  Sound.upgrade();
+  toast('管理员修改已应用', 'ok');
+}
+
+
 /* ---------------- render ---------------- */
 function renderAll() {
   const st = computeStats();
@@ -2609,6 +2743,7 @@ function launchRun(forceObjective) {
 
 /* ---------------- screens ---------------- */
 function hideAllScreens() {
+  closeAdmin();
   stopHall();
   stopGarage();
   $('hallScreen').classList.add('hidden');
@@ -2657,6 +2792,36 @@ function initBase() {
     });
   });
   $('roomBack').addEventListener('click', () => { Sound.ui(); closeRoom(); });
+
+  /* --- easter egg: 连点左上角车标 3 次 --- */
+  adminUnlocked = adminSessionRead();
+  if (adminUnlocked) showAdminButtons();
+  const mark = $('brandMark');
+  if (mark) {
+    mark.addEventListener('click', () => {
+      markClickCount++;
+      clearTimeout(markClickTimer);
+      markClickTimer = setTimeout(() => { markClickCount = 0; }, 800);
+      if (markClickCount >= 3) {
+        markClickCount = 0;
+        clearTimeout(markClickTimer);
+        unlockAdmin(false);
+      }
+    });
+  }
+  $('btnAdmin').addEventListener('click', openAdmin);
+  $('btnAdminRoom').addEventListener('click', openAdmin);
+  $('btnAdminClose').addEventListener('click', closeAdmin);
+  $('btnAdminApply').addEventListener('click', applyAdmin);
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-admin]');
+    if (el) handleAdminAction(el.dataset.admin);
+  });
+  window.addEventListener('keydown', (e) => {
+    if (run && !run.finished) return;
+    if (e.code === 'Backquote' && adminUnlocked) { e.preventDefault(); openAdmin(); }
+    if (e.code === 'Escape' && !$('adminModal').classList.contains('hidden')) closeAdmin();
+  });
 
   $('hallLaunch').addEventListener('click', () => launchRun(null));
 
