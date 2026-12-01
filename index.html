@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0908">
-<title>废土车手 v0.5.1</title>
+<title>废土车手 v0.6</title>
 <style>/* ============================================================
    废土车手：市区搜刮 — v0.3 UI
    Self-contained stylesheet. No external fonts / CDN.
@@ -741,6 +741,31 @@ body.interior #objectiveCard{display:none!important}
   .inv-grid .span2{grid-column:auto}
   .gun-grid{grid-template-columns:1fr}
 }
+
+/* ---------- v0.6 lockpicking ---------- */
+.lockbox{width:min(680px,92vw);background:linear-gradient(180deg,#14110e,#0c0a08);border:1px solid #3a2f24;border-radius:12px;padding:14px;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+.lock-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.lock-head h2{margin:0;font-size:18px;letter-spacing:.04em}
+.lock-badge{font-family:var(--mono);font-size:9px;letter-spacing:.18em;color:#f2b134;border:1px solid #6a4f2a;border-radius:99px;padding:2px 7px;background:#1d1710}
+.lock-unit{margin-left:auto;font-family:var(--mono);font-size:11px;color:#a89d90}
+#lockCanvas{width:100%;display:block;background:#070a0c;border:1px solid #2a241e;border-radius:8px}
+.lock-foot{display:flex;justify-content:space-between;gap:10px;font-size:10.5px;color:#a89d90;margin:8px 0}
+.lock-foot b{color:#f2b134}
+#lockStrikes{font-family:var(--mono);color:#f05050}
+#btnLockClose{width:100%}
+@media (max-width:560px){.lockbox{padding:10px}.lock-foot{font-size:9.5px}}
+
+/* ---------- v0.6 gun mods ---------- */
+.gunmods{display:flex;flex-direction:column;gap:6px;margin-top:10px;padding-top:9px;border-top:1px dashed #2f2820}
+.gm-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.gm-row .gl{font-size:10px;color:#a89d90;min-width:46px}
+.gm{font-size:10px;padding:5px 9px;border-radius:6px;border:1px solid #3a3026;background:#17130f;color:#c9bdae;cursor:pointer}
+.gm.on{border-color:#38d6c0;color:#9ff5e8;background:rgba(56,214,192,.10)}
+.gm.owned{border-color:#6a5a3a}
+.gm:hover{border-color:#f2b134}
+.gm b{color:#f2b134;font-family:var(--mono);font-weight:600}
+.gun-grid{grid-template-columns:minmax(0,420px)}
+@media (max-width:860px){.gun-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -754,7 +779,7 @@ body.interior #objectiveCard{display:none!important}
     <div class="brand">
       <div class="mark" id="brandMark">🚚</div>
       <div>
-        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.5.1</span></h1>
+        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.6</span></h1>
         <p id="ticker">📻 幸存者电台：军方清城倒计时已经启动，别在外面磨蹭……</p>
       </div>
     </div>
@@ -932,7 +957,8 @@ body.interior #objectiveCard{display:none!important}
       <div class="phead"><span class="hazard"></span><h2>随身武器</h2><span class="tag">下车时携带</span></div>
       <div class="pbody">
         <div class="gun-grid" id="sidearmList"></div>
-        <div class="inv-note">手枪是免费的。霰弹枪适合楼内近战，步枪适合中距离；每次下车自动带满一个弹匣。</div>
+        <div class="gunmods" id="gunMods"></div>
+        <div class="inv-note">随身只带手枪——这是潜行的底线。成长来自下面的枪械改装，而不是换更大的枪。</div>
       </div>
     </div>
   </section>
@@ -1139,7 +1165,8 @@ body.interior #objectiveCard{display:none!important}
       <div class="k"><span class="kbd">Ctrl / C</span></div><div class="v">步行蹲伏：几乎无声，适合潜行搜刮</div>
       <div class="k"><span class="kbd">F</span></div><div class="v">下车 / 上车 / 进入建筑 / 离开建筑 / 上下楼</div>
       <div class="k"><span class="kbd">鼠标左键</span></div><div class="v">车载武器或手枪开火（手机为右侧开火键，自动索敌）</div>
-      <div class="k"><span class="kbd">E</span></div><div class="v">长按搜刮物资 / 完成目标交互</div>
+      <div class="k"><span class="kbd">E</span></div><div class="v">长按搜刮 / 目标交互；对锁着的门按 E 撬锁</div>
+      <div class="k"><span class="kbd">R</span></div><div class="v">步行：换弹 / 驾驶：用油桶</div>
       <div class="k"><span class="kbd">Tab</span></div><div class="v">局内改装：用击杀掉落的废料当场升级（仅车内）</div>
       <div class="k"><span class="kbd">Q</span></div><div class="v">在撤离圈内紧急撤离，丢弃 35% 货舱</div>
       <div class="k"><span class="kbd">R</span></div><div class="v">消耗货舱里的汽油桶紧急补油</div>
@@ -1150,6 +1177,23 @@ body.interior #objectiveCard{display:none!important}
       <button class="btn" id="btnResetSave" style="color:#ffaab0">清空存档</button>
       <button class="btn primary" id="btnCloseHelp" style="flex:1">返回车库</button>
     </div>
+  </div>
+</div>
+
+<!-- ============================== 撬锁 ============================== -->
+<div id="lockModal" class="modal hidden">
+  <div class="lockbox">
+    <div class="lock-head">
+      <span class="lock-badge">LOCKPICK</span>
+      <h2>撬锁</h2>
+      <span class="lock-unit" id="lockUnit">01 号</span>
+    </div>
+    <canvas id="lockCanvas" width="640" height="360"></canvas>
+    <div class="lock-foot">
+      <span id="lockHint">在绿区按下 <b>空格</b> / 点击，撬开 4 个弹子</span>
+      <span id="lockStrikes">失误 0 / 3</span>
+    </div>
+    <button class="btn" id="btnLockClose">放弃 (Esc)</button>
   </div>
 </div>
 
@@ -1383,10 +1427,34 @@ const PISTOL = { name: '手枪', dmg: 34, cd: 0.30, speed: 1150, noise: 26, rang
 
 /* v0.5.1: 随身武器成长线 */
 const SIDEARMS = {
-  pistol:  { id:'pistol',  name:'制式手枪', price:0,   scrap:0,  ammo:24, dmg:34, cd:0.30, speed:1150, noise:26, pellets:1, spread:0.02, desc:'24 发 · 34 伤害 · 噪音中等' },
-  shotgun: { id:'shotgun', name:'短管霰弹枪', price:320, scrap:12, ammo:16, dmg:16, cd:0.72, speed:920,  noise:48, pellets:8, spread:0.18, desc:'8 弹丸 · 近距清场 · 极吵' },
-  rifle:   { id:'rifle',   name:'突击步枪', price:900, scrap:30, ammo:60, dmg:26, cd:0.11, speed:1280, noise:34, pellets:1, spread:0.045, desc:'60 发 · 高射速 · 中远距离' }
+  pistol:  { id:'pistol',  name:'制式手枪', price:0,   scrap:0,  ammo:12, reserve:24, reload:1.25, dmg:34, cd:0.30, speed:1150, noise:26, pellets:1, spread:0.02, desc:'12 发弹匣 · 34 伤害 · 噪音中等' },
+  shotgun: { id:'shotgun', name:'短管霰弹枪', price:320, scrap:12, ammo:6,  reserve:12, reload:1.75, dmg:16, cd:0.72, speed:920,  noise:48, pellets:8, spread:0.18, desc:'6 发弹匣 · 8 弹丸 · 近距清场 · 极吵' },
+  rifle:   { id:'rifle',   name:'突击步枪', price:900, scrap:30, ammo:24, reserve:48, reload:1.45, dmg:26, cd:0.11, speed:1280, noise:34, pellets:1, spread:0.045, desc:'24 发弹匣 · 高射速 · 中远距离' }
 };
+
+const GUN_MODS = {
+  suppressor: { name:'消音器', icon:'🔇', price:240, scrap:10, desc:'枪声降低 55%，惊动范围大幅缩小' },
+  extmag:     { name:'扩容弹匣', icon:'🧲', price:180, scrap:8, desc:'弹匣容量 +50%（含备弹）' },
+  hp:         { name:'空尖弹', icon:'🩸', price:150, scrap:6, desc:'伤害 +25%，枪声略大' },
+  subsonic:   { name:'亚音速弹', icon:'🎧', price:150, scrap:6, desc:'伤害 -10%，枪声再降 25%' }
+};
+
+function gunStats(id) {
+  const base = SIDEARMS[id] || SIDEARMS.pistol;
+  const gm = (state && state.gunMods) || {};
+  const magMult = gm.extmag ? 1.5 : 1;
+  const ammoType = gm.ammo || 'standard';
+  const noiseMult = (gm.suppressor ? 0.45 : 1) * (ammoType === 'subsonic' ? 0.75 : 1);
+  const dmgMult = ammoType === 'hp' ? 1.25 : ammoType === 'subsonic' ? 0.9 : 1;
+  return {
+    ...base,
+    mag: Math.round(base.ammo * magMult),
+    reserve: Math.round(base.reserve * magMult),
+    dmg: base.dmg * dmgMult,
+    noise: base.noise * noiseMult
+  };
+}
+
 
 const INTERIOR_LOOT = ['medkit', 'medkit', 'electronics', 'electronics', 'electronics', 'ammobox', 'ammobox', 'blueprint', 'fuel', 'parts', 'artifact'];
 const INTERIOR_NAMES = ['废弃便利店', '街角民居', '废弃药房', '五金店', '二层小楼'];
@@ -1446,6 +1514,7 @@ function defaultState() {
     selectedZone: 'suburb',
     sidearms: ['pistol'],
     sidearm: 'pistol',
+    gunMods: { suppressor:false, extmag:false, ammo:'standard', ownedAmmo:['standard'] },
     insurance: false,
     facilities: {},
     contracts: [],
@@ -1494,6 +1563,14 @@ function loadGame() {
     state.sidearms = Array.isArray(data.sidearms) ? data.sidearms.filter(id => SIDEARMS[id]) : ['pistol'];
     if (!state.sidearms.includes('pistol')) state.sidearms.unshift('pistol');
     state.sidearm = (SIDEARMS[data.sidearm] && state.sidearms.includes(data.sidearm)) ? data.sidearm : 'pistol';
+    const gm = data.gunMods || {};
+    state.gunMods = {
+      suppressor: !!gm.suppressor,
+      extmag: !!gm.extmag,
+      ammo: gm.ammo === 'hp' || gm.ammo === 'subsonic' ? gm.ammo : 'standard',
+      ownedAmmo: Array.isArray(gm.ownedAmmo) && gm.ownedAmmo.length ? gm.ownedAmmo.filter(a => ['standard','hp','subsonic'].includes(a)) : ['standard']
+    };
+    if (!state.gunMods.ownedAmmo.includes('standard')) state.gunMods.ownedAmmo.unshift('standard');
     if (!ZONE_BY_ID[state.selectedZone] || !state.unlocked.includes(state.selectedZone)) state.selectedZone = 'suburb';
     state.unlockedBp = Array.isArray(data.unlockedBp) ? data.unlockedBp.filter(id => MODS[id] && MODS[id].bp) : [];
     state.cargo = Array.isArray(data.cargo) ? data.cargo.filter(id => ITEMS[id]) : [];
@@ -2482,6 +2559,7 @@ function handleAdminAction(act) {
     state.unlockedBp = MOD_LIST.filter(m => m.bp).map(m => m.id);
     state.sidearms = Object.keys(SIDEARMS);
     state.sidearm = 'rifle';
+    state.gunMods = { suppressor: true, extmag: true, ammo: 'hp', ownedAmmo: ['standard', 'hp', 'subsonic'] };
   }
   saveGame(true);
   renderAll();
@@ -2630,10 +2708,11 @@ function renderFacilities() {
 
 function renderSidearms() {
   if (!$('sidearmList')) return;
-  $('sidearmList').innerHTML = Object.values(SIDEARMS).map(w => {
+  $('sidearmList').innerHTML = Object.values(SIDEARMS).filter(w => w.id === 'pistol').map(w => {
     const owned = state.sidearms.includes(w.id);
     const eq = state.sidearm === w.id;
     const afford = state.credits >= w.price && state.scrap >= w.scrap;
+    const gs = gunStats(w.id);
     let action;
     if (eq) action = '<span style="color:#38d6c0;font-weight:800;font-size:10px">● 已装备</span>';
     else if (owned) action = `<button class="btn sm" data-act="equipGun:${w.id}">装备</button>`;
@@ -2641,11 +2720,80 @@ function renderSidearms() {
     return `<div class="gun ${eq ? 'on' : ''}">
       <div class="gt">🔫 ${w.name}</div>
       <div class="gd">${w.desc}</div>
-      <div class="gv">弹匣 ${w.ammo} · 伤害 ${w.dmg}${w.pellets > 1 ? ` × ${w.pellets}` : ''} · 噪音 ${w.noise}</div>
+      <div class="gv">弹匣 ${gs.mag} + ${gs.reserve} · 伤害 ${Math.round(gs.dmg * 10) / 10}${w.pellets > 1 ? ` × ${w.pellets}` : ''} · 噪音 ${Math.round(gs.noise)}</div>
       <div class="gp">${owned ? '已拥有' : `<b>💰${fmt(w.price)}</b> · ⚙️${w.scrap}`}</div>
       ${action}
     </div>`;
   }).join('');
+  renderGunMods();
+}
+
+function renderGunMods() {
+  const el = $('gunMods');
+  if (!el) return;
+  const gm = state.gunMods;
+  const modBtn = (id) => {
+    const m = GUN_MODS[id];
+    const on = !!gm[id];
+    return `<button class="gm ${on ? 'on' : ''}" data-act="gunMod:${id}">${m.icon} ${m.name} ${on ? '<span>已装</span>' : `<b>💰${m.price}·⚙️${m.scrap}</b>`}</button>`;
+  };
+  const ammoBtn = (id, name) => {
+    const owned = id === 'standard' || gm.ownedAmmo.includes(id);
+    const on = gm.ammo === id;
+    return `<button class="gm ${on ? 'on' : ''} ${owned ? 'owned' : ''}" data-act="gunMod:${id}">${name}${on ? ' ✓' : owned ? '' : ` <b>💰${GUN_MODS[id].price}</b>`}</button>`;
+  };
+  el.innerHTML = `<div class="gm-row"><span class="gl">枪械改装</span>${modBtn('suppressor')}${modBtn('extmag')}</div>
+    <div class="gm-row"><span class="gl">子弹类型</span>${ammoBtn('standard', '标准')}${ammoBtn('hp', '空尖弹')}${ammoBtn('subsonic', '亚音速')}</div>`;
+}
+
+function buyGunMod(id) {
+  const gm = state.gunMods;
+  if (!gm) return;
+  if (id === 'suppressor' || id === 'extmag') {
+    if (gm[id]) {
+      gm[id] = false;
+      Sound.ui();
+      saveGame(true);
+      renderAll();
+      toast(`${GUN_MODS[id].name} 已拆下`, 'warn');
+      return;
+    }
+    const m = GUN_MODS[id];
+    if (state.credits < m.price || state.scrap < m.scrap) { toast('积分或废料不够', 'warn'); Sound.error(); return; }
+    state.credits -= m.price;
+    state.scrap -= m.scrap;
+    gm[id] = true;
+    Sound.upgrade();
+    toast(`${m.name} 已装上`, 'ok');
+    saveGame(true);
+    renderAll();
+    return;
+  }
+  if (id !== 'hp' && id !== 'subsonic' && id !== 'standard') return;
+  if (id === 'standard') {
+    gm.ammo = 'standard';
+    Sound.ui();
+    saveGame(true);
+    renderAll();
+    return;
+  }
+  if (gm.ownedAmmo.includes(id)) {
+    gm.ammo = id;
+    Sound.ui();
+    saveGame(true);
+    renderAll();
+    return;
+  }
+  const m = GUN_MODS[id];
+  if (state.credits < m.price || state.scrap < m.scrap) { toast('积分或废料不够', 'warn'); Sound.error(); return; }
+  state.credits -= m.price;
+  state.scrap -= m.scrap;
+  gm.ownedAmmo.push(id);
+  gm.ammo = id;
+  Sound.upgrade();
+  toast(`已换用 ${m.name}`, 'ok');
+  saveGame(true);
+  renderAll();
 }
 
 function buySidearm(id) {
@@ -3037,6 +3185,7 @@ function initBase() {
     else if (act === 'upgrade') upgradeFacility(parts[1]);
     else if (act === 'buyGun') buySidearm(parts[1]);
     else if (act === 'equipGun') equipSidearm(parts[1]);
+    else if (act === 'gunMod') buyGunMod(parts[1]);
     else if (act === 'reroll') rerollContracts();
     else if (act === 'slot') selectGarageSlot(parts[1]);
     else if (act === 'pick') {
@@ -4042,7 +4191,7 @@ function updatePickups(dt) {
           state.ammo = Math.min(run.stats.maxAmmo, state.ammo + p.value);
           toast(`拾取弹药 +${p.value}`, 'ok');
         } else {
-          run.player.ammo += 8;
+          run.player.reserve += 8;
           toast('拾取手枪弹药 +8', 'ok');
         }
       } else {
@@ -4580,8 +4729,10 @@ function updateHUD(dt) {
     const p = run.player;
     $('footHpText').textContent = `${Math.ceil(p.hp)} / 100`;
     $('footHpBar').style.width = `${clamp(p.hp, 0, 100)}%`;
-    $('footWeaponName').textContent = (SIDEARMS[p.weapon] || SIDEARMS.pistol).name;
-    $('footAmmo').textContent = p.ammo;
+    const gs = gunStats(p.weapon);
+    const ammoTag = state.gunMods.ammo === 'hp' ? ' · 空尖' : state.gunMods.ammo === 'subsonic' ? ' · 亚音速' : '';
+    $('footWeaponName').textContent = gs.name + (state.gunMods.suppressor ? ' · 消音' : '') + ammoTag;
+    $('footAmmo').textContent = p.reloading ? `换弹 ${Math.max(0, p.reloadT).toFixed(1)}s` : `${p.ammo} / ${p.reserve}`;
     const carPct = Math.round(state.hp / st.maxHp * 100);
     $('footCarText').textContent = `${Math.max(0, carPct)}%`;
     $('footCarText').style.color = carPct <= 30 ? '#f05050' : carPct <= 60 ? '#f2b134' : '#efe9e2';
@@ -4875,9 +5026,15 @@ window.addEventListener('keydown', (e) => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'].includes(e.code)) e.preventDefault();
   input.keys[e.code] = true;
   if (!run || run.finished) return;
-  if (e.code === 'KeyE') input.loot = true;
+  if (e.code === 'KeyE') {
+    if (run && run.mode === 'interior' && tryLockpick()) return;
+    input.loot = true;
+  }
   if (e.code === 'KeyF') doContextAction();
-  if (e.code === 'KeyR') useFuelCan();
+  if (e.code === 'KeyR') {
+    if (run && run.mode !== 'car' && !run.finished) startReload();
+    else useFuelCan();
+  }
   if (e.code === 'KeyQ') emergencyExtract();
   if (e.code === 'Tab') { toggleUpgrade(); return; }
   if (e.code === 'Escape') {
@@ -5048,6 +5205,18 @@ function nearStairs() {
   return dist(p.x, p.y, s.x, s.y) < 74;
 }
 
+function nearestLockedDoor() {
+  if (!run || !run.interior || !run.interior.doors) return null;
+  const p = run.player;
+  let best = null, bd = 58;
+  for (const d of run.interior.doors) {
+    if (!d.locked) continue;
+    const dd = dist(p.x, p.y, d.x, d.y);
+    if (dd < bd) { bd = dd; best = d; }
+  }
+  return best;
+}
+
 function contextInfo() {
   if (!run || run.finished) return null;
   if (run.mode === 'car') {
@@ -5062,6 +5231,8 @@ function contextInfo() {
   }
   if (run.mode === 'interior') {
     if (nearStairs()) return { act: 'stairs', label: run.interior.floor === 0 ? 'F 上二楼' : 'F 下一楼' };
+    const ld = nearestLockedDoor();
+    if (ld) return { act: 'lockpick', label: `E 撬锁 · 0${ld.unit + 1} 号` };
     if (run.interior.floor === 0 && nearInteriorExit()) return { act: 'exitInterior', label: 'F 离开建筑' };
     return null;
   }
@@ -5085,6 +5256,7 @@ function doContextAction() {
   else if (c.act === 'enterCar') enterCar();
   else if (c.act === 'enter') { const d = nearestDoor(); if (d) enterInterior(d); }
   else if (c.act === 'stairs') switchFloor(run.interior.floor === 0 ? 1 : 0);
+  else if (c.act === 'lockpick') { const d = nearestLockedDoor(); if (d) openLockpick(d); }
   else if (c.act === 'exitInterior') exitInterior();
 }
 
@@ -5099,7 +5271,11 @@ function exitCar() {
   p.angle = car.angle;
   if (!p.hp || p.hp <= 0) p.hp = 100;
   p.weapon = state.sidearm && SIDEARMS[state.sidearm] ? state.sidearm : 'pistol';
-  p.ammo = SIDEARMS[p.weapon].ammo;
+  const gs = gunStats(p.weapon);
+  p.ammo = gs.mag;
+  p.reserve = gs.reserve;
+  p.reloading = false;
+  p.reloadT = 0;
   p.noise = 0;
   p.fireCd = 0;
   // keep the player out of walls
@@ -5159,94 +5335,114 @@ function mkLoot(x, y, id) {
   return { x, y, itemId: id, kind: ITEMS[id].vessel, t: rand(0, 8), taken: false, progress: 0 };
 }
 
-function makeGroundFloor() {
-  const w = 960, h = 660;
-  const walls = [];
-  walls.push({ x: 0, y: 0, w, h: 24, type: 'wall' });
-  walls.push({ x: 0, y: 0, w: 24, h, type: 'wall' });
-  walls.push({ x: w - 24, y: 0, w: 24, h, type: 'wall' });
-  walls.push({ x: 0, y: h - 24, w: w / 2 - 62, h: 24, type: 'wall' });
-  walls.push({ x: w / 2 + 62, y: h - 24, w: w / 2 - 62, h: 24, type: 'wall' });
-  walls.push({ x: w * 0.55, y: 24, w: 22, h: h * 0.28, type: 'wall' });
-  walls.push({ x: w * 0.55, y: h * 0.54, w: 22, h: h - 24 - h * 0.54, type: 'wall' });
-  walls.push({ x: 70, y: h * 0.30, w: 190, h: 36, type: 'furn' });
-  walls.push({ x: w * 0.68, y: h * 0.18, w: 160, h: 40, type: 'furn' });
-  walls.push({ x: w * 0.72, y: h * 0.68, w: 44, h: 110, type: 'furn' });
-  walls.push({ x: 80, y: h * 0.72, w: 60, h: 60, type: 'furn' });
-
-  const loots = [
-    mkLoot(170, h * 0.30 - 60),
-    mkLoot(w * 0.76, h * 0.18 - 58),
-    mkLoot(w * 0.86, h * 0.60)
-  ];
-
-  const zs = [];
-  const zSpots = [{ x: w * 0.72, y: h * 0.40 }, { x: w * 0.82, y: h * 0.78 }, { x: 300, y: h * 0.18 }];
-  const zCount = randInt(2, 3);
-  for (let i = 0; i < zCount; i++) {
-    const s = zSpots[i % zSpots.length];
-    zs.push({
-      x: s.x + rand(-30, 30), y: s.y + rand(-30, 30),
-      angle: rand(0, 6.28), hp: i === 2 ? 28 : 46, maxHp: i === 2 ? 28 : 46,
-      speed: i === 2 ? 96 : rand(58, 74), radius: i === 2 ? 11 : 13, dmg: 11,
-      hitFlash: 0, alerted: false, wander: rand(0, 6.28), type: 'walker'
-    });
-  }
-
-  return {
-    w, h, walls, loots, zombies: zs,
-    glass: [
-      { x: w * 0.46, y: h * 0.66, broken: false },
-      { x: w * 0.30, y: h * 0.52, broken: false },
-      { x: w * 0.62, y: h * 0.46, broken: false }
-    ],
-    cans: [
-      { x: w * 0.32, y: h * 0.62, broken: false },
-      { x: w * 0.64, y: h * 0.30, broken: false },
-      { x: w * 0.84, y: h * 0.55, broken: false }
-    ],
-    exit: { x: w / 2, y: h - 34, r: 58 },
-    start: { x: w / 2, y: h - 142 },
-    stairs: { x: w * 0.82, y: h * 0.46, w: 86, h: 64, dir: 'up' }
-  };
+function furn(x, y, w, h, kind, low) {
+  return { x, y, w, h, type: 'furn', kind, low: !!low };
 }
 
-function makeUpperFloor() {
-  const w = 760, h = 520;
-  const walls = [];
-  walls.push({ x: 0, y: 0, w, h: 24, type: 'wall' });
-  walls.push({ x: 0, y: 0, w: 24, h, type: 'wall' });
-  walls.push({ x: w - 24, y: 0, w: 24, h, type: 'wall' });
-  walls.push({ x: 0, y: h - 24, w, h: 24, type: 'wall' });
-  walls.push({ x: w * 0.58, y: 24, w: 20, h: 220, type: 'wall' });
-  walls.push({ x: w * 0.58, y: 322, w: 20, h: h - 24 - 322, type: 'wall' });
-  walls.push({ x: 96, y: 132, w: 146, h: 42, type: 'furn' });
-  walls.push({ x: w * 0.70, y: h * 0.55, w: 120, h: 58, type: 'furn' });
+function makeResidentialFloor(floorIdx) {
+  const W = 1900, H = 1000;
+  const walls = [], doors = [], loots = [], zombies = [], glass = [], cans = [];
+  walls.push({ x: 40, y: 40, w: W - 80, h: 24, type: 'wall' });
+  walls.push({ x: 40, y: H - 64, w: W - 80, h: 24, type: 'wall' });
+  walls.push({ x: 40, y: 40, w: 24, h: H - 80, type: 'wall' });
+  walls.push({ x: W - 64, y: 40, w: 24, h: H - 80, type: 'wall' });
 
-  const loots = [
-    mkLoot(w * 0.74, 148, 'blueprint'),
-    mkLoot(w * 0.30, h * 0.62, pick(['electronics', 'medkit', 'artifact']))
-  ];
-  const zs = [
-    { x: w * 0.76, y: h * 0.36, angle: rand(0, 6.28), hp: 46, maxHp: 46, speed: 66, radius: 13, dmg: 11, hitFlash: 0, alerted: false, wander: rand(0, 6.28), type: 'walker' },
-    { x: w * 0.34, y: h * 0.30, angle: rand(0, 6.28), hp: 28, maxHp: 28, speed: 98, radius: 11, dmg: 9, hitFlash: 0, alerted: false, wander: rand(0, 6.28), type: 'walker' }
-  ];
+  const x0 = 90, uw = 560, uh = 330, gap = 10;
+  for (let row = 0; row < 2; row++) {
+    const top = row === 0;
+    const uy = top ? 90 : 570;
+    for (let i = 0; i < 3; i++) {
+      const ux = x0 + i * (uw + gap);
+      const idx = row * 3 + i;
+      const cx = ux + uw / 2;
+      const py = top ? uy + 150 : uy + uh - 150;
+      const vx = ux + uw * 0.62;
+      const dw = 64;
+
+      if (top) {
+        walls.push({ x: ux, y: uy, w: uw, h: 24, type: 'wall' });
+        walls.push({ x: ux, y: uy + uh - 24, w: cx - dw / 2 - ux, h: 24, type: 'wall' });
+        walls.push({ x: cx + dw / 2, y: uy + uh - 24, w: ux + uw - (cx + dw / 2), h: 24, type: 'wall' });
+      } else {
+        walls.push({ x: ux, y: uy + uh - 24, w: uw, h: 24, type: 'wall' });
+        walls.push({ x: ux, y: uy, w: cx - dw / 2 - ux, h: 24, type: 'wall' });
+        walls.push({ x: cx + dw / 2, y: uy, w: ux + uw - (cx + dw / 2), h: 24, type: 'wall' });
+      }
+      walls.push({ x: ux, y: uy, w: 24, h: uh, type: 'wall' });
+      walls.push({ x: ux + uw - 24, y: uy, w: 24, h: uh, type: 'wall' });
+
+      const g1 = ux + uw * 0.30, g2 = ux + uw * 0.78, gw = 34;
+      const segs = [[ux + 24, g1 - gw], [g1 + gw, vx - 8], [vx + 8, g2 - gw], [g2 + gw, ux + uw - 24]];
+      for (const [a, b] of segs) if (b > a) walls.push({ x: a, y: py, w: b - a, h: 16, type: 'wall' });
+      if (top) walls.push({ x: vx, y: uy + 24, w: 16, h: py - uy - 24, type: 'wall' });
+      else walls.push({ x: vx, y: py + 16, w: 16, h: uy + uh - 24 - (py + 16), type: 'wall' });
+
+      const door = { x: cx, y: top ? uy + uh - 12 : uy + 12, w: dw, h: 24, top, locked: Math.random() < 0.68, open: false, unit: idx };
+      const blocker = { x: cx - dw / 2, y: top ? uy + uh - 24 : uy, w: dw, h: 24, type: 'door', door };
+      if (door.locked) walls.push(blocker);
+      else door.open = true;
+      doors.push(door);
+
+      if (top) {
+        walls.push(furn(ux + 50, uy + uh - 100, 120, 38, 'sofa', true));
+        walls.push(furn(ux + 190, uy + uh - 160, 74, 14, 'tv', true));
+        walls.push(furn(ux + 80, uy + uh - 58, 58, 26, 'table', true));
+        walls.push(furn(ux + 45, uy + 42, 100, 62, 'bed', true));
+        walls.push(furn(ux + 170, uy + 30, 50, 64, 'wardrobe'));
+        walls.push(furn(ux + 36, uy + 116, 28, 28, 'table', true));
+        walls.push(furn(vx + 30, uy + 34, 96, 32, 'counter'));
+        walls.push(furn(vx + 150, uy + 34, 42, 56, 'fridge'));
+        walls.push(furn(vx + 40, uy + 104, 26, 30, 'toilet', true));
+        glass.push({ x: cx - 70, y: uy + uh - 60, broken: false });
+        cans.push({ x: cx + 70 + rand(-18, 18), y: uy + uh - 55, broken: false });
+        loots.push(mkLoot(ux + 120, uy + 125, pick(door.locked ? INTERIOR_LOOT : ['scrap', 'parts', 'electronics', 'canned'])));
+        if (Math.random() < 0.35) loots.push(mkLoot(vx + 90, uy + 92, pick(door.locked ? INTERIOR_LOOT : ['scrap', 'parts'])));
+        if (floorIdx === 1 && idx === 5) loots.push(mkLoot(ux + 250, uy + 70, 'blueprint'));
+      } else {
+        walls.push(furn(ux + 50, uy + 52, 120, 38, 'sofa', true));
+        walls.push(furn(ux + 190, uy + 20, 74, 14, 'tv', true));
+        walls.push(furn(ux + 80, uy + 94, 58, 26, 'table', true));
+        walls.push(furn(ux + 45, uy + uh - 104, 100, 62, 'bed', true));
+        walls.push(furn(ux + 170, uy + uh - 94, 50, 64, 'wardrobe'));
+        walls.push(furn(ux + 36, uy + uh - 144, 28, 28, 'table', true));
+        walls.push(furn(vx + 30, uy + uh - 66, 96, 32, 'counter'));
+        walls.push(furn(vx + 150, uy + uh - 90, 42, 56, 'fridge'));
+        walls.push(furn(vx + 40, uy + uh - 134, 26, 30, 'toilet', true));
+        glass.push({ x: cx - 70, y: uy + 60, broken: false });
+        cans.push({ x: cx + 70 + rand(-18, 18), y: uy + 55, broken: false });
+        loots.push(mkLoot(ux + 120, uy + uh - 125, pick(door.locked ? INTERIOR_LOOT : ['scrap', 'parts', 'electronics', 'canned'])));
+        if (Math.random() < 0.35) loots.push(mkLoot(vx + 90, uy + uh - 92, pick(door.locked ? INTERIOR_LOOT : ['scrap', 'parts'])));
+        if (floorIdx === 1 && idx === 4) loots.push(mkLoot(ux + 250, uy + uh - 70, 'blueprint'));
+      }
+
+      if (idx === 1 || idx === 4 || (floorIdx === 1 && idx === 2)) {
+        zombies.push({
+          x: ux + 240, y: top ? uy + 78 : uy + uh - 78, angle: rand(0, 6.28),
+          hp: 46, maxHp: 46, speed: rand(58, 74), radius: 13, dmg: 11,
+          hitFlash: 0, alerted: false, wander: rand(0, 6.28), type: 'walker'
+        });
+      }
+    }
+  }
+
+  zombies.push({ x: 520, y: 495, angle: rand(0, 6.28), hp: 46, maxHp: 46, speed: 64, radius: 13, dmg: 11, hitFlash: 0, alerted: false, wander: rand(0, 6.28), type: 'walker' });
+  zombies.push({ x: 1060, y: 495, angle: rand(0, 6.28), hp: 28, maxHp: 28, speed: 94, radius: 11, dmg: 9, hitFlash: 0, alerted: false, wander: rand(0, 6.28), type: 'walker' });
+  if (floorIdx === 1) zombies.push({ x: 1450, y: 495, angle: rand(0, 6.28), hp: 46, maxHp: 46, speed: 62, radius: 13, dmg: 11, hitFlash: 0, alerted: false, wander: rand(0, 6.28), type: 'walker' });
+
   return {
-    w, h, walls, loots, zombies: zs,
-    glass: [{ x: w * 0.45, y: h * 0.42, broken: false }],
-    cans: [
-      { x: w * 0.52, y: h * 0.72, broken: false },
-      { x: w * 0.22, y: h * 0.48, broken: false }
-    ],
-    exit: null,
-    start: { x: 164, y: h - 112 },
-    stairs: { x: 78, y: h - 78, w: 86, h: 64, dir: 'down' }
+    w: W, h: H, walls, loots, zombies, glass, cans, doors,
+    exit: floorIdx === 0 ? { x: 70, y: 495, r: 64 } : null,
+    start: { x: 170, y: 495 },
+    stairs: floorIdx === 0
+      ? { x: W - 90, y: 495, w: 86, h: 64, dir: 'up' }
+      : { x: 80, y: 495, w: 86, h: 64, dir: 'down' }
   };
 }
 
 function applyFloor(it, idx) {
   const f = it.floors[idx];
   it.floor = idx;
+  it.doors = f.doors;
   it.w = f.w; it.h = f.h; it.walls = f.walls; it.loots = f.loots; it.zombies = f.zombies;
   it.glass = f.glass; it.cans = f.cans; it.exit = f.exit; it.start = f.start; it.stairs = f.stairs;
 }
@@ -5255,7 +5451,7 @@ function buildInterior(door) {
   const it = {
     name: door.name,
     floor: 0,
-    floors: [makeGroundFloor(), makeUpperFloor()],
+    floors: [makeResidentialFloor(0), makeResidentialFloor(1)],
     returnPos: { x: door.x, y: door.y + 22 },
     returnAngle: Math.PI / 2
   };
@@ -5299,7 +5495,7 @@ function enterInterior(door) {
   $('missionIntro').classList.add('hidden');
   clearTimeout(showMissionIntro._t);
   Sound.ui();
-  toast('进屋了。蹲下（Ctrl）能压住脚步，开枪会招来整栋楼。', 'warn');
+  toast('进屋了。蹲下（Ctrl）压脚步；锁着的门按 E 撬锁。', 'warn');
 }
 
 function exitInterior() {
@@ -5449,11 +5645,39 @@ function nearestTargetEnemy(x, y, maxD, indoor) {
   return best;
 }
 
+function startReload() {
+  const p = run.player;
+  if (!p || p.reloading) return;
+  const w = gunStats(p.weapon);
+  if (p.ammo >= w.mag || p.reserve <= 0) return;
+  p.reloading = true;
+  p.reloadT = w.reload;
+  p.reloadMax = w.reload;
+  Sound.tone(280, 0.07, 'triangle', 0.03, 80);
+}
+
+function updateReload(dt) {
+  const p = run.player;
+  if (!p || !p.reloading) return;
+  p.reloadT -= dt;
+  if (p.reloadT <= 0) {
+    const w = gunStats(p.weapon);
+    const need = w.mag - p.ammo;
+    const take = Math.min(need, p.reserve);
+    p.ammo += take;
+    p.reserve -= take;
+    p.reloading = false;
+    p.reloadT = 0;
+    Sound.tone(170, 0.06, 'square', 0.035, 90);
+  }
+}
+
 function firePistol() {
   const p = run.player;
-  if (p.fireCd > 0) return;
-  const w = SIDEARMS[p.weapon] || SIDEARMS.pistol;
+  if (p.fireCd > 0 || p.reloading) return;
+  const w = gunStats(p.weapon);
   if (p.ammo <= 0) {
+    if (p.reserve > 0) { startReload(); return; }
     if (!p.emptyWarn || run.time - p.emptyWarn > 1.4) {
       p.emptyWarn = run.time;
       Sound.error();
@@ -5464,7 +5688,8 @@ function firePistol() {
   p.ammo--;
   p.fireCd = w.cd;
   p.noise = Math.min(100, p.noise + w.noise);
-  Sound.tone(w.id === 'shotgun' ? 95 : w.id === 'rifle' ? 190 : 240, w.id === 'rifle' ? 0.055 : 0.10, 'sawtooth', w.id === 'shotgun' ? 0.10 : 0.07, w.id === 'shotgun' ? 45 : 80);
+  const quiet = w.noise < 20;
+  Sound.tone(w.id === 'shotgun' ? 95 : w.id === 'rifle' ? 190 : 240, w.id === 'rifle' ? 0.055 : 0.10, 'sawtooth', quiet ? 0.035 : w.id === 'shotgun' ? 0.10 : 0.07, w.id === 'shotgun' ? 45 : 80);
   const bx = p.x + Math.cos(p.angle) * 14;
   const by = p.y + Math.sin(p.angle) * 14;
   for (let i = 0; i < w.pellets; i++) {
@@ -5476,11 +5701,12 @@ function firePistol() {
     run.particles.push({ x: bx, y: by, vx: Math.cos(p.angle) * rand(50, 160) + rand(-30, 30), vy: Math.sin(p.angle) * rand(50, 160) + rand(-30, 30), life: 0.1, max: 0.1, size: 2.5, color: '#ffe08a', kind: 'spark' });
   }
   if (run.mode === 'interior' && run.interior) {
+    const alertR = 210 + w.noise * 7;
     for (const z of run.interior.zombies) {
-      if (dist(z.x, z.y, p.x, p.y) < (w.id === 'shotgun' ? 640 : 540)) z.alerted = true;
+      if (dist(z.x, z.y, p.x, p.y) < alertR) z.alerted = true;
     }
   }
-  run.cam.shake = Math.max(run.cam.shake, w.id === 'shotgun' ? 0.16 : 0.08);
+  run.cam.shake = Math.max(run.cam.shake, quiet ? 0.04 : w.id === 'shotgun' ? 0.16 : 0.08);
 }
 
 function updatePlayerBullets(dt, indoor) {
@@ -5556,6 +5782,7 @@ function updateFoot(dt) {
   if (!tickPurge(dt)) return;
 
   const moving = movePlayer(dt, false);
+  updateReload(dt);
   updateStreetEnemies(dt);
   if (run.finished) return;
   updateCarAttack(dt);
@@ -5581,6 +5808,7 @@ function updateInterior(dt) {
   if (!tickPurge(dt)) return;
 
   const moving = movePlayer(dt, true);
+  updateReload(dt);
   updateInteriorZombies(dt);
   if (run.finished) return;
   updateCarAttack(dt);
@@ -5740,42 +5968,85 @@ function updateFootCamera(dt) {
 
 /* ---------------- interior drawing ---------------- */
 function drawPlayerEntity(p) {
-  const t = run.time;
-  const swing = Math.sin((p.moveT || 0) * 2.2) * 5;
+  const swing = Math.sin((p.moveT || 0) * 2.2) * 3.4;
+  const w = SIDEARMS[p.weapon] || SIDEARMS.pistol;
+  const gunLen = w.id === 'rifle' ? 15 : w.id === 'shotgun' ? 12 : 9;
   ctx.save();
   ctx.translate(p.x, p.y);
   ctx.fillStyle = 'rgba(0,0,0,.4)';
-  ctx.beginPath(); ctx.ellipse(1, 3, 13, 9, 0, 0, 6.283); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, 3, 12, 8, 0, 0, 6.283); ctx.fill();
   ctx.rotate(p.angle);
-  // flashlight beam
-  const beam = ctx.createLinearGradient(10, 0, 300, 0);
-  beam.addColorStop(0, 'rgba(255,230,170,.14)');
+  ctx.scale(1.2, 1.2);
+  // faint flashlight spill (the real cone is drawn in screen space)
+  const beam = ctx.createLinearGradient(8, 0, 280, 0);
+  beam.addColorStop(0, 'rgba(255,230,170,.10)');
   beam.addColorStop(1, 'rgba(255,230,170,0)');
   ctx.fillStyle = beam;
-  ctx.beginPath(); ctx.moveTo(10, -6); ctx.lineTo(300, -70); ctx.lineTo(300, 70); ctx.lineTo(10, 6); ctx.closePath(); ctx.fill();
-  // legs
+  ctx.beginPath(); ctx.moveTo(8, -5); ctx.lineTo(280, -58); ctx.lineTo(280, 58); ctx.lineTo(8, 5); ctx.closePath(); ctx.fill();
+
+  // legs behind the hips
   ctx.strokeStyle = '#2f3a33';
-  ctx.lineWidth = 4.2;
+  ctx.lineWidth = 4;
   ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(-2, -4); ctx.lineTo(-8, -5 + swing); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(-2, 4); ctx.lineTo(-8, 5 - swing); ctx.stroke();
-  // body
-  ctx.fillStyle = '#4f6b5c';
-  ctx.strokeStyle = '#20302a';
-  ctx.lineWidth = 1.5;
-  rrect(-8.5, -8.5, 18, 17, 4.5); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-3, -3.4); ctx.lineTo(-9, -4.5 + swing); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-3, 3.4); ctx.lineTo(-9, 4.5 - swing); ctx.stroke();
+
   // backpack
   ctx.fillStyle = '#6b5434';
-  rrect(-12, -7, 7, 14, 2); ctx.fill();
-  // head
-  ctx.fillStyle = '#c9a27a';
-  ctx.beginPath(); ctx.arc(8, 0, 6, 0, 6.283); ctx.fill();
-  ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 1; ctx.stroke();
-  // arm + pistol
-  ctx.strokeStyle = '#4f6b5c'; ctx.lineWidth = 3.4;
-  ctx.beginPath(); ctx.moveTo(3, 5); ctx.lineTo(12, 6); ctx.stroke();
+  ctx.strokeStyle = '#3a2c1b'; ctx.lineWidth = 1;
+  rrect(-11, -5, 6, 10, 2); ctx.fill(); ctx.stroke();
+
+  // top-down torso: shoulders wider across than along facing
+  ctx.fillStyle = '#4f6b5c';
+  ctx.strokeStyle = '#1c2a24';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.ellipse(0, 0, 6.2, 8.2, 0, 0, 6.283); ctx.fill(); ctx.stroke();
+  // shoulder pads
+  ctx.fillStyle = '#3d5548';
+  ctx.beginPath(); ctx.ellipse(0, -7, 3, 2.4, 0, 0, 6.283); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, 7, 3, 2.4, 0, 0, 6.283); ctx.fill();
+  // chest strap
+  ctx.strokeStyle = 'rgba(0,0,0,.35)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(-3, -6); ctx.lineTo(2, 6); ctx.stroke();
+
+  // arms: left relaxed, right forward on the weapon
+  ctx.strokeStyle = '#4f6b5c';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(0, -6.5); ctx.lineTo(7, -4.5); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(1, 6.5); ctx.lineTo(9, 5); ctx.stroke();
+  ctx.fillStyle = '#b58a60';
+  ctx.beginPath(); ctx.arc(7, -4.5, 2, 0, 6.283); ctx.fill();
+  ctx.beginPath(); ctx.arc(9, 5, 2, 0, 6.283); ctx.fill();
+
+  // weapon
   ctx.fillStyle = '#2b2b2b';
-  ctx.fillRect(12, 4, 10, 3.4);
+  ctx.fillRect(9, 4.2, gunLen, 3.2);
+  if (w.id === 'shotgun') {
+    ctx.fillStyle = '#7a5a34';
+    ctx.fillRect(11, 3.4, 6, 5);
+  }
+
+  // head, centred over the shoulders (not jutting forward)
+  // dark cap/helmet first, then a small face wedge at the front
+  ctx.fillStyle = '#28362f';
+  ctx.beginPath(); ctx.arc(2.2, 0, 5.1, 0, 6.283); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 1.1; ctx.stroke();
+  ctx.fillStyle = '#b58a60';
+  ctx.beginPath();
+  ctx.moveTo(2.2, 0);
+  ctx.arc(2.2, 0, 4.4, -0.62, 0.62);
+  ctx.closePath();
+  ctx.fill();
+  // neck separation
+  ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(2.2, -4.6); ctx.lineTo(2.2, 4.6); ctx.stroke();
+  // headlamp at the front of the head
+  ctx.fillStyle = 'rgba(255,226,160,.92)';
+  ctx.beginPath(); ctx.arc(6.4, 0, 1.0, 0, 6.283); ctx.fill();
+  ctx.fillStyle = 'rgba(255,220,150,.16)';
+  ctx.beginPath(); ctx.arc(6.4, 0, 2.2, 0, 6.283); ctx.fill();
+
   // hit flash
   if (p.hitFlash > 0) {
     ctx.fillStyle = 'rgba(255,120,120,.5)';
@@ -5894,6 +6165,87 @@ function drawPbullets() {
   }
 }
 
+function drawFurniture(w) {
+  const k = w.kind || 'table';
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,.35)';
+  ctx.fillRect(w.x + 4, w.y + 4, w.w, w.h);
+  if (k === 'sofa') {
+    ctx.fillStyle = '#5a4a3c'; rrect(w.x, w.y, w.w, w.h, 5); ctx.fill();
+    ctx.fillStyle = '#6d5a48'; ctx.fillRect(w.x + 4, w.y + 4, w.w - 8, w.h * 0.35);
+    ctx.strokeStyle = '#3c3026'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(w.x + w.w / 2, w.y + 5); ctx.lineTo(w.x + w.w / 2, w.y + w.h - 5); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,230,190,.05)'; ctx.fillRect(w.x + 6, w.y + 6, w.w - 12, w.h - 12);
+  } else if (k === 'bed') {
+    ctx.fillStyle = '#4a3a2a'; rrect(w.x, w.y, w.w, w.h, 3); ctx.fill();
+    ctx.fillStyle = '#6d5b46'; ctx.fillRect(w.x + 4, w.y + 4, w.w - 8, w.h - 8);
+    ctx.fillStyle = '#7a4a3a'; ctx.fillRect(w.x + 4, w.y + w.h * 0.45, w.w - 8, w.h * 0.5);
+    ctx.fillStyle = '#d8cbb8'; ctx.fillRect(w.x + 8, w.y + 8, w.w - 16, 14);
+    ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(w.x + 4, w.y + w.h * 0.45); ctx.lineTo(w.x + w.w - 4, w.y + w.h * 0.45); ctx.stroke();
+  } else if (k === 'tv') {
+    ctx.fillStyle = '#1a1a1a'; ctx.fillRect(w.x, w.y + w.h - 5, w.w, 5);
+    ctx.fillStyle = '#0a0d12'; rrect(w.x, w.y, w.w, w.h - 4, 2); ctx.fill();
+    ctx.fillStyle = 'rgba(90,160,220,.10)';
+    ctx.fillRect(w.x + 4, w.y + 3, w.w - 8, w.h - 10);
+    ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(w.x + w.w - 6, w.y + w.h - 8, 1.4, 0, 6.283); ctx.fill();
+  } else if (k === 'table') {
+    ctx.fillStyle = '#5a4328'; rrect(w.x, w.y, w.w, w.h, 2); ctx.fill();
+    ctx.strokeStyle = '#7a5c36'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,240,210,.05)'; ctx.fillRect(w.x + 3, w.y + 3, w.w - 6, w.h - 6);
+  } else if (k === 'wardrobe') {
+    ctx.fillStyle = '#4a3524'; ctx.fillRect(w.x, w.y, w.w, w.h);
+    ctx.strokeStyle = '#6b4d30'; ctx.lineWidth = 1.5; ctx.strokeRect(w.x + 1, w.y + 1, w.w - 2, w.h - 2);
+    ctx.beginPath(); ctx.moveTo(w.x + w.w / 2, w.y + 3); ctx.lineTo(w.x + w.w / 2, w.y + w.h - 3); ctx.stroke();
+    ctx.fillStyle = '#c9a25a'; ctx.fillRect(w.x + w.w / 2 - 5, w.y + w.h / 2, 2, 6); ctx.fillRect(w.x + w.w / 2 + 3, w.y + w.h / 2, 2, 6);
+  } else if (k === 'fridge') {
+    ctx.fillStyle = '#b8bdba'; rrect(w.x, w.y, w.w, w.h, 3); ctx.fill();
+    ctx.strokeStyle = '#8a908d'; ctx.lineWidth = 1.5; ctx.strokeRect(w.x + 1, w.y + 1, w.w - 2, w.h - 2);
+    ctx.beginPath(); ctx.moveTo(w.x + 2, w.y + w.h * 0.32); ctx.lineTo(w.x + w.w - 2, w.y + w.h * 0.32); ctx.stroke();
+    ctx.fillStyle = '#6d7370'; ctx.fillRect(w.x + w.w - 8, w.y + 6, 3, 10); ctx.fillRect(w.x + w.w - 8, w.y + w.h * 0.38, 3, 12);
+  } else if (k === 'counter') {
+    ctx.fillStyle = '#5a4530'; ctx.fillRect(w.x, w.y, w.w, w.h);
+    ctx.fillStyle = '#8a6a42'; ctx.fillRect(w.x, w.y, w.w, 8);
+    ctx.strokeStyle = '#3c2e20'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(w.x + w.w / 2, w.y + 8); ctx.lineTo(w.x + w.w / 2, w.y + w.h); ctx.stroke();
+    ctx.fillStyle = '#9aa0a0'; ctx.beginPath(); ctx.ellipse(w.x + w.w * 0.3, w.y + w.h * 0.62, 13, 8, 0, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#6d7370'; ctx.beginPath(); ctx.ellipse(w.x + w.w * 0.3, w.y + w.h * 0.62, 9, 5, 0, 0, 6.283); ctx.fill();
+  } else if (k === 'toilet') {
+    ctx.fillStyle = '#d8d5cc'; ctx.beginPath(); ctx.ellipse(w.x + w.w / 2, w.y + w.h * 0.62, w.w * 0.42, w.h * 0.34, 0, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#b8b5ac'; ctx.fillRect(w.x + 4, w.y + 2, w.w - 8, 8);
+  } else {
+    ctx.fillStyle = '#5a4530'; ctx.fillRect(w.x, w.y, w.w, w.h);
+  }
+  ctx.restore();
+}
+
+function drawInteriorDoors(it) {
+  if (!it || !it.doors) return;
+  for (const d of it.doors) {
+    const x = d.x, y = d.y, w = d.w;
+    ctx.fillStyle = 'rgba(0,0,0,.5)';
+    ctx.fillRect(x - w / 2 - 4, y - 14, w + 8, 28);
+    if (d.locked) {
+      ctx.fillStyle = '#5b4326';
+      ctx.fillRect(x - w / 2, y - 5, w, 10);
+      ctx.strokeStyle = '#8a6a42'; ctx.lineWidth = 1.5; ctx.strokeRect(x - w / 2, y - 5, w, 10);
+      ctx.fillStyle = 'rgba(248,80,80,.18)';
+      ctx.beginPath(); ctx.arc(x, y, 20, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#f05050'; ctx.beginPath(); ctx.arc(x, y, 4, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#2a1a10'; ctx.fillRect(x - 1, y, 2, 4);
+    } else {
+      ctx.fillStyle = '#0a0806';
+      ctx.fillRect(x - w / 2 + 4, y - 4, w - 8, 8);
+      ctx.strokeStyle = 'rgba(74,222,128,.55)'; ctx.lineWidth = 1.5;
+      ctx.strokeRect(x - w / 2, y - 5, w, 10);
+    }
+    ctx.fillStyle = d.locked ? 'rgba(248,120,120,.85)' : 'rgba(160,255,210,.65)';
+    ctx.font = 'bold 9px "Consolas",monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(`0${d.unit + 1}`, x, y - 17);
+  }
+}
+
 function renderInteriorWorld() {
   const it = run.interior;
   if (!it) return;
@@ -5957,21 +6309,38 @@ function renderInteriorWorld() {
     ctx.fillText(s.dir === 'up' ? '上 2F' : '下 1F', s.x, y0 - 9);
   }
 
-  // glass
+  // glass shards: fixed shapes, no per-frame random deformation
+  const SHARDS = [
+    [[-7, 1], [-2, -5], [2, 3]],
+    [[0, 0], [7, -3], [4, 6]],
+    [[1, 1], [-2, 7], [-8, 3]],
+    [[2, 0], [9, 2], [4, 9]]
+  ];
   for (const g of it.glass) {
     if (g.broken) {
-      ctx.fillStyle = 'rgba(180,220,235,.12)';
-      ctx.beginPath(); ctx.arc(g.x, g.y, 9, 0, 6.283); ctx.fill();
+      ctx.fillStyle = 'rgba(20,24,26,.45)';
+      ctx.beginPath(); ctx.ellipse(g.x, g.y, 12, 8, 0.2, 0, 6.283); ctx.fill();
+      ctx.fillStyle = 'rgba(200,240,255,.22)';
+      for (let i = 0; i < 3; i++) {
+        const s = SHARDS[i];
+        ctx.beginPath();
+        ctx.moveTo(g.x + s[0][0] * 0.6, g.y + s[0][1] * 0.6);
+        for (let k = 1; k < s.length; k++) ctx.lineTo(g.x + s[k][0] * 0.6, g.y + s[k][1] * 0.6);
+        ctx.closePath(); ctx.fill();
+      }
       continue;
     }
-    ctx.fillStyle = 'rgba(200,240,255,.42)';
-    for (let i = 0; i < 4; i++) {
+    ctx.fillStyle = 'rgba(190,235,250,.30)';
+    ctx.strokeStyle = 'rgba(235,252,255,.55)';
+    ctx.lineWidth = 0.8;
+    for (const s of SHARDS) {
       ctx.beginPath();
-      ctx.moveTo(g.x + rand(-8, 8), g.y + rand(-8, 8));
-      ctx.lineTo(g.x + rand(-8, 8), g.y + rand(-8, 8));
-      ctx.lineTo(g.x + rand(-8, 8), g.y + rand(-8, 8));
-      ctx.fill();
+      ctx.moveTo(g.x + s[0][0], g.y + s[0][1]);
+      for (let k = 1; k < s.length; k++) ctx.lineTo(g.x + s[k][0], g.y + s[k][1]);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
     }
+    ctx.fillStyle = 'rgba(255,255,255,.5)';
+    ctx.beginPath(); ctx.arc(g.x + 2, g.y - 3, 1.2, 0, 6.283); ctx.fill();
   }
 
   // cans
@@ -5991,18 +6360,17 @@ function renderInteriorWorld() {
 
   // walls / furniture
   for (const w of it.walls) {
+    if (w.type === 'door') continue;
+    if (w.type === 'furn') { drawFurniture(w); continue; }
     ctx.fillStyle = 'rgba(0,0,0,.5)';
     ctx.fillRect(w.x + 6, w.y + 6, w.w, w.h);
-    ctx.fillStyle = w.type === 'furn' ? '#5a4530' : '#4a3f33';
+    ctx.fillStyle = '#4a3f33';
     ctx.fillRect(w.x, w.y, w.w, w.h);
-    ctx.strokeStyle = w.type === 'furn' ? '#8a6a42' : '#7a6549';
+    ctx.strokeStyle = '#7a6549';
     ctx.lineWidth = 2;
     ctx.strokeRect(w.x + 1, w.y + 1, w.w - 2, w.h - 2);
-    if (w.type === 'furn' && w.w > 100) {
-      ctx.fillStyle = 'rgba(255,240,210,.06)';
-      ctx.fillRect(w.x + 6, w.y + 6, w.w - 12, w.h - 12);
-    }
   }
+  drawInteriorDoors(it);
 
   // interior loot
   for (const l of it.loots) {
@@ -6045,27 +6413,89 @@ function renderInteriorWorld() {
   renderInteriorMinimap();
 }
 
+/* ---------------- flashlight occlusion ---------------- */
+function rayRect(px, py, dx, dy, r, maxD) {
+  let tmin = 0, tmax = maxD;
+  if (Math.abs(dx) < 1e-9) {
+    if (px < r.x || px > r.x + r.w) return maxD;
+  } else {
+    let t1 = (r.x - px) / dx, t2 = (r.x + r.w - px) / dx;
+    if (t1 > t2) { const t = t1; t1 = t2; t2 = t; }
+    tmin = Math.max(tmin, t1); tmax = Math.min(tmax, t2);
+    if (tmin > tmax) return maxD;
+  }
+  if (Math.abs(dy) < 1e-9) {
+    if (py < r.y || py > r.y + r.h) return maxD;
+  } else {
+    let t1 = (r.y - py) / dy, t2 = (r.y + r.h - py) / dy;
+    if (t1 > t2) { const t = t1; t1 = t2; t2 = t; }
+    tmin = Math.max(tmin, t1); tmax = Math.min(tmax, t2);
+    if (tmin > tmax) return maxD;
+  }
+  return tmin > 0.02 ? tmin : maxD;
+}
+
+function lightPolygon(px, py, ang, spread, R, walls) {
+  const angles = [];
+  const N = 44;
+  for (let i = 0; i <= N; i++) angles.push(ang - spread + (2 * spread * i) / N);
+  for (const w of walls) {
+    if (w.low) continue;
+    const cs = [[w.x, w.y], [w.x + w.w, w.y], [w.x, w.y + w.h], [w.x + w.w, w.y + w.h]];
+    for (const [cx, cy] of cs) {
+      let rel = Math.atan2(cy - py, cx - px) - ang;
+      while (rel > Math.PI) rel -= 2 * Math.PI;
+      while (rel < -Math.PI) rel += 2 * Math.PI;
+      if (Math.abs(rel) <= spread + 0.03) {
+        const a = Math.atan2(cy - py, cx - px);
+        angles.push(a - 0.0016, a + 0.0016);
+      }
+    }
+  }
+  angles.sort((a, b) => a - b);
+  const pts = [];
+  for (const a of angles) {
+    const dx = Math.cos(a), dy = Math.sin(a);
+    let d = R;
+    for (const w of walls) {
+      if (w.low) continue;
+      const t = rayRect(px, py, dx, dy, w, R);
+      if (t < d) d = t;
+    }
+    pts.push({ x: px + dx * d, y: py + dy * d });
+  }
+  return pts;
+}
+
 function drawInteriorLighting() {
   const p = run.player, z = run.cam.zoom || 1;
   const sx = (p.x - run.cam.x) * z + CW / 2;
   const sy = (p.y - run.cam.y) * z + CH / 2;
   const R = Math.min(CW, CH) * 0.62;
+  const Rw = R / z;
   const spread = 0.66;
+  const walls = run.interior.walls;
 
-  // warm beam inside the cone
+  const coneW = lightPolygon(p.x, p.y, p.angle, spread, Rw, walls);
+  const ambW = lightPolygon(p.x, p.y, 0, Math.PI, 150 / z, walls);
+  const toScr = arr => arr.map(q => ({ x: (q.x - run.cam.x) * z + CW / 2, y: (q.y - run.cam.y) * z + CH / 2 }));
+  const cone = toScr(coneW);
+  const amb = toScr(ambW);
+
+  // warm beam, clipped by the visibility polygon
   ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(sx, sy);
+  for (const q of cone) ctx.lineTo(q.x, q.y);
+  ctx.closePath();
+  ctx.clip();
   ctx.globalCompositeOperation = 'lighter';
-  const lamp = ctx.createRadialGradient(sx, sy, 8, sx, sy, 130);
-  lamp.addColorStop(0, 'rgba(255,225,175,.13)');
-  lamp.addColorStop(1, 'rgba(255,225,175,0)');
-  ctx.fillStyle = lamp;
-  ctx.beginPath(); ctx.arc(sx, sy, 130, 0, 6.283); ctx.fill();
-  const beam = ctx.createRadialGradient(sx, sy, 8, sx, sy, R);
-  beam.addColorStop(0, 'rgba(255,224,170,.24)');
-  beam.addColorStop(.55, 'rgba(255,210,150,.10)');
+  const beam = ctx.createRadialGradient(sx, sy, 6, sx, sy, R);
+  beam.addColorStop(0, 'rgba(255,226,175,.26)');
+  beam.addColorStop(.55, 'rgba(255,210,150,.11)');
   beam.addColorStop(1, 'rgba(255,210,150,0)');
   ctx.fillStyle = beam;
-  ctx.beginPath(); ctx.moveTo(sx, sy); ctx.arc(sx, sy, R, p.angle - spread, p.angle + spread); ctx.closePath(); ctx.fill();
+  ctx.fillRect(0, 0, CW, CH);
   ctx.restore();
 
   // feathered darkness mask on an offscreen canvas
@@ -6077,12 +6507,11 @@ function drawInteriorLighting() {
     }
   }
   if (!interiorMaskCtx) {
-    // headless test stub (or a browser without canvas 2D): simple hard mask
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, 0, CW, CH);
     ctx.moveTo(sx, sy);
-    ctx.arc(sx, sy, R, p.angle - spread, p.angle + spread);
+    for (const q of cone) ctx.lineTo(q.x, q.y);
     ctx.closePath();
     ctx.clip('evenodd');
     ctx.fillStyle = 'rgba(3,2,2,.9)';
@@ -6102,28 +6531,27 @@ function drawInteriorLighting() {
   m.fillRect(0, 0, CW, CH);
   m.globalCompositeOperation = 'destination-out';
 
-  // wide soft cone
-  const c1 = m.createRadialGradient(sx, sy, 8, sx, sy, R * 1.08);
-  c1.addColorStop(0, 'rgba(0,0,0,.40)');
-  c1.addColorStop(1, 'rgba(0,0,0,0)');
-  m.fillStyle = c1;
-  m.beginPath(); m.moveTo(sx, sy); m.arc(sx, sy, R * 1.08, p.angle - spread - 0.16, p.angle + spread + 0.16); m.closePath(); m.fill();
+  m.beginPath();
+  m.moveTo(sx, sy);
+  for (const q of cone) m.lineTo(q.x, q.y);
+  m.closePath();
+  const cg = m.createRadialGradient(sx, sy, 8, sx, sy, R);
+  cg.addColorStop(0, 'rgba(0,0,0,1)');
+  cg.addColorStop(.72, 'rgba(0,0,0,1)');
+  cg.addColorStop(1, 'rgba(0,0,0,0)');
+  m.fillStyle = cg;
+  m.fill();
 
-  // main cone with a soft far edge
-  const c2 = m.createRadialGradient(sx, sy, 10, sx, sy, R);
-  c2.addColorStop(0, 'rgba(0,0,0,1)');
-  c2.addColorStop(.72, 'rgba(0,0,0,1)');
-  c2.addColorStop(1, 'rgba(0,0,0,0)');
-  m.fillStyle = c2;
-  m.beginPath(); m.moveTo(sx, sy); m.arc(sx, sy, R, p.angle - spread, p.angle + spread); m.closePath(); m.fill();
-
-  // soft ambient bubble around the player
-  const amb = m.createRadialGradient(sx, sy, 6, sx, sy, 132);
-  amb.addColorStop(0, 'rgba(0,0,0,1)');
-  amb.addColorStop(.5, 'rgba(0,0,0,.72)');
-  amb.addColorStop(1, 'rgba(0,0,0,0)');
-  m.fillStyle = amb;
-  m.beginPath(); m.arc(sx, sy, 132, 0, 6.283); m.fill();
+  m.beginPath();
+  m.moveTo(sx, sy);
+  for (const q of amb) m.lineTo(q.x, q.y);
+  m.closePath();
+  const ag = m.createRadialGradient(sx, sy, 6, sx, sy, 150);
+  ag.addColorStop(0, 'rgba(0,0,0,1)');
+  ag.addColorStop(.55, 'rgba(0,0,0,.78)');
+  ag.addColorStop(1, 'rgba(0,0,0,0)');
+  m.fillStyle = ag;
+  m.fill();
   m.globalCompositeOperation = 'source-over';
 
   ctx.save();
@@ -6160,6 +6588,283 @@ function renderInteriorMinimap() {
   mctx.beginPath(); mctx.moveTo(7, 0); mctx.lineTo(-4, -4); mctx.lineTo(-2, 0); mctx.lineTo(-4, 4); mctx.closePath(); mctx.fill();
   mctx.restore();
 }
+
+
+/* ===== lockpick.js ===== */
+/* ============================================================
+   废土车手 v0.6 — 居民楼撬锁小游戏
+   ============================================================ */
+let lockState = null;
+let lockRaf = 0;
+let lockLastT = 0;
+let lockCtx = null;
+
+function lockCanvasCtx() {
+  if (lockCtx) return lockCtx;
+  const c = $('lockCanvas');
+  if (!c || typeof c.getContext !== 'function') return null;
+  lockCtx = c.getContext('2d');
+  return lockCtx;
+}
+
+function openLockpick(door) {
+  if (!run || run.finished || lockState || !door) return;
+  lockState = {
+    door,
+    pins: Array.from({ length: 4 }, (_, i) => ({ set: false, speed: 0.72 + i * 0.16 })),
+    idx: 0, marker: 0.08, dir: 1, strikes: 0,
+    done: false, success: false, shake: 0, flash: 0,
+    closeT: 0, unlockT: 0, t: 0
+  };
+  run.paused = true;
+  $('lockModal').classList.remove('hidden');
+  $('lockUnit').textContent = `0${door.unit + 1} 号`;
+  $('lockHint').innerHTML = '在绿区按下 <b>空格</b> / 点击，撬开 4 个弹子';
+  $('lockStrikes').textContent = '失误 0 / 3';
+  Sound.ui();
+  lockLastT = performance.now();
+  if (lockRaf) cancelAnimationFrame(lockRaf);
+  lockRaf = requestAnimationFrame(lockLoop);
+}
+
+function closeLockpick(ok) {
+  if (!lockState) return;
+  const st = lockState;
+  lockState = null;
+  if (lockRaf) cancelAnimationFrame(lockRaf);
+  lockRaf = 0;
+  $('lockModal').classList.add('hidden');
+  if (!run) return;
+  run.paused = false;
+  if (ok) unlockDoor(st.door);
+  else {
+    run.noise = Math.min(100, run.noise + 10);
+    for (const z of (run.interior ? run.interior.zombies : [])) {
+      if (dist(z.x, z.y, run.player.x, run.player.y) < 420) z.alerted = true;
+    }
+  }
+}
+
+function unlockDoor(door) {
+  if (!run || !run.interior || !door) return;
+  door.locked = false;
+  door.open = true;
+  const it = run.interior;
+  it.walls = it.walls.filter(w => !(w.type === 'door' && w.door === door));
+  const f = it.floors[it.floor];
+  if (f) f.walls = it.walls;
+  for (const z of it.zombies) {
+    if (dist(z.x, z.y, door.x, door.y) < 520) z.alerted = true;
+  }
+  run.noise = Math.min(100, run.noise + 8);
+  toast(`0${door.unit + 1} 号房门开了`, 'ok');
+  Sound.upgrade();
+}
+
+function tryLockpick() {
+  if (!run || run.mode !== 'interior' || !run.interior || lockState) return false;
+  const d = nearestLockedDoor();
+  if (!d) return false;
+  openLockpick(d);
+  return true;
+}
+
+function lockPress() {
+  const st = lockState;
+  if (!st || st.done) return;
+  const hit = Math.abs(st.marker - 0.5) <= 0.11;
+  if (hit) {
+    st.pins[st.idx].set = true;
+    st.idx++;
+    st.flash = 0.18;
+    st.marker = 0.08;
+    st.dir = 1;
+    Sound.tone(760 + st.idx * 90, 0.05, 'square', 0.04, 500);
+    if (st.idx >= 4) {
+      st.done = true;
+      st.success = true;
+      st.closeT = 0.95;
+      Sound.upgrade();
+    }
+  } else {
+    st.strikes++;
+    st.shake = 1;
+    st.flash = -0.22;
+    Sound.error();
+    st.marker = 0.08;
+    st.dir = 1;
+    run.noise = Math.min(100, run.noise + 16);
+    for (const z of (run.interior ? run.interior.zombies : [])) {
+      if (dist(z.x, z.y, run.player.x, run.player.y) < 260) z.alerted = true;
+    }
+    if (st.strikes >= 3) {
+      st.done = true;
+      st.success = false;
+      st.closeT = 0.95;
+      run.noise = 100;
+      for (const z of (run.interior ? run.interior.zombies : [])) z.alerted = true;
+      toast('锁芯卡死了，声音引来了东西', 'bad');
+      Sound.alarm();
+    }
+  }
+  $('lockStrikes').textContent = `失误 ${st.strikes} / 3`;
+}
+
+function lockLoop(now) {
+  if (!lockState) return;
+  const dt = clamp((now - lockLastT) / 1000, 0.001, 0.05);
+  lockLastT = now;
+  const st = lockState;
+  st.t += dt;
+
+  if (!st.done) {
+    const sp = st.pins[Math.min(st.idx, 3)].speed;
+    st.marker += st.dir * sp * dt;
+    if (st.marker > 0.92) { st.marker = 0.92; st.dir = -1; }
+    if (st.marker < 0.08) { st.marker = 0.08; st.dir = 1; }
+  } else {
+    st.closeT -= dt;
+    if (st.success) st.unlockT = Math.min(1, st.unlockT + dt * 3);
+    if (st.closeT <= 0) { closeLockpick(st.success); return; }
+  }
+  if (st.shake > 0) st.shake = Math.max(0, st.shake - dt * 4);
+  if (st.flash > 0) st.flash = Math.max(0, st.flash - dt);
+  drawLock();
+  lockRaf = requestAnimationFrame(lockLoop);
+}
+
+function drawLock() {
+  const lc = lockCanvasCtx();
+  if (!lc || !lockState) return;
+  const st = lockState;
+  const W = 640, H = 360;
+  const sh = Math.sin(st.t * 70) * st.shake * 5;
+  lc.clearRect(0, 0, W, H);
+  const bg = lc.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#0b1014');
+  bg.addColorStop(1, '#050708');
+  lc.fillStyle = bg;
+  lc.fillRect(0, 0, W, H);
+
+  lc.save();
+  lc.translate(sh, 0);
+
+  // lock plate
+  const plate = lc.createRadialGradient(320, 168, 8, 320, 168, 150);
+  plate.addColorStop(0, '#6b5a3a');
+  plate.addColorStop(.7, '#3c3122');
+  plate.addColorStop(1, '#1b1712');
+  lc.fillStyle = plate;
+  lc.beginPath(); lc.arc(320, 168, 118, 0, Math.PI * 2); lc.fill();
+  lc.strokeStyle = '#8a744a'; lc.lineWidth = 3;
+  lc.beginPath(); lc.arc(320, 168, 118, 0, Math.PI * 2); lc.stroke();
+
+  // cylinder rotates on success
+  lc.save();
+  lc.translate(320, 168);
+  lc.rotate(st.success ? st.unlockT * 0.9 : 0);
+  const cyl = lc.createRadialGradient(-20, -20, 6, 0, 0, 86);
+  cyl.addColorStop(0, '#a88a52');
+  cyl.addColorStop(.7, '#5c4a2c');
+  cyl.addColorStop(1, '#2a2218');
+  lc.fillStyle = cyl;
+  lc.beginPath(); lc.arc(0, 0, 84, 0, Math.PI * 2); lc.fill();
+  lc.strokeStyle = '#c9a25a'; lc.lineWidth = 2;
+  lc.beginPath(); lc.arc(0, 0, 84, 0, Math.PI * 2); lc.stroke();
+  // keyway
+  lc.fillStyle = '#0a0806';
+  lc.fillRect(-7, -18, 14, 62);
+  lc.fillRect(-7, 28, 34, 9);
+  lc.restore();
+
+  // pins
+  for (let i = 0; i < 4; i++) {
+    const x = 272 + i * 32;
+    const set = st.pins[i].set;
+    const topY = 92, botY = 168 + (set ? -16 : 0);
+    lc.strokeStyle = set ? '#6fe3a0' : '#b9a477';
+    lc.lineWidth = 5;
+    lc.beginPath(); lc.moveTo(x, topY); lc.lineTo(x, botY); lc.stroke();
+    // spring
+    lc.strokeStyle = set ? 'rgba(111,227,160,.5)' : 'rgba(200,190,160,.4)';
+    lc.lineWidth = 1.2;
+    for (let k = 0; k < 5; k++) {
+      const yy = topY + 6 + k * 7;
+      lc.beginPath(); lc.moveTo(x - 5, yy); lc.lineTo(x + 5, yy + 3); lc.stroke();
+    }
+    // pin head
+    lc.fillStyle = set ? '#6fe3a0' : '#d8c08a';
+    lc.beginPath(); lc.arc(x, botY, 5, 0, Math.PI * 2); lc.fill();
+    if (i === st.idx && !st.done) {
+      lc.strokeStyle = 'rgba(242,177,52,.8)';
+      lc.lineWidth = 1.5;
+      lc.beginPath(); lc.arc(x, botY, 9, 0, Math.PI * 2); lc.stroke();
+    }
+  }
+
+  // pick from the right
+  lc.save();
+  lc.translate(470, 208);
+  lc.rotate(-0.55 + (st.idx / 4) * 0.18 + Math.sin(st.t * 2) * 0.01);
+  lc.strokeStyle = '#c9c4b8'; lc.lineWidth = 5;
+  lc.beginPath(); lc.moveTo(0, 0); lc.lineTo(-150, -22); lc.stroke();
+  lc.fillStyle = '#e3ded1';
+  lc.beginPath(); lc.arc(-150, -22, 4, 0, Math.PI * 2); lc.fill();
+  lc.restore();
+
+  // tension wrench from the left
+  lc.strokeStyle = '#b7b2a5'; lc.lineWidth = 6;
+  lc.beginPath(); lc.moveTo(150, 220); lc.lineTo(280, 200); lc.stroke();
+
+  // timing bar
+  const bx = 140, bw = 360, by = 306;
+  lc.fillStyle = '#151210';
+  lc.fillRect(bx, by, bw, 14);
+  lc.fillStyle = 'rgba(74,222,128,.28)';
+  lc.fillRect(bx + bw * 0.39, by, bw * 0.22, 14);
+  lc.strokeStyle = '#4ade80'; lc.lineWidth = 1.5;
+  lc.strokeRect(bx + bw * 0.39, by, bw * 0.22, 14);
+  const mx = bx + bw * st.marker;
+  lc.fillStyle = '#f2b134';
+  lc.beginPath();
+  lc.moveTo(mx, by - 4); lc.lineTo(mx - 6, by - 14); lc.lineTo(mx + 6, by - 14);
+  lc.closePath(); lc.fill();
+  lc.fillStyle = 'rgba(242,177,52,.55)';
+  lc.fillRect(mx - 1, by, 2, 14);
+
+  // labels
+  lc.fillStyle = '#e8dfd0';
+  lc.font = 'bold 12px "Consolas",monospace';
+  lc.fillText(`PIN ${Math.min(st.idx + 1, 4)} / 4`, 24, 32);
+  lc.fillStyle = st.strikes ? '#f05050' : '#7c8a7a';
+  lc.fillText(`失误 ${st.strikes} / 3`, 540, 32);
+
+  if (st.flash > 0) {
+    lc.fillStyle = `rgba(74,222,128,${st.flash * 0.5})`;
+    lc.fillRect(0, 0, W, H);
+  } else if (st.flash < 0) {
+    lc.fillStyle = `rgba(248,80,80,${-st.flash * 0.5})`;
+    lc.fillRect(0, 0, W, H);
+  }
+  if (st.done) {
+    lc.fillStyle = 'rgba(0,0,0,.55)';
+    lc.fillRect(0, 0, W, H);
+    lc.fillStyle = st.success ? '#6fe3a0' : '#f05050';
+    lc.font = 'bold 26px "Segoe UI","Microsoft YaHei",sans-serif';
+    lc.textAlign = 'center';
+    lc.fillText(st.success ? '锁开了' : '撬锁失败', W / 2, 180);
+    lc.textAlign = 'left';
+  }
+  lc.restore();
+}
+
+$('btnLockClose').addEventListener('click', () => closeLockpick(false));
+$('lockCanvas').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); lockPress(); });
+document.addEventListener('keydown', (e) => {
+  if (!lockState) return;
+  if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); e.stopPropagation(); lockPress(); }
+  else if (e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); closeLockpick(false); }
+}, true);
 
 
 /* ===== render.js ===== */
