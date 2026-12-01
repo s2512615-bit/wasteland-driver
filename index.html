@@ -5976,7 +5976,7 @@ function drawPlayerEntity(p) {
   ctx.fillStyle = 'rgba(0,0,0,.4)';
   ctx.beginPath(); ctx.ellipse(0, 3, 12, 8, 0, 0, 6.283); ctx.fill();
   ctx.rotate(p.angle);
-  ctx.scale(1.2, 1.2);
+  ctx.scale(1.25, 1.25);
   // faint flashlight spill (the real cone is drawn in screen space)
   const beam = ctx.createLinearGradient(8, 0, 280, 0);
   beam.addColorStop(0, 'rgba(255,230,170,.10)');
@@ -6015,9 +6015,9 @@ function drawPlayerEntity(p) {
   ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(0, -6.5); ctx.lineTo(7, -4.5); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(1, 6.5); ctx.lineTo(9, 5); ctx.stroke();
-  ctx.fillStyle = '#b58a60';
-  ctx.beginPath(); ctx.arc(7, -4.5, 2, 0, 6.283); ctx.fill();
-  ctx.beginPath(); ctx.arc(9, 5, 2, 0, 6.283); ctx.fill();
+  ctx.fillStyle = '#4a3a2a';
+  ctx.beginPath(); ctx.arc(7, -4.5, 1.5, 0, 6.283); ctx.fill();
+  ctx.beginPath(); ctx.arc(9, 5, 1.5, 0, 6.283); ctx.fill();
 
   // weapon
   ctx.fillStyle = '#2b2b2b';
@@ -6030,22 +6030,22 @@ function drawPlayerEntity(p) {
   // head, centred over the shoulders (not jutting forward)
   // dark cap/helmet first, then a small face wedge at the front
   ctx.fillStyle = '#28362f';
-  ctx.beginPath(); ctx.arc(2.2, 0, 5.1, 0, 6.283); ctx.fill();
+  ctx.beginPath(); ctx.arc(2.2, 0, 4.6, 0, 6.283); ctx.fill();
   ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 1.1; ctx.stroke();
-  ctx.fillStyle = '#b58a60';
+  ctx.fillStyle = '#a67c52';
   ctx.beginPath();
   ctx.moveTo(2.2, 0);
-  ctx.arc(2.2, 0, 4.4, -0.62, 0.62);
+  ctx.arc(2.2, 0, 2.8, -0.28, 0.28);
   ctx.closePath();
   ctx.fill();
   // neck separation
   ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 1.2;
-  ctx.beginPath(); ctx.moveTo(2.2, -4.6); ctx.lineTo(2.2, 4.6); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(2.2, -3.8); ctx.lineTo(2.2, 3.8); ctx.stroke();
   // headlamp at the front of the head
   ctx.fillStyle = 'rgba(255,226,160,.92)';
-  ctx.beginPath(); ctx.arc(6.4, 0, 1.0, 0, 6.283); ctx.fill();
-  ctx.fillStyle = 'rgba(255,220,150,.16)';
-  ctx.beginPath(); ctx.arc(6.4, 0, 2.2, 0, 6.283); ctx.fill();
+  ctx.beginPath(); ctx.arc(6.2, 0, 0.8, 0, 6.283); ctx.fill();
+  ctx.fillStyle = 'rgba(255,220,150,.10)';
+  ctx.beginPath(); ctx.arc(6.2, 0, 1.5, 0, 6.283); ctx.fill();
 
   // hit flash
   if (p.hitFlash > 0) {
@@ -6569,6 +6569,10 @@ function renderInteriorMinimap() {
   mctx.fillRect(0, 0, miniCanvas.width, miniCanvas.height);
   mctx.fillStyle = 'rgba(120,105,88,.35)';
   for (const w of it.walls) mctx.fillRect(w.x * S, w.y * S, Math.max(1, w.w * S), Math.max(1, w.h * S));
+  for (const d of (it.doors || [])) {
+    mctx.fillStyle = d.locked ? 'rgba(248,80,80,.95)' : 'rgba(74,222,128,.9)';
+    mctx.fillRect(d.x * S - 2, d.y * S - 2, 4, 4);
+  }
   mctx.fillStyle = 'rgba(242,177,52,.9)';
   for (const l of it.loots) if (!l.taken) mctx.fillRect(l.x * S - 2, l.y * S - 2, 4, 4);
   mctx.fillStyle = 'rgba(248,80,80,.95)';
