@@ -5565,18 +5565,9 @@ function movePlayer(dt, indoor) {
   p.x = clamp(p.x, 30, b.w - 30);
   p.y = clamp(p.y, 30, b.h - 30);
 
-  // aim
-  let aim;
-  const auto = nearestTargetEnemy(p.x, p.y, 420, indoor);
-  if (input.touch && auto) aim = Math.atan2(auto.y - p.y, auto.x - p.x);
-  else if (input.mouse.seen) {
-    const z = run.cam.zoom || 1;
-    const wx = run.cam.x + (input.mouse.x - CW / 2) / z;
-    const wy = run.cam.y + (input.mouse.y - CH / 2) / z;
-    aim = Math.atan2(wy - p.y, wx - p.x);
-  } else if (len > 0.08) aim = Math.atan2(my, mx);
-  else aim = p.angle;
-  p.angle = aim;
+  // remember movement direction; aiming happens after the camera settles
+  p.moving = len > 0.08;
+  if (p.moving) p.moveAngle = Math.atan2(my, mx);
 
   // noise + footsteps
   const targetNoise = len > 0.08 ? (crouch ? 4 : sprint ? 40 : 13) : 0;
@@ -5795,6 +5786,7 @@ function updateFoot(dt) {
   updatePickups(dt);
   updateParticles(dt);
   updateFootCamera(dt);
+  aimPlayer();
   updateHUD(dt);
   updateContextButton();
   if (run.finished) return;
@@ -5819,6 +5811,7 @@ function updateInterior(dt) {
   updateInteriorLoot(dt);
   updateParticles(dt);
   updateFootCamera(dt);
+  aimPlayer();
   updateHUD(dt);
   updateContextButton();
   if (run.finished) return;
@@ -5946,6 +5939,25 @@ function updateInteriorLoot(dt) {
   }
 }
 
+function aimPlayer() {
+  const p = run.player;
+  if (!p) return;
+  const z = run.cam.zoom || 1;
+  const shx = run.cam.shakeX || 0;
+  const shy = run.cam.shakeY || 0;
+  const psx = (p.x - run.cam.x) * z + CW / 2 + shx;
+  const psy = (p.y - run.cam.y) * z + CH / 2 + shy;
+  if (input.touch) {
+    const auto = nearestTargetEnemy(p.x, p.y, 420, run.mode === 'interior');
+    if (auto) p.angle = Math.atan2(auto.y - p.y, auto.x - p.x);
+    else if (p.moving) p.angle = p.moveAngle;
+  } else if (input.mouse.seen) {
+    p.angle = Math.atan2(input.mouse.y - psy, input.mouse.x - psx);
+  } else if (p.moving) {
+    p.angle = p.moveAngle;
+  }
+}
+
 function updateFootCamera(dt) {
   const p = run.player;
   const indoor = run.mode === 'interior';
@@ -5976,7 +5988,7 @@ function drawPlayerEntity(p) {
   ctx.fillStyle = 'rgba(0,0,0,.4)';
   ctx.beginPath(); ctx.ellipse(0, 3, 12, 8, 0, 0, 6.283); ctx.fill();
   ctx.rotate(p.angle);
-  ctx.scale(1.25, 1.25);
+  ctx.scale(1.3, 1.3);
   // faint flashlight spill (the real cone is drawn in screen space)
   const beam = ctx.createLinearGradient(8, 0, 280, 0);
   beam.addColorStop(0, 'rgba(255,230,170,.10)');
@@ -5985,22 +5997,25 @@ function drawPlayerEntity(p) {
   ctx.beginPath(); ctx.moveTo(8, -5); ctx.lineTo(280, -58); ctx.lineTo(280, 58); ctx.lineTo(8, 5); ctx.closePath(); ctx.fill();
 
   // legs behind the hips
-  ctx.strokeStyle = '#2f3a33';
-  ctx.lineWidth = 4;
+  ctx.strokeStyle = '#6b7d6d';
+  ctx.lineWidth = 4.2;
   ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(-3, -3.4); ctx.lineTo(-9, -4.5 + swing); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(-3, 3.4); ctx.lineTo(-9, 4.5 - swing); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-3, -3.8); ctx.lineTo(-11, -5 + swing); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-3, 3.8); ctx.lineTo(-11, 5 - swing); ctx.stroke();
+  ctx.fillStyle = '#3a3024';
+  ctx.beginPath(); ctx.arc(-11, -5 + swing, 2.1, 0, 6.283); ctx.fill();
+  ctx.beginPath(); ctx.arc(-11, 5 - swing, 2.1, 0, 6.283); ctx.fill();
 
   // backpack
   ctx.fillStyle = '#6b5434';
   ctx.strokeStyle = '#3a2c1b'; ctx.lineWidth = 1;
-  rrect(-11, -5, 6, 10, 2); ctx.fill(); ctx.stroke();
+  rrect(-10, -5, 6, 10, 2); ctx.fill(); ctx.stroke();
 
   // top-down torso: shoulders wider across than along facing
   ctx.fillStyle = '#4f6b5c';
   ctx.strokeStyle = '#1c2a24';
   ctx.lineWidth = 1.8;
-  ctx.beginPath(); ctx.ellipse(0, 0, 6.2, 8.2, 0, 0, 6.283); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(0, 0, 5.6, 8, 0, 0, 6.283); ctx.fill(); ctx.stroke();
   // shoulder pads
   ctx.fillStyle = '#3d5548';
   ctx.beginPath(); ctx.ellipse(0, -7, 3, 2.4, 0, 0, 6.283); ctx.fill();
@@ -6030,12 +6045,12 @@ function drawPlayerEntity(p) {
   // head, centred over the shoulders (not jutting forward)
   // dark cap/helmet first, then a small face wedge at the front
   ctx.fillStyle = '#28362f';
-  ctx.beginPath(); ctx.arc(2.2, 0, 4.6, 0, 6.283); ctx.fill();
+  ctx.beginPath(); ctx.arc(2.2, 0, 4.3, 0, 6.283); ctx.fill();
   ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 1.1; ctx.stroke();
   ctx.fillStyle = '#a67c52';
   ctx.beginPath();
   ctx.moveTo(2.2, 0);
-  ctx.arc(2.2, 0, 2.8, -0.28, 0.28);
+  ctx.arc(2.2, 0, 2.6, -0.28, 0.28);
   ctx.closePath();
   ctx.fill();
   // neck separation
@@ -6409,8 +6424,52 @@ function renderInteriorWorld() {
   ctx.restore();
 
   drawInteriorLighting();
-  if (input.mouse.seen && !input.touch) drawReticle();
+  drawAimTrace();
+  drawInteriorReticle();
   renderInteriorMinimap();
+}
+
+function drawInteriorReticle() {
+  if (!input.mouse.seen || input.touch) return;
+  const x = clamp(input.mouse.x, 8, CW - 8);
+  const y = clamp(input.mouse.y, 8, CH - 8);
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,214,150,.72)';
+  ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.arc(x, y, 8, 0, 6.283); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x - 13, y); ctx.lineTo(x - 4, y);
+  ctx.moveTo(x + 4, y); ctx.lineTo(x + 13, y);
+  ctx.moveTo(x, y - 13); ctx.lineTo(x, y - 4);
+  ctx.moveTo(x, y + 4); ctx.lineTo(x, y + 13);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawAimTrace() {
+  if (!run || run.mode !== 'interior' || !run.interior) return;
+  const p = run.player, z = run.cam.zoom || 1;
+  const dx = Math.cos(p.angle), dy = Math.sin(p.angle);
+  let d = 760;
+  for (const w of run.interior.walls) {
+    if (w.low) continue;
+    const t = rayRect(p.x, p.y, dx, dy, w, d);
+    if (t < d) d = t;
+  }
+  const shx = run.cam.shakeX || 0, shy = run.cam.shakeY || 0;
+  const sx = (p.x - run.cam.x) * z + CW / 2 + shx;
+  const sy = (p.y - run.cam.y) * z + CH / 2 + shy;
+  const ex = (p.x + dx * d - run.cam.x) * z + CW / 2 + shx;
+  const ey = (p.y + dy * d - run.cam.y) * z + CH / 2 + shy;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,214,150,.17)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([5, 8]);
+  ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(255,214,150,.35)';
+  ctx.beginPath(); ctx.arc(ex, ey, 1.6, 0, 6.283); ctx.fill();
+  ctx.restore();
 }
 
 /* ---------------- flashlight occlusion ---------------- */
@@ -6432,29 +6491,14 @@ function rayRect(px, py, dx, dy, r, maxD) {
     tmin = Math.max(tmin, t1); tmax = Math.min(tmax, t2);
     if (tmin > tmax) return maxD;
   }
-  return tmin > 0.02 ? tmin : maxD;
+  return tmin >= 0 && tmin < maxD ? tmin : maxD;
 }
 
-function lightPolygon(px, py, ang, spread, R, walls) {
-  const angles = [];
-  const N = 44;
-  for (let i = 0; i <= N; i++) angles.push(ang - spread + (2 * spread * i) / N);
-  for (const w of walls) {
-    if (w.low) continue;
-    const cs = [[w.x, w.y], [w.x + w.w, w.y], [w.x, w.y + w.h], [w.x + w.w, w.y + w.h]];
-    for (const [cx, cy] of cs) {
-      let rel = Math.atan2(cy - py, cx - px) - ang;
-      while (rel > Math.PI) rel -= 2 * Math.PI;
-      while (rel < -Math.PI) rel += 2 * Math.PI;
-      if (Math.abs(rel) <= spread + 0.03) {
-        const a = Math.atan2(cy - py, cx - px);
-        angles.push(a - 0.0016, a + 0.0016);
-      }
-    }
-  }
-  angles.sort((a, b) => a - b);
+function lightPolygon(px, py, ang, spread, R, walls, count) {
+  const N = count || 150;
   const pts = [];
-  for (const a of angles) {
+  for (let i = 0; i <= N; i++) {
+    const a = ang - spread + (2 * spread * i) / N;
     const dx = Math.cos(a), dy = Math.sin(a);
     let d = R;
     for (const w of walls) {
@@ -6476,8 +6520,8 @@ function drawInteriorLighting() {
   const spread = 0.66;
   const walls = run.interior.walls;
 
-  const coneW = lightPolygon(p.x, p.y, p.angle, spread, Rw, walls);
-  const ambW = lightPolygon(p.x, p.y, 0, Math.PI, 150 / z, walls);
+  const coneW = lightPolygon(p.x, p.y, p.angle, spread, Rw, walls, 320);
+  const ambW = lightPolygon(p.x, p.y, 0, Math.PI, 150 / z, walls, 120);
   const toScr = arr => arr.map(q => ({ x: (q.x - run.cam.x) * z + CW / 2, y: (q.y - run.cam.y) * z + CH / 2 }));
   const cone = toScr(coneW);
   const amb = toScr(ambW);
@@ -6498,7 +6542,21 @@ function drawInteriorLighting() {
   ctx.fillRect(0, 0, CW, CH);
   ctx.restore();
 
-  // feathered darkness mask on an offscreen canvas
+  // narrow hotspot along the actual aim, so gun direction is unambiguous
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(sx, sy);
+  ctx.arc(sx, sy, R, p.angle - 0.115, p.angle + 0.115);
+  ctx.closePath();
+  ctx.clip();
+  ctx.globalCompositeOperation = 'lighter';
+  const hot = ctx.createRadialGradient(sx, sy, 6, sx, sy, R);
+  hot.addColorStop(0, 'rgba(255,235,190,.22)');
+  hot.addColorStop(.6, 'rgba(255,225,170,.07)');
+  hot.addColorStop(1, 'rgba(255,225,170,0)');
+  ctx.fillStyle = hot;
+  ctx.fillRect(0, 0, CW, CH);
+  ctx.restore();
   if (!interiorMask) {
     const c = document.createElement('canvas');
     if (c && typeof c.getContext === 'function') {
@@ -7521,8 +7579,10 @@ function drawReticle() {
     wx = auto.x; wy = auto.y;
   } else if (input.mouse.seen && !input.touch) {
     const z = run.cam.zoom || 1;
-    wx = run.cam.x + (input.mouse.x - CW / 2) / z;
-    wy = run.cam.y + (input.mouse.y - CH / 2) / z;
+    const shx = run.cam.shakeX || 0;
+    const shy = run.cam.shakeY || 0;
+    wx = run.cam.x + (input.mouse.x - CW / 2 - shx) / z;
+    wy = run.cam.y + (input.mouse.y - CH / 2 - shy) / z;
   } else return;
   ctx.save();
   ctx.strokeStyle = auto ? 'rgba(255,96,96,.85)' : 'rgba(255,214,150,.6)';
