@@ -2,7 +2,9 @@
 
 单文件、离线可玩的 2D 俯视角废土驾驶搜刮游戏（HTML5 Canvas，无外部依赖）。
 
-**在线游玩：** https://s2512615-bit.github.io/wasteland-driver/
+**当前版本：** https://s2512615-bit.github.io/wasteland-driver/v0.9/
+**最新版（根地址）：** https://s2512615-bit.github.io/wasteland-driver/
+**历史版本：** /v0.8/ · /v0.7/ · /v0.6/ · /v0.5.1/ · /v0.5/ · /v0.4/ · /v0.3/
 
 ## v0.9
 
