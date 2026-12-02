@@ -766,9 +766,6 @@ body.interior #objectiveCard{display:none!important}
 .gm b{color:#f2b134;font-family:var(--mono);font-weight:600}
 .gun-grid{grid-template-columns:minmax(0,420px)}
 @media (max-width:860px){.gun-grid{grid-template-columns:1fr}}
-
-/* ---------- v0.8 slow-mo getaway ---------- */
-body.slowmo #game{filter:grayscale(.85) contrast(1.18) brightness(.85)}
 </style>
 </head>
 <body>
@@ -1403,22 +1400,16 @@ const OBJECTIVES = {
     brief: '3 分钟内击杀 20 只感染者',
     radio: '那片街区必须清干净才能撤。3 分钟，20 只，别恋战。',
     reward: { credits: 220, scrap: 4 }, need: 20, time: 180
-  },
-  defend: {
-    id: 'defend', name: '启动发电机', icon: '⚡', verb: '启动并坚守',
-    brief: '启动发电机，在它旁边坚守 30 秒',
-    radio: '街区配电房还有一台发电机。启动它，守住三十秒，撤离点的灯就会亮。',
-    reward: { credits: 160, scrap: 3 }, hold: 30
   }
 };
 
 function pickObjectiveType(zone) {
   const tier = zone ? zone.tier : 1;
   const pool = tier <= 2
-    ? ['fuel', 'rescue', 'fuel', 'rescue', 'defend', 'clear']
+    ? ['fuel', 'rescue', 'fuel', 'rescue', 'clear']
     : tier <= 3
-      ? ['barricade', 'clear', 'fuel', 'rescue', 'defend']
-      : ['barricade', 'clear', 'barricade', 'clear', 'rescue', 'defend'];
+      ? ['barricade', 'clear', 'fuel', 'rescue']
+      : ['barricade', 'clear', 'barricade', 'clear', 'rescue'];
   return pick(pool);
 }
 
@@ -1436,7 +1427,7 @@ const PISTOL = { name: '手枪', dmg: 34, cd: 0.30, speed: 1150, noise: 26, rang
 
 /* v0.5.1: 随身武器成长线 */
 const SIDEARMS = {
-  pistol:  { id:'pistol',  name:'制式手枪', price:0,   scrap:0,  ammo:6, reserve:6, reload:1.25, dmg:34, cd:0.30, speed:1150, noise:26, pellets:1, spread:0.02, desc:'6 发弹匣 + 6 发备弹 · 爆头 2 枪 · 身体极硬' },
+  pistol:  { id:'pistol',  name:'制式手枪', price:0,   scrap:0,  ammo:12, reserve:24, reload:1.25, dmg:34, cd:0.30, speed:1150, noise:26, pellets:1, spread:0.02, desc:'12 发弹匣 · 34 伤害 · 噪音中等' },
   shotgun: { id:'shotgun', name:'短管霰弹枪', price:320, scrap:12, ammo:6,  reserve:12, reload:1.75, dmg:16, cd:0.72, speed:920,  noise:48, pellets:8, spread:0.18, desc:'6 发弹匣 · 8 弹丸 · 近距清场 · 极吵' },
   rifle:   { id:'rifle',   name:'突击步枪', price:900, scrap:30, ammo:24, reserve:48, reload:1.45, dmg:26, cd:0.11, speed:1280, noise:34, pellets:1, spread:0.045, desc:'24 发弹匣 · 高射速 · 中远距离' }
 };
@@ -1754,7 +1745,6 @@ function toast(msg, kind) {
 const Sound = {
   ctx: null, master: null, engineGain: null, filter: null, osc: [], noiseBuf: null, enabled: true, ready: false,
   musicOn: false, musicGain: null, musicNodes: [], musicTimer: 0,
-  tension: 'safe', chaseGain: null, heartTimer: 0, heartAcc: 0,
   _lastUi: 0, _lastHover: 0, _lastZ: 0, _lastBite: 0,
   init() {
     if (this.ready) {
@@ -1961,55 +1951,6 @@ const Sound = {
     this.tone(140, 1.1, 'sawtooth', 0.12, 35);
     this.burst(0.8, 0.14, 400);
   },
-  doorSlam() {
-    this.tone(92, 0.12, 'square', 0.16, 44);
-    this.noise(0.14, 0.15, 600);
-  },
-  engineRev() {
-    this.tone(82, 0.38, 'sawtooth', 0.13, 190);
-    this.noise(0.28, 0.05, 700);
-  },
-  headshot() {
-    this.tone(160, 0.12, 'square', 0.10, 60);
-    this.noise(0.14, 0.09, 1500);
-  },
-  heartbeat() {
-    if (!this.musicOn || !this.enabled || !this.musicGain) return;
-    if (this.tension === 'safe') { this.heartAcc = 0; return; }
-    this.heartAcc += 0.5;
-    const interval = this.tension === 'chase' ? 0.55 : 1.55;
-    if (this.heartAcc < interval) return;
-    this.heartAcc = 0;
-    const thump = (delay, vol) => setTimeout(() => {
-      if (!this.musicOn || !this.enabled) return;
-      try {
-        const t = this.ctx.currentTime;
-        const o = this.ctx.createOscillator(); o.type = 'sine';
-        o.frequency.setValueAtTime(52, t);
-        o.frequency.exponentialRampToValueAtTime(34, t + 0.16);
-        const g = this.ctx.createGain();
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
-        o.connect(g); g.connect(this.musicGain);
-        o.start(t); o.stop(t + 0.24);
-      } catch (e) {}
-    }, delay);
-    thump(0, this.tension === 'chase' ? 0.06 : 0.038);
-    thump(140, this.tension === 'chase' ? 0.04 : 0.024);
-  },
-  setTension(s) {
-    if (this.tension === s) return;
-    this.tension = s;
-    if (!this.ready || !this.musicGain) return;
-    const t = this.ctx.currentTime;
-    this.heartAcc = 0;
-    if (this.chaseGain) {
-      const target = s === 'chase' ? 0.075 : s === 'alert' ? 0.012 : 0;
-      this.chaseGain.gain.setTargetAtTime(target, t, 0.5);
-    }
-    this.musicGain.gain.setTargetAtTime(s === 'chase' ? 0.055 : s === 'alert' ? 0.075 : 0.09, t, 1.1);
-  },
   mechStart() {
     this.tone(90, 0.5, 'sawtooth', 0.08, 160);
     this.noise(0.4, 0.05, 500);
@@ -2040,22 +1981,9 @@ const Sound = {
       const bf = this.ctx.createBiquadFilter(); bf.type = 'bandpass'; bf.frequency.value = 300; bf.Q.value = 0.7;
       const wg = this.ctx.createGain(); wg.gain.value = 0.10;
       src.connect(bf); bf.connect(wg); wg.connect(this.musicGain); src.start();
-      // chase layer: industrial drone + grinding noise, faded in only while hunted
-      const co = this.ctx.createOscillator(); co.type = 'sawtooth'; co.frequency.value = 116;
-      const cf = this.ctx.createBiquadFilter(); cf.type = 'lowpass'; cf.frequency.value = 900;
-      const cg = this.ctx.createGain(); cg.gain.value = 0;
-      co.connect(cf); cf.connect(cg); cg.connect(this.musicGain); co.start();
-      const cs = this.ctx.createBufferSource(); cs.buffer = this.noiseBuf; cs.loop = true;
-      const cbf = this.ctx.createBiquadFilter(); cbf.type = 'bandpass'; cbf.frequency.value = 1600; cbf.Q.value = 1.4;
-      const cng = this.ctx.createGain(); cng.gain.value = 0.35;
-      cs.connect(cbf); cbf.connect(cng); cng.connect(cg); cs.start();
-      this.chaseGain = cg;
-      this.musicNodes = [o1, o2, src, co, cs];
-      this.tension = 'safe';
+      this.musicNodes = [o1, o2, src];
       clearInterval(this.musicTimer);
       this.musicTimer = setInterval(() => this.musicPulse(), 2400);
-      clearInterval(this.heartTimer);
-      this.heartTimer = setInterval(() => this.heartbeat(), 500);
     } catch (e) { this.musicOn = false; }
   },
   musicPulse() {
@@ -2083,12 +2011,8 @@ const Sound = {
   musicStop() {
     if (!this.musicOn) return;
     this.musicOn = false;
-    this.tension = 'safe';
     clearInterval(this.musicTimer);
-    clearInterval(this.heartTimer);
     this.musicTimer = 0;
-    this.heartTimer = 0;
-    this.chaseGain = null;
     try {
       if (this.musicGain) {
         this.musicGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.4);
@@ -3896,12 +3820,6 @@ function placeObjective(zone, opts) {
       obj.hp = 240; obj.maxHp = 240; obj.radius = 34;
       run.obstacles.push({ x: p.x - 56, y: p.y - 13, w: 112, h: 26, type: 'barricade', obj: true, shade: 0.5 });
     }
-    if (type === 'defend') {
-      obj.radius = 150;
-      obj.timer = def.hold || 30;
-      obj.started = false;
-      obj.spawnT = 0;
-    }
   }
   run.objective = obj;
 }
@@ -3957,54 +3875,6 @@ function updateObjective(dt) {
 
   if (obj.type === 'barricade') {
     if (obj.hp <= 0) { completeObjective(); return; }
-    return;
-  }
-
-  if (obj.type === 'defend') {
-    const d = dist(car.x, car.y, obj.x, obj.y);
-    if (!obj.started) {
-      if (d < 90) {
-        run.objPrompt = true;
-        const promptEl = $('centerPrompt');
-        promptEl.classList.remove('hidden');
-        $('promptTitle').textContent = '⚡ 长按 E 启动发电机';
-        $('promptHint').textContent = '启动后会引来全街区的丧尸，守住 30 秒';
-        if (input.loot) {
-          obj.progress += dt / 1.4;
-          run.noise = Math.min(100, run.noise + 10 * dt);
-          if (obj.progress >= 1) {
-            obj.started = true;
-            obj.progress = 0;
-            obj.timer = 30;
-            obj.spawnT = 0;
-            spawnWave(3, rand(300, 420));
-            toast('发电机启动！守住 30 秒', 'bad');
-            Sound.alarm();
-          }
-        } else {
-          obj.progress = Math.max(0, obj.progress - dt * 1.5);
-        }
-        $('promptBarFill').style.width = `${clamp(obj.progress * 100, 0, 100)}%`;
-      }
-    } else {
-      if (d < 175) {
-        obj.timer = Math.max(0, obj.timer - dt);
-        obj.progress = 1 - obj.timer / 30;
-        obj.spawnT -= dt;
-        if (obj.spawnT <= 0) {
-          obj.spawnT = 6;
-          spawnWave(2, rand(260, 400));
-          run.noise = Math.min(100, run.noise + 8);
-        }
-      } else {
-        run.objPrompt = true;
-        const promptEl = $('centerPrompt');
-        promptEl.classList.remove('hidden');
-        $('promptTitle').textContent = '⚡ 回到发电机旁边';
-        $('promptHint').textContent = `坚守进度暂停 · 剩余 ${Math.ceil(obj.timer)} 秒`;
-      }
-      if (obj.timer <= 0) completeObjective();
-    }
     return;
   }
 
@@ -4134,7 +4004,6 @@ function startRun(zoneId, opts) {
     mode: 'car', doors: [], interior: null, pbullets: [], pack: [],
     stuckT: 0, stuckBoost: 0,
     biteT: 0, biteContact: null, biteEnemy: null, biteLost: 0, pounce: null, biteSoundT: 0,
-    slowmo: 0, ammoInit: false, headshots: 0, soundRings: [], eventCD: 0, blackoutT: 0, audioT: 0,
     player: { x: 0, y: 0, angle: 0, hp: 100, ammo: 24, noise: 0, fireCd: 0, hitFlash: 0, stepT: 0, moveT: 0, crouch: false, sprint: false },
     /* v0.4 */
     objective: null, forcedObjective: opts.objective || null,
@@ -4158,7 +4027,7 @@ function startRun(zoneId, opts) {
   run.player.y = run.car.y;
   run.player.angle = run.car.angle;
 
-  document.body.classList.remove('foot', 'interior', 'slowmo');
+  document.body.classList.remove('foot', 'interior');
   ['footHud', 'btnContext', 'interiorTag'].forEach(id => { const el = $(id); if (el) el.classList.add('hidden'); });
   const mm = $('minimap'); if (mm) mm.style.display = '';
 
@@ -4193,15 +4062,9 @@ function startRun(zoneId, opts) {
 
 function loop(now) {
   if (!run || !run.active) return;
-  const rawDt = clamp((now - lastT) / 1000, 0.0001, 0.05);
+  const dt = clamp((now - lastT) / 1000, 0.0001, 0.05);
   lastT = now;
   if (!run.paused) {
-    let dt = rawDt;
-    if (run.slowmo > 0) {
-      run.slowmo = Math.max(0, run.slowmo - rawDt);
-      dt = rawDt * 0.28;
-      if (run.slowmo <= 0) document.body.classList.remove('slowmo');
-    }
     if (run.mode === 'interior') updateInterior(dt);
     else if (run.mode === 'foot') updateFoot(dt);
     else updateRun(dt);
@@ -4573,16 +4436,11 @@ function killEnemy(e) {
   run.enemies.splice(idx, 1);
   run.kills++;
   Sound.hit();
-  const overkill = run.zone.tier <= 2 && (run.stats.maxHp >= 140 || run.weapon !== 'mg');
-  if (overkill) {
-    Sound.burst(0.2, 0.12, 600);
-    Sound.tone(70, 0.16, 'sawtooth', 0.08, 38);
-  }
-  run.cam.shake = Math.max(run.cam.shake, e.type === 'elite' ? 0.5 : overkill ? 0.28 : 0.12);
-  const n = e.type === 'elite' ? 22 : overkill ? 16 : 9;
+  run.cam.shake = Math.max(run.cam.shake, e.type === 'elite' ? 0.5 : 0.12);
+  const n = e.type === 'elite' ? 22 : 9;
   for (let k = 0; k < n; k++) {
-    const a = rand(0, 6.28), s = rand(30, e.type === 'elite' ? 190 : overkill ? 170 : 120);
-    run.particles.push({ x: e.x, y: e.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(0.3, 0.7), max: 0.7, size: rand(2, overkill ? 6 : 5), color: k % 4 === 0 ? '#7f1d1d' : '#b91c1c', kind: 'blood' });
+    const a = rand(0, 6.28), s = rand(30, e.type === 'elite' ? 190 : 120);
+    run.particles.push({ x: e.x, y: e.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(0.3, 0.7), max: 0.7, size: rand(2, 5), color: k % 4 === 0 ? '#7f1d1d' : '#b91c1c', kind: 'blood' });
   }
   dropKillScrap(e);
   if (e.type === 'elite') {
@@ -4806,45 +4664,22 @@ function updateEnemies(dt, onFoot) {
   const car = run.car;
   const target = onFoot ? run.player : car;
   const st = run.stats;
-  const aggroR = 250 + run.noise * 1.5;
+  const aggroR = 280 + run.noise * 2.2;
   const speed = onFoot ? 0 : Math.hypot(car.vx, car.vy);
 
   for (let i = run.enemies.length - 1; i >= 0; i--) {
     const e = run.enemies[i];
     e.biting = false;
-    e.stagger = Math.max(0, (e.stagger || 0) - dt);
-    e.alertFlash = Math.max(0, (e.alertFlash || 0) - dt);
     if (e.hitFlash > 0) e.hitFlash -= dt;
     const dx = target.x - e.x, dy = target.y - e.y;
     const d = Math.hypot(dx, dy) || 1;
     const ang = Math.atan2(dy, dx);
 
     if (e.type === 'walker' || e.type === 'runner' || e.type === 'elite') {
-      if (!e.alerted && d < (e.type === 'runner' ? 430 : aggroR)) {
-        e.alerted = true;
-        e.alertFlash = 0.8;
-      }
-      if (e.alerted && run.noise > 82) e.enraged = true;
-      if (e.alerted) {
-        e.losCheck = (e.losCheck || 0) - dt;
-        if (e.losCheck <= 0) {
-          e.losCheck = 0.22;
-          if (hasLOS(e, target, run.obstacles)) e.losT = 0;
-          else {
-            e.losT = (e.losT || 0) + 0.22;
-            if (e.losT > 3.2 && d > 280) {
-              e.alerted = false;
-              e.losT = 0;
-              e.alertFlash = 0;
-              e.wander = rand(0, 6.28);
-            }
-          }
-        }
-      }
+      if (!e.alerted && d < (e.type === 'runner' ? 520 : aggroR)) e.alerted = true;
       if (e.alerted) {
         e.angle = lerp(e.angle, ang, 1 - Math.pow(0.001, dt * 3));
-        const chaseSp = e.type === 'runner' ? 208 : 198;
-        const sp = chaseSp * (e.enraged ? 1.12 : 1) * (e.stagger > 0 ? 0.35 : 1);
+        const sp = e.speed * (1 + Math.min(0.5, run.noise / 220));
         e.vx = Math.cos(ang) * sp;
         e.vy = Math.sin(ang) * sp;
       } else {
@@ -4966,14 +4801,6 @@ function updateEnemies(dt, onFoot) {
       }
     }
   }
-}
-
-function hasLOS(a, b, rects) {
-  for (const r of rects) {
-    if (r.type === 'lot' || r.low) continue;
-    if (segmentHitsRect(a.x, a.y, b.x, b.y, r)) return false;
-  }
-  return true;
 }
 
 function updateLoot(dt) {
@@ -5187,12 +5014,6 @@ function updateHUD(dt) {
       pct = 1 - obj.hp / obj.maxHp;
       desc = obj.done ? '路障已摧毁' : `路障耐久 ${Math.ceil(obj.hp)} / ${obj.maxHp}`;
       $('objTimer').textContent = '';
-    } else if (obj.type === 'defend') {
-      pct = obj.started ? 1 - obj.timer / 30 : obj.progress;
-      desc = obj.started
-        ? `守住发电机 ${Math.ceil(obj.timer)} 秒 · 待在圈内`
-        : `距离 ${Math.round(dist(ap.x, ap.y, obj.x, obj.y) / 8)}m · 长按 E 启动`;
-      $('objTimer').textContent = obj.started ? fmtTime(obj.timer) : '';
     } else {
       pct = obj.progress;
       desc = obj.done ? '目标完成 · 去撤离点' : `距离 ${Math.round(dist(ap.x, ap.y, obj.x, obj.y) / 8)}m · 长按 E`;
@@ -5274,8 +5095,7 @@ function endRun(success, opts) {
   if (rafId) cancelAnimationFrame(rafId);
   rafId = 0;
   Sound.engine(0, false);
-  Sound.setTension('safe');
-  document.body.classList.remove('foot', 'interior', 'slowmo');
+  document.body.classList.remove('foot', 'interior');
   ['footHud', 'btnContext', 'interiorTag'].forEach(id => { const el = $(id); if (el) el.classList.add('hidden'); });
   $('pauseModal').classList.add('hidden');
   $('upgradeModal').classList.add('hidden');
@@ -5771,11 +5591,8 @@ function exitCar() {
   if (!p.hp || p.hp <= 0) p.hp = 100;
   p.weapon = state.sidearm && SIDEARMS[state.sidearm] ? state.sidearm : 'pistol';
   const gs = gunStats(p.weapon);
-  if (!run.ammoInit) {
-    p.ammo = gs.mag;
-    p.reserve = gs.reserve;
-    run.ammoInit = true;
-  }
+  p.ammo = gs.mag;
+  p.reserve = gs.reserve;
   p.reloading = false;
   p.reloadT = 0;
   p.noise = 0;
@@ -5820,20 +5637,11 @@ function transferPack() {
 function enterCar() {
   if (!run || run.mode !== 'foot' || !nearCar()) return;
   transferPack();
-  const chased = run.biteT > 0.25 || run.enemies.some(e => e.alerted && dist(e.x, e.y, run.player.x, run.player.y) < 580);
   run.mode = 'car';
   run.biteT = 0;
   run.biteContact = null;
   run.pounce = null;
   run.player.pinned = false;
-  Sound.doorSlam();
-  Sound.setTension('safe');
-  if (chased) {
-    run.slowmo = 0.55;
-    document.body.classList.add('slowmo');
-    Sound.engineRev();
-    toast('极限上车！', 'ok');
-  }
   document.body.classList.remove('foot', 'interior');
   $('footHud').classList.add('hidden');
   $('btnContext').classList.add('hidden');
@@ -6012,7 +5820,6 @@ function enterInterior(door) {
   $('missionIntro').classList.add('hidden');
   clearTimeout(showMissionIntro._t);
   Sound.ui();
-  if (Math.random() < 0.18) maybeScavengeEvent();
   toast('进屋了。蹲下（Ctrl）压脚步；锁着的门按 E 撬锁。', 'warn');
 }
 
@@ -6100,7 +5907,6 @@ function movePlayer(dt, indoor) {
       p.stepT = crouch ? 0.72 : sprint ? 0.27 : 0.45;
       p.noise = Math.min(100, p.noise + (crouch ? 1 : sprint ? 9 : 4));
       Sound.footstep(crouch ? 'crouch' : sprint ? 'run' : 'walk');
-      if (sprint) pushSoundRing('noise');
       if (indoor) { checkGlass(p); checkCans(p); }
     }
   }
@@ -6115,7 +5921,6 @@ function checkGlass(p) {
     if (dist(p.x, p.y, g.x, g.y) < 16) {
       g.broken = true;
       p.noise = 100;
-      pushSoundRing('shot');
       Sound.crash();
       toast('踩碎玻璃！整栋楼都听见了', 'bad');
       for (const z of it.zombies) z.alerted = true;
@@ -6134,7 +5939,6 @@ function checkCans(p) {
     if (dist(p.x, p.y, c.x, c.y) < 14) {
       c.broken = true;
       p.noise = Math.min(100, p.noise + 34);
-      pushSoundRing('noise');
       Sound.tone(520, 0.09, 'square', 0.045, 260);
       toast('踢翻易拉罐 —— 附近的东西醒了', 'warn');
       for (const z of it.zombies) {
@@ -6200,7 +6004,6 @@ function firePistol() {
   p.ammo--;
   p.fireCd = w.cd;
   p.noise = Math.min(100, p.noise + w.noise);
-  pushSoundRing('shot');
   const quiet = w.noise < 20;
   Sound.tone(w.id === 'shotgun' ? 95 : w.id === 'rifle' ? 190 : 240, w.id === 'rifle' ? 0.055 : 0.10, 'sawtooth', quiet ? 0.035 : w.id === 'shotgun' ? 0.10 : 0.07, w.id === 'shotgun' ? 45 : 80);
   const bx = p.x + Math.cos(p.angle) * 14;
@@ -6241,24 +6044,10 @@ function updatePlayerBullets(dt, indoor) {
       for (let j = list.length - 1; j >= 0; j--) {
         const e = list[j];
         if (dist(b.x, b.y, e.x, e.y) < e.radius + 5) {
-          const sc = e.type === 'elite' ? 1.75 : e.type === 'runner' ? 0.85 : 1;
-          const hx = e.x + Math.cos(e.angle) * 8.5 * sc;
-          const hy = e.y + Math.sin(e.angle) * 8.5 * sc;
-          const head = dist(b.x, b.y, hx, hy) < 4.2 * sc;
-          e.hp -= b.dmg * (head ? 1 : 0.28);
-          e.stagger = 0.4;
-          e.hitFlash = 0.15;
+          e.hp -= b.dmg;
+          e.hitFlash = 0.12;
           e.alerted = true;
-          e.alertFlash = 0.5;
-          if (head) {
-            run.headshots = (run.headshots || 0) + 1;
-            Sound.headshot();
-            for (let k = 0; k < 9; k++) run.particles.push({ x: hx, y: hy, vx: rand(-110, 110), vy: rand(-110, 110), life: rand(0.3, 0.6), max: 0.6, size: 2.4, color: '#b91c1c', kind: 'blood' });
-            run.cam.shake = Math.max(run.cam.shake, 0.18);
-          } else {
-            Sound.hit();
-            for (let k = 0; k < 3; k++) run.particles.push({ x: e.x, y: e.y, vx: rand(-70, 70), vy: rand(-70, 70), life: 0.25, max: 0.25, size: 1.8, color: '#b91c1c', kind: 'blood' });
-          }
+          for (let k = 0; k < 4; k++) run.particles.push({ x: e.x, y: e.y, vx: rand(-80, 80), vy: rand(-80, 80), life: 0.3, max: 0.3, size: 2, color: '#b91c1c', kind: 'blood' });
           if (e.hp <= 0) {
             if (indoor) {
               list.splice(j, 1);
@@ -6269,6 +6058,8 @@ function updatePlayerBullets(dt, indoor) {
             } else {
               killEnemy(e);
             }
+            dead = true;
+            break;
           }
           dead = true;
           break;
@@ -6366,81 +6157,6 @@ function updatePounce(dt) {
   if (po.t >= po.dur) endRun(false, { reason: 'devoured' });
 }
 
-function updateAudioTension(dt) {
-  run.audioT = (run.audioT || 0) - dt;
-  if (run.audioT > 0) return;
-  run.audioT = 0.28;
-  if (!run || run.finished) { Sound.setTension('safe'); return; }
-  if (run.pounce) { Sound.setTension('chase'); return; }
-  if (run.mode === 'car') { Sound.setTension('safe'); return; }
-  const p = run.player;
-  const list = run.mode === 'interior' ? run.interior.zombies : run.enemies;
-  let chase = false, alert = false;
-  for (const e of list) {
-    if (!e.alerted) continue;
-    const d = dist(e.x, e.y, p.x, p.y);
-    if (d < 430) chase = true;
-    else if (d < 820) alert = true;
-  }
-  if (run.biteT > 0.3) chase = true;
-  if (!chase && run.noise > 55) alert = true;
-  Sound.setTension(chase ? 'chase' : alert ? 'alert' : 'safe');
-}
-
-function pushSoundRing(kind) {
-  if (!run || !run.player) return;
-  run.soundRings.push({ x: run.player.x, y: run.player.y, t: 0, max: kind === 'shot' ? 0.75 : 0.55, kind: kind || 'noise' });
-  if (run.soundRings.length > 14) run.soundRings.shift();
-}
-
-function updateSoundRings(dt) {
-  if (!run.soundRings) return;
-  for (let i = run.soundRings.length - 1; i >= 0; i--) {
-    const r = run.soundRings[i];
-    r.t += dt;
-    if (r.t >= r.max) run.soundRings.splice(i, 1);
-  }
-}
-
-function drawSoundRings() {
-  if (!run || !run.soundRings || !run.soundRings.length) return;
-  const z = run.cam.zoom || 1;
-  for (const r of run.soundRings) {
-    const p = r.t / r.max;
-    const rad = (14 + p * 230) * z;
-    const sx = (r.x - run.cam.x) * z + CW / 2 + (run.cam.shakeX || 0);
-    const sy = (r.y - run.cam.y) * z + CH / 2 + (run.cam.shakeY || 0);
-    ctx.strokeStyle = r.kind === 'shot' ? `rgba(255,120,90,${(1 - p) * 0.5})` : `rgba(255,214,150,${(1 - p) * 0.35})`;
-    ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.arc(sx, sy, rad, 0, 6.283); ctx.stroke();
-  }
-}
-
-function maybeScavengeEvent() {
-  if (!run || run.eventCD > 0) return;
-  if (Math.random() > 0.14) return;
-  run.eventCD = 26;
-  const r = Math.random();
-  if (r < 0.36) {
-    run.purge = Math.max(30, run.purge - 90);
-    toast('📻 军方提前轰炸！倒计时 -90 秒', 'bad');
-    Sound.alarm();
-  } else if (r < 0.72) {
-    run.blackoutT = 14;
-    toast('街区停电，手电变暗了', 'warn');
-    Sound.error();
-  } else if (run.interior) {
-    const it = run.interior;
-    it.zombies.push({
-      x: it.start.x + rand(-30, 30), y: it.start.y - 40, angle: rand(0, 6.28),
-      hp: 46, maxHp: 46, speed: 74, radius: 13, dmg: 11,
-      hitFlash: 0, alerted: true, wander: rand(0, 6.28), type: 'walker'
-    });
-    toast('尸潮暴动！有东西冲进来了', 'bad');
-    Sound.zombie('alert', 0, 0.5);
-  }
-}
-
 function updateFoot(dt) {
   const p = run.player;
   if (run.pounce) { updatePounce(dt); updateHUD(dt); return; }
@@ -6464,10 +6180,6 @@ function updateFoot(dt) {
   updateFootLoot(dt);
   updatePickups(dt);
   updateParticles(dt);
-  updateSoundRings(dt);
-  updateAudioTension(dt);
-  if (run.blackoutT > 0) run.blackoutT = Math.max(0, run.blackoutT - dt);
-  if (run.eventCD > 0) run.eventCD = Math.max(0, run.eventCD - dt);
   updateFootCamera(dt);
   aimPlayer();
   updateHUD(dt);
@@ -6497,10 +6209,6 @@ function updateInterior(dt) {
   updatePlayerBullets(dt, true);
   updateInteriorLoot(dt);
   updateParticles(dt);
-  updateSoundRings(dt);
-  updateAudioTension(dt);
-  if (run.blackoutT > 0) run.blackoutT = Math.max(0, run.blackoutT - dt);
-  if (run.eventCD > 0) run.eventCD = Math.max(0, run.eventCD - dt);
   updateFootCamera(dt);
   aimPlayer();
   updateHUD(dt);
@@ -6521,39 +6229,16 @@ function updateInteriorZombies(dt) {
   for (let i = it.zombies.length - 1; i >= 0; i--) {
     const z = it.zombies[i];
     z.biting = false;
-    z.stagger = Math.max(0, (z.stagger || 0) - dt);
-    z.alertFlash = Math.max(0, (z.alertFlash || 0) - dt);
     if (z.hitFlash > 0) z.hitFlash -= dt;
     const d = dist(p.x, p.y, z.x, z.y) || 1;
     const ang = Math.atan2(p.y - z.y, p.x - z.x);
     if (!z.alerted) {
-      if (d < 110 + p.noise * 2.4 || (p.noise > 45 && d < 330)) {
-        z.alerted = true;
-        z.alertFlash = 0.8;
-      }
-    }
-    if (z.alerted && run.noise > 82) z.enraged = true;
-    if (z.alerted) {
-      z.losCheck = (z.losCheck || 0) - dt;
-      if (z.losCheck <= 0) {
-        z.losCheck = 0.22;
-        if (hasLOS(z, p, it.walls)) z.losT = 0;
-        else {
-          z.losT = (z.losT || 0) + 0.22;
-          if (z.losT > 2.6 && d > 190) {
-            z.alerted = false;
-            z.losT = 0;
-            z.alertFlash = 0;
-            z.wander = rand(0, 6.28);
-          }
-        }
-      }
+      if (d < 110 + p.noise * 2.4 || (p.noise > 45 && d < 330)) z.alerted = true;
     }
     if (z.alerted) {
       z.angle = lerp(z.angle, ang, 1 - Math.pow(0.001, dt * 4));
-      const sp = 196 * (z.enraged ? 1.12 : 1) * (z.stagger > 0 ? 0.35 : 1);
-      z.x += Math.cos(ang) * sp * dt;
-      z.y += Math.sin(ang) * sp * dt;
+      z.x += Math.cos(ang) * z.speed * dt;
+      z.y += Math.sin(ang) * z.speed * dt;
     } else {
       z.wander += dt * 0.6;
       z.x += Math.cos(z.wander) * 8 * dt;
@@ -6645,21 +6330,15 @@ function updateInteriorLoot(dt) {
       $('promptTitle').textContent = `${input.touch ? '长按「搜刮」' : '按住 E'} 搜刮：${item.icon} ${item.name}`;
       $('promptHint').textContent = `背包 ${run.pack.length}/${PACK_CAP} · 价值 💰${item.value}`;
       if (input.loot) {
-        if (p.moving) {
-          near.progress = Math.max(0, near.progress - dt * 2);
-          $('promptHint').textContent = '必须站定才能搜刮 —— 移动会中断';
-        } else {
-          near.progress += dt / 1.6;
-          p.noise = Math.min(100, p.noise + 3 * dt);
-          if (near.progress >= 1) {
-            near.taken = true;
-            run.pack.push(near.itemId);
-            Sound.loot();
-            toast(`背包：${item.icon} ${item.name}`, 'ok');
-            near.progress = 0;
-            if (Math.random() < 0.18) maybeScavengeEvent();
-            if (run.pack.length >= PACK_CAP) toast('背包满了，该撤了', 'warn');
-          }
+        near.progress += dt / 1.6;
+        p.noise = Math.min(100, p.noise + 3 * dt);
+        if (near.progress >= 1) {
+          near.taken = true;
+          run.pack.push(near.itemId);
+          Sound.loot();
+          toast(`背包：${item.icon} ${item.name}`, 'ok');
+          near.progress = 0;
+          if (run.pack.length >= PACK_CAP) toast('背包满了，该撤了', 'warn');
         }
       } else {
         near.progress = Math.max(0, near.progress - dt * 1.5);
@@ -7158,7 +6837,6 @@ function renderInteriorWorld() {
 
   drawInteriorLighting();
   drawAimTrace();
-  drawSoundRings();
   if (run.pounce) drawPounceEntity();
   drawSurvivalOverlay();
   drawInteriorReticle();
@@ -7301,7 +6979,7 @@ function drawInteriorLighting() {
   const p = run.player, z = run.cam.zoom || 1;
   const sx = (p.x - run.cam.x) * z + CW / 2;
   const sy = (p.y - run.cam.y) * z + CH / 2;
-  const R = Math.min(CW, CH) * 0.62 * (run.blackoutT > 0 ? 0.72 : 1);
+  const R = Math.min(CW, CH) * 0.62;
   const Rw = R / z;
   const spread = 0.66;
   const walls = run.interior.walls;
@@ -7358,7 +7036,7 @@ function drawInteriorLighting() {
     for (const q of cone) ctx.lineTo(q.x, q.y);
     ctx.closePath();
     ctx.clip('evenodd');
-    ctx.fillStyle = 'rgba(3,2,2,.985)';
+    ctx.fillStyle = 'rgba(3,2,2,.9)';
     ctx.fillRect(0, 0, CW, CH);
     ctx.restore();
     return;
@@ -7371,7 +7049,7 @@ function drawInteriorLighting() {
   const m = interiorMaskCtx;
   m.setTransform(DPR, 0, 0, DPR, 0, 0);
   m.clearRect(0, 0, CW, CH);
-  m.fillStyle = 'rgba(3,2,2,.985)';
+  m.fillStyle = 'rgba(3,2,2,.9)';
   m.fillRect(0, 0, CW, CH);
   m.globalCompositeOperation = 'destination-out';
 
@@ -7782,7 +7460,6 @@ function renderRun() {
 
   drawWeather();
   drawSpeedLines();
-  drawSoundRings();
   drawSurvivalOverlay();
 }
 
@@ -8099,29 +7776,6 @@ function drawObjective(left, right, top, bottom) {
     ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(-46, -24, 92, 5);
     ctx.fillStyle = '#f0525c'; ctx.fillRect(-46, -24, 92 * hpR, 5);
     ctx.restore();
-  } else if (obj.type === 'defend') {
-    ctx.save();
-    ctx.translate(obj.x, obj.y);
-    if (obj.started) {
-      ctx.strokeStyle = `rgba(74,222,128,${0.25 + pulse * 0.25})`;
-      ctx.lineWidth = 3;
-      ctx.setLineDash([12, 16]);
-      ctx.beginPath(); ctx.arc(0, 0, 150, 0, 6.283); ctx.stroke();
-      ctx.setLineDash([]);
-    }
-    ctx.fillStyle = '#2f2a24';
-    rrect(-20, -15, 40, 30, 3); ctx.fill();
-    ctx.strokeStyle = '#15120f'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = obj.started ? '#d9a13a' : '#5a4a32';
-    ctx.fillRect(-14, -10, 28, 13);
-    ctx.fillStyle = '#1a1410';
-    ctx.font = 'bold 12px "Segoe UI",sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('⚡', 0, 1);
-    ctx.fillStyle = obj.started ? '#4ade80' : '#f05050';
-    ctx.beginPath(); ctx.arc(13, 10, 2.6, 0, 6.283); ctx.fill();
-    ctx.strokeStyle = '#1a1410'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(20, 6); ctx.lineTo(28, 6); ctx.lineTo(28, 16); ctx.stroke();
-    ctx.restore();
   }
   // label
   ctx.font = 'bold 11px "Segoe UI",sans-serif';
@@ -8262,10 +7916,6 @@ function drawZombie(e) {
   // shadow
   ctx.fillStyle = 'rgba(0,0,0,.34)';
   ctx.beginPath(); ctx.ellipse(1.5, 2.5, 12 * sc, 9 * sc, 0, 0, 6.283); ctx.fill();
-  if (e.enraged) {
-    ctx.fillStyle = 'rgba(240,40,40,.14)';
-    ctx.beginPath(); ctx.arc(0, 0, 19 * sc, 0, 6.283); ctx.fill();
-  }
   ctx.rotate(e.angle);
   const swing = Math.sin(phase) * 4 * sc;
   // legs
@@ -8320,14 +7970,6 @@ function drawZombie(e) {
     ctx.globalCompositeOperation = 'source-over';
   }
   ctx.restore();
-  if (e.alertFlash > 0) {
-    ctx.save();
-    ctx.fillStyle = '#ff5050';
-    ctx.font = 'bold 16px "Segoe UI",sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('!', e.x, e.y - 24 * sc);
-    ctx.restore();
-  }
   if (e.hp < e.maxHp) hpBar(e.x, e.y - 19 * sc, 20 * sc, e.hp / e.maxHp, e.type === 'elite' ? '#f87171' : '#a3e635');
 }
 
