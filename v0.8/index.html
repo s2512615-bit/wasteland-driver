@@ -1755,7 +1755,6 @@ const Sound = {
   ctx: null, master: null, engineGain: null, filter: null, osc: [], noiseBuf: null, enabled: true, ready: false,
   musicOn: false, musicGain: null, musicNodes: [], musicTimer: 0,
   tension: 'safe', chaseGain: null, heartTimer: 0, heartAcc: 0,
-  lx: 0, ly: 0, la: 0, listenerSet: false,
   _lastUi: 0, _lastHover: 0, _lastZ: 0, _lastBite: 0,
   init() {
     if (this.ready) {
@@ -1821,48 +1820,7 @@ const Sound = {
     }
     return this.master;
   },
-  setListener(x, y, angle) {
-    this.lx = x; this.ly = y; this.la = angle;
-    if (!this.ctx || !this.ctx.listener) return;
-    try {
-      const l = this.ctx.listener;
-      if (l.positionX) {
-        l.positionX.value = 0; l.positionY.value = 0; l.positionZ.value = 0;
-        l.forwardX.value = Math.cos(angle); l.forwardY.value = 0; l.forwardZ.value = Math.sin(angle);
-        l.upX.value = 0; l.upY.value = 1; l.upZ.value = 0;
-      } else if (l.setPosition) {
-        l.setPosition(0, 0, 0);
-        l.setOrientation(Math.cos(angle), 0, Math.sin(angle), 0, 1, 0);
-      }
-      this.listenerSet = true;
-    } catch (e) {}
-  },
-  _spatial(pan, x, y, occluded) {
-    if (!this.ctx) return this.master;
-    if (x == null || y == null || !this.ctx.createPanner || !this.listenerSet) return this._out(pan);
-    try {
-      const p = this.ctx.createPanner();
-      p.panningModel = 'HRTF';
-      p.distanceModel = 'inverse';
-      p.refDistance = 90;
-      p.maxDistance = 900;
-      p.rolloffFactor = 1.1;
-      const dx = x - this.lx, dz = y - this.ly;
-      if (p.positionX) {
-        p.positionX.value = dx; p.positionY.value = 0; p.positionZ.value = dz;
-      } else if (p.setPosition) p.setPosition(dx, 0, dz);
-      if (occluded) {
-        const f = this.ctx.createBiquadFilter();
-        f.type = 'lowpass'; f.frequency.value = 650;
-        const g = this.ctx.createGain(); g.gain.value = 0.5;
-        p.connect(f); f.connect(g); g.connect(this.master);
-        return g;
-      }
-      p.connect(this.master);
-      return p;
-    } catch (e) { return this._out(pan); }
-  },
-  noise(dur, vol, cutoff, pan, out) {
+  noise(dur, vol, cutoff, pan) {
     if (!this.ready || !this.enabled || !this.noiseBuf) return;
     try {
       const t = this.ctx.currentTime;
@@ -1871,7 +1829,7 @@ const Sound = {
       const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cutoff || 900;
       g.gain.setValueAtTime(vol || 0.12, t);
       g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-      src.connect(f); f.connect(g); g.connect(out || this._out(pan));
+      src.connect(f); f.connect(g); g.connect(this._out(pan));
       src.start(t); src.stop(t + dur + 0.02);
     } catch (e) {}
   },
@@ -1936,12 +1894,12 @@ const Sound = {
       this.tone(78, 0.055, 'sine', 0.03, 60);
     }
   },
-  zombie(kind, pan, vol, x, y, occluded) {
+  zombie(kind, pan, vol) {
     if (!this.ready || !this.enabled) return;
     const now = performance.now();
     if (now - this._lastZ < 90) return;
     this._lastZ = now;
-    const out = this._spatial(pan, x, y, occluded);
+    const out = this._out(pan);
     try {
       const t = this.ctx.currentTime;
       const o = this.ctx.createOscillator(); o.type = 'sawtooth';
@@ -1960,14 +1918,13 @@ const Sound = {
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       o.connect(f); f.connect(g); g.connect(out);
       o.start(t); lfo.start(t); o.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
-      if (kind === 'alert') this.noise(0.1, v * 0.22, 900, pan, out);
+      if (kind === 'alert') this.noise(0.1, v * 0.22, 900, pan);
     } catch (e) {}
   },
-  zombieStep(pan, vol, fast, x, y, occluded) {
+  zombieStep(pan, vol, fast) {
     if (!this.ready || !this.enabled) return;
     const v = Math.max(0.01, vol || 0.1) * (fast ? 1.35 : 0.8);
-    const out = this._spatial(pan, x, y, occluded);
-    this.noise(0.07, v * 0.55, 480, pan, out);
+    this.noise(0.07, v * 0.55, 480, pan);
     try {
       const t = this.ctx.currentTime;
       const o = this.ctx.createOscillator(); o.type = 'sine';
@@ -1977,19 +1934,18 @@ const Sound = {
       g.gain.setValueAtTime(0.0001, t);
       g.gain.exponentialRampToValueAtTime(v * 0.7, t + 0.01);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
-      o.connect(g); g.connect(out);
+      o.connect(g); g.connect(this._out(pan));
       o.start(t); o.stop(t + 0.12);
     } catch (e) {}
   },
-  bite(pan, vol, x, y) {
+  bite(pan, vol) {
     if (!this.ready || !this.enabled) return;
     const now = performance.now();
     if (now - this._lastBite < 300) return;
     this._lastBite = now;
     const v = Math.max(0.02, vol || 0.2);
-    const out = this._spatial(pan, x, y, false);
-    this.noise(0.08, v * 0.9, 600, pan, out);
-    this.noise(0.12, v * 0.6, 380, pan, out);
+    this.noise(0.08, v * 0.9, 600, pan);
+    this.noise(0.12, v * 0.6, 380, pan);
     this.tone(88, 0.1, 'sawtooth', v * 0.25, 55);
   },
   pounce() {
@@ -2016,12 +1972,6 @@ const Sound = {
   headshot() {
     this.tone(160, 0.12, 'square', 0.10, 60);
     this.noise(0.14, 0.09, 1500);
-  },
-  scratch(pan, vol, x, y, occluded) {
-    const v = Math.max(0.02, vol || 0.2);
-    const out = this._spatial(pan, x, y, occluded);
-    this.noise(0.14, v * 0.7, 900, pan, out);
-    this.tone(135, 0.12, 'triangle', v * 0.25, 70);
   },
   heartbeat() {
     if (!this.musicOn || !this.enabled || !this.musicGain) return;
@@ -4278,7 +4228,6 @@ function updateRun(dt) {
   const st = run.stats;
   run.time += dt;
   run.weatherT += dt;
-  Sound.setListener(car.x, car.y, car.angle);
 
   if (!tickPurge(dt)) return;
 
@@ -5767,23 +5716,6 @@ function nearestLockedDoor() {
   return best;
 }
 
-function breakDoor(door) {
-  if (!run || !run.interior || !door || !door.locked) return;
-  door.locked = false;
-  door.open = true;
-  door.broken = true;
-  const it = run.interior;
-  it.walls = it.walls.filter(w => !(w.type === 'door' && w.door === door));
-  const f = it.floors[it.floor];
-  if (f) f.walls = it.walls;
-  for (const z of it.zombies) {
-    if (dist(z.x, z.y, door.x, door.y) < 520) z.alerted = true;
-  }
-  run.noise = 100;
-  Sound.crash();
-  toast(`0${door.unit + 1} 号房门被撞开了！`, 'bad');
-}
-
 function contextInfo() {
   if (!run || run.finished) return null;
   if (run.mode === 'car') {
@@ -5930,26 +5862,17 @@ function makeResidentialFloor(floorIdx) {
   walls.push({ x: 40, y: 40, w: 24, h: H - 80, type: 'wall' });
   walls.push({ x: W - 64, y: 40, w: 24, h: H - 80, type: 'wall' });
 
-  // random floor module: 6 units (3 per side) or 8 units (4 per side)
-  const perRow = Math.random() < 0.5 ? 3 : 4;
-  const uw = perRow === 4 ? 400 : 560;
-  const s = uw / 560;
-  const x0 = 90, uh = 330, gap = 10;
-
+  const x0 = 90, uw = 560, uh = 330, gap = 10;
   for (let row = 0; row < 2; row++) {
     const top = row === 0;
     const uy = top ? 90 : 570;
-    for (let i = 0; i < perRow; i++) {
+    for (let i = 0; i < 3; i++) {
       const ux = x0 + i * (uw + gap);
-      const idx = row * perRow + i;
+      const idx = row * 3 + i;
       const cx = ux + uw / 2;
       const py = top ? uy + 150 : uy + uh - 150;
-      const mirror = Math.random() < 0.5;
-      const vx = ux + uw * (mirror ? 0.38 : 0.62);
+      const vx = ux + uw * 0.62;
       const dw = 64;
-      // X: bedroom side (flips with mirror); B: bath side (opposite)
-      const X = (off, w2) => mirror ? ux + uw - off - (w2 || 0) : ux + off;
-      const B = (off, w2) => mirror ? ux + off : ux + uw - off - (w2 || 0);
 
       if (top) {
         walls.push({ x: ux, y: uy, w: uw, h: 24, type: 'wall' });
@@ -5963,54 +5886,53 @@ function makeResidentialFloor(floorIdx) {
       walls.push({ x: ux, y: uy, w: 24, h: uh, type: 'wall' });
       walls.push({ x: ux + uw - 24, y: uy, w: 24, h: uh, type: 'wall' });
 
-      const g1 = ux + uw * 0.30, g2 = ux + uw * 0.78, gw = Math.max(24, 34 * s);
+      const g1 = ux + uw * 0.30, g2 = ux + uw * 0.78, gw = 34;
       const segs = [[ux + 24, g1 - gw], [g1 + gw, vx - 8], [vx + 8, g2 - gw], [g2 + gw, ux + uw - 24]];
       for (const [a, b] of segs) if (b > a) walls.push({ x: a, y: py, w: b - a, h: 16, type: 'wall' });
       if (top) walls.push({ x: vx, y: uy + 24, w: 16, h: py - uy - 24, type: 'wall' });
       else walls.push({ x: vx, y: py + 16, w: 16, h: uy + uh - 24 - (py + 16), type: 'wall' });
 
-      const door = { x: cx, y: top ? uy + uh - 12 : uy + 12, w: dw, h: 24, top, locked: Math.random() < 0.68, open: false, broken: false, hp: 70, unit: idx };
+      const door = { x: cx, y: top ? uy + uh - 12 : uy + 12, w: dw, h: 24, top, locked: Math.random() < 0.68, open: false, unit: idx };
       const blocker = { x: cx - dw / 2, y: top ? uy + uh - 24 : uy, w: dw, h: 24, type: 'door', door };
       if (door.locked) walls.push(blocker);
       else door.open = true;
       doors.push(door);
 
-      const sofaW = 120 * s, tvW = 74 * s, tableW = 58 * s, bedW = 100 * s;
-      const wardW = 50 * s, nsW = 28 * s, counterW = 96 * s, fridgeW = 42 * s, toiletW = 26 * s;
       if (top) {
-        walls.push(furn(X(50 * s, sofaW), uy + uh - 100, sofaW, 38, 'sofa', true));
-        walls.push(furn(X(190 * s, tvW), uy + uh - 160, tvW, 14, 'tv', true));
-        walls.push(furn(X(80 * s, tableW), uy + uh - 58, tableW, 26, 'table', true));
-        walls.push(furn(X(45 * s, bedW), uy + 42, bedW, 62, 'bed', true));
-        walls.push(furn(X(170 * s, wardW), uy + 30, wardW, 64, 'wardrobe'));
-        walls.push(furn(X(36 * s, nsW), uy + 116, nsW, 28, 'table', true));
-        walls.push(furn(B(30 * s, counterW), uy + 34, counterW, 32, 'counter'));
-        walls.push(furn(B(150 * s, fridgeW), uy + 34, fridgeW, 56, 'fridge'));
-        walls.push(furn(B(40 * s, toiletW), uy + 104, toiletW, 30, 'toilet', true));
-        glass.push({ x: cx - 70 * s, y: uy + uh - 60, broken: false });
-        cans.push({ x: cx + 70 * s + rand(-16, 16), y: uy + uh - 55, broken: false });
-        loots.push(mkLoot(X(120 * s, 0), uy + 125, pick(door.locked ? INTERIOR_LOOT : ['scrap', 'parts', 'electronics', 'canned'])));
-        if (Math.random() < 0.35) loots.push(mkLoot(mirror ? vx - 90 * s : vx + 90 * s, uy + 92, pick(door.locked ? INTERIOR_LOOT : ['scrap', 'parts'])));
-        if (floorIdx === 1 && i === perRow - 1) loots.push(mkLoot(X(250 * s, 0), uy + 70, 'blueprint'));
+        walls.push(furn(ux + 50, uy + uh - 100, 120, 38, 'sofa', true));
+        walls.push(furn(ux + 190, uy + uh - 160, 74, 14, 'tv', true));
+        walls.push(furn(ux + 80, uy + uh - 58, 58, 26, 'table', true));
+        walls.push(furn(ux + 45, uy + 42, 100, 62, 'bed', true));
+        walls.push(furn(ux + 170, uy + 30, 50, 64, 'wardrobe'));
+        walls.push(furn(ux + 36, uy + 116, 28, 28, 'table', true));
+        walls.push(furn(vx + 30, uy + 34, 96, 32, 'counter'));
+        walls.push(furn(vx + 150, uy + 34, 42, 56, 'fridge'));
+        walls.push(furn(vx + 40, uy + 104, 26, 30, 'toilet', true));
+        glass.push({ x: cx - 70, y: uy + uh - 60, broken: false });
+        cans.push({ x: cx + 70 + rand(-18, 18), y: uy + uh - 55, broken: false });
+        loots.push(mkLoot(ux + 120, uy + 125, pick(door.locked ? INTERIOR_LOOT : ['scrap', 'parts', 'electronics', 'canned'])));
+        if (Math.random() < 0.35) loots.push(mkLoot(vx + 90, uy + 92, pick(door.locked ? INTERIOR_LOOT : ['scrap', 'parts'])));
+        if (floorIdx === 1 && idx === 5) loots.push(mkLoot(ux + 250, uy + 70, 'blueprint'));
       } else {
-        walls.push(furn(X(50 * s, sofaW), uy + 52, sofaW, 38, 'sofa', true));
-        walls.push(furn(X(190 * s, tvW), uy + 20, tvW, 14, 'tv', true));
-        walls.push(furn(X(80 * s, tableW), uy + 94, tableW, 26, 'table', true));
-        walls.push(furn(X(45 * s, bedW), uy + uh - 104, bedW, 62, 'bed', true));
-        walls.push(furn(X(170 * s, wardW), uy + uh - 94, wardW, 64, 'wardrobe'));
-        walls.push(furn(X(36 * s, nsW), uy + uh - 144, nsW, 28, 'table', true));
-        walls.push(furn(B(30 * s, counterW), uy + uh - 66, counterW, 32, 'counter'));
-        walls.push(furn(B(150 * s, fridgeW), uy + uh - 90, fridgeW, 56, 'fridge'));
-        walls.push(furn(B(40 * s, toiletW), uy + uh - 134, toiletW, 30, 'toilet', true));
-        glass.push({ x: cx - 70 * s, y: uy + 60, broken: false });
-        cans.push({ x: cx + 70 * s + rand(-16, 16), y: uy + 55, broken: false });
-        loots.push(mkLoot(X(120 * s, 0), uy + uh - 125, pick(door.locked ? INTERIOR_LOOT : ['scrap', 'parts', 'electronics', 'canned'])));
-        if (Math.random() < 0.35) loots.push(mkLoot(mirror ? vx - 90 * s : vx + 90 * s, uy + uh - 92, pick(door.locked ? INTERIOR_LOOT : ['scrap', 'parts'])));
+        walls.push(furn(ux + 50, uy + 52, 120, 38, 'sofa', true));
+        walls.push(furn(ux + 190, uy + 20, 74, 14, 'tv', true));
+        walls.push(furn(ux + 80, uy + 94, 58, 26, 'table', true));
+        walls.push(furn(ux + 45, uy + uh - 104, 100, 62, 'bed', true));
+        walls.push(furn(ux + 170, uy + uh - 94, 50, 64, 'wardrobe'));
+        walls.push(furn(ux + 36, uy + uh - 144, 28, 28, 'table', true));
+        walls.push(furn(vx + 30, uy + uh - 66, 96, 32, 'counter'));
+        walls.push(furn(vx + 150, uy + uh - 90, 42, 56, 'fridge'));
+        walls.push(furn(vx + 40, uy + uh - 134, 26, 30, 'toilet', true));
+        glass.push({ x: cx - 70, y: uy + 60, broken: false });
+        cans.push({ x: cx + 70 + rand(-18, 18), y: uy + 55, broken: false });
+        loots.push(mkLoot(ux + 120, uy + uh - 125, pick(door.locked ? INTERIOR_LOOT : ['scrap', 'parts', 'electronics', 'canned'])));
+        if (Math.random() < 0.35) loots.push(mkLoot(vx + 90, uy + uh - 92, pick(door.locked ? INTERIOR_LOOT : ['scrap', 'parts'])));
+        if (floorIdx === 1 && idx === 4) loots.push(mkLoot(ux + 250, uy + uh - 70, 'blueprint'));
       }
 
       if (idx === 1 || idx === 4 || (floorIdx === 1 && idx === 2)) {
         zombies.push({
-          x: X(240 * s, 0), y: top ? uy + 78 : uy + uh - 78, angle: rand(0, 6.28),
+          x: ux + 240, y: top ? uy + 78 : uy + uh - 78, angle: rand(0, 6.28),
           hp: 46, maxHp: 46, speed: rand(58, 74), radius: 13, dmg: 11,
           hitFlash: 0, alerted: false, wander: rand(0, 6.28), type: 'walker'
         });
@@ -6020,7 +5942,7 @@ function makeResidentialFloor(floorIdx) {
 
   zombies.push({ x: 520, y: 495, angle: rand(0, 6.28), hp: 46, maxHp: 46, speed: 64, radius: 13, dmg: 11, hitFlash: 0, alerted: false, wander: rand(0, 6.28), type: 'walker' });
   zombies.push({ x: 1060, y: 495, angle: rand(0, 6.28), hp: 28, maxHp: 28, speed: 94, radius: 11, dmg: 9, hitFlash: 0, alerted: false, wander: rand(0, 6.28), type: 'walker' });
-  if (floorIdx === 1 || perRow === 4) zombies.push({ x: 1450, y: 495, angle: rand(0, 6.28), hp: 46, maxHp: 46, speed: 62, radius: 13, dmg: 11, hitFlash: 0, alerted: false, wander: rand(0, 6.28), type: 'walker' });
+  if (floorIdx === 1) zombies.push({ x: 1450, y: 495, angle: rand(0, 6.28), hp: 46, maxHp: 46, speed: 62, radius: 13, dmg: 11, hitFlash: 0, alerted: false, wander: rand(0, 6.28), type: 'walker' });
 
   return {
     w: W, h: H, walls, loots, zombies, glass, cans, doors,
@@ -6384,11 +6306,10 @@ function updateEnemyAudio(e, dt, p) {
   if (d > 760) return;
   const pan = clamp((e.x - p.x) / 420, -0.9, 0.9);
   const vol = clamp(1 - d / 760, 0, 1) * 0.45;
-  const occluded = !hasLOS(e, p, run.mode === 'interior' && run.interior ? run.interior.walls : run.obstacles);
   e.voiceT = (e.voiceT == null ? rand(1, 4) : e.voiceT) - dt;
   if (e.voiceT <= 0) {
     e.voiceT = e.alerted ? rand(1.5, 3.2) : rand(4, 8);
-    Sound.zombie(e.alerted ? 'alert' : 'idle', pan, vol, e.x, e.y, occluded);
+    Sound.zombie(e.alerted ? 'alert' : 'idle', pan, vol);
   }
   const sp = Math.hypot(e.vx || 0, e.vy || 0);
   const moving = sp > 16 || (run.mode === 'interior' && e.alerted);
@@ -6396,10 +6317,10 @@ function updateEnemyAudio(e, dt, p) {
     e.stepAudioT = (e.stepAudioT == null ? rand(0.2, 0.6) : e.stepAudioT) - dt;
     if (e.stepAudioT <= 0) {
       e.stepAudioT = e.type === 'runner' ? rand(0.26, 0.38) : rand(0.52, 0.78);
-      Sound.zombieStep(pan, vol, e.type === 'runner', e.x, e.y, occluded);
+      Sound.zombieStep(pan, vol, e.type === 'runner');
     }
   }
-  if (e.biting) Sound.bite(pan, vol, e.x, e.y);
+  if (e.biting) Sound.bite(pan, vol);
 }
 
 function updateBite(dt) {
@@ -6549,7 +6470,6 @@ function updateFoot(dt) {
   if (run.eventCD > 0) run.eventCD = Math.max(0, run.eventCD - dt);
   updateFootCamera(dt);
   aimPlayer();
-  Sound.setListener(run.player.x, run.player.y, run.player.angle);
   updateHUD(dt);
   updateContextButton();
   if (run.finished) return;
@@ -6583,7 +6503,6 @@ function updateInterior(dt) {
   if (run.eventCD > 0) run.eventCD = Math.max(0, run.eventCD - dt);
   updateFootCamera(dt);
   aimPlayer();
-  Sound.setListener(run.player.x, run.player.y, run.player.angle);
   updateHUD(dt);
   updateContextButton();
   if (run.finished) return;
@@ -6614,16 +6533,6 @@ function updateInteriorZombies(dt) {
       }
     }
     if (z.alerted && run.noise > 82) z.enraged = true;
-    let doorTarget = null;
-    if (z.enraged) {
-      let bd = 150;
-      for (const d of it.doors) {
-        if (!d.locked) continue;
-        const dd = dist(z.x, z.y, d.x, d.y);
-        if (dd < bd) { bd = dd; doorTarget = d; }
-      }
-    }
-    const moveAng = doorTarget ? Math.atan2(doorTarget.y - z.y, doorTarget.x - z.x) : ang;
     if (z.alerted) {
       z.losCheck = (z.losCheck || 0) - dt;
       if (z.losCheck <= 0) {
@@ -6640,11 +6549,11 @@ function updateInteriorZombies(dt) {
         }
       }
     }
-    if (z.alerted || doorTarget) {
-      z.angle = lerp(z.angle, moveAng, 1 - Math.pow(0.001, dt * 4));
+    if (z.alerted) {
+      z.angle = lerp(z.angle, ang, 1 - Math.pow(0.001, dt * 4));
       const sp = 204 * (z.enraged ? 1.12 : 1) * (z.stagger > 0 ? 0.35 : 1);
-      z.x += Math.cos(moveAng) * sp * dt;
-      z.y += Math.sin(moveAng) * sp * dt;
+      z.x += Math.cos(ang) * sp * dt;
+      z.y += Math.sin(ang) * sp * dt;
     } else {
       z.wander += dt * 0.6;
       z.x += Math.cos(z.wander) * 8 * dt;
@@ -6656,20 +6565,6 @@ function updateInteriorZombies(dt) {
       for (const w of it.walls) {
         const h = circleRectResolve(z.x, z.y, z.radius, w);
         if (h) { z.x += h.nx * (h.depth + 0.1); z.y += h.ny * (h.depth + 0.1); }
-      }
-    }
-    // enraged zombies smash locked doors
-    if (z.enraged) {
-      for (const d of it.doors) {
-        if (!d.locked) continue;
-        if (dist(z.x, z.y, d.x, d.y) > 56) continue;
-        d.hp -= z.dmg * dt * 1.4;
-        z.scratchT = (z.scratchT || 0) - dt;
-        if (z.scratchT <= 0) {
-          z.scratchT = 0.45;
-          Sound.scratch(clamp((d.x - p.x) / 420, -0.8, 0.8), 0.32, d.x, d.y, false);
-        }
-        if (d.hp <= 0) breakDoor(d);
       }
     }
     if (d < z.radius + 11) {
@@ -7077,20 +6972,6 @@ function drawInteriorDoors(it) {
     const x = d.x, y = d.y, w = d.w;
     ctx.fillStyle = 'rgba(0,0,0,.5)';
     ctx.fillRect(x - w / 2 - 4, y - 14, w + 8, 28);
-    if (d.broken) {
-      ctx.fillStyle = '#0a0806';
-      ctx.fillRect(x - w / 2 + 2, y - 6, w - 4, 12);
-      ctx.strokeStyle = '#4a3524'; ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(x - w / 2, y - 4); ctx.lineTo(x - w / 4, y + 5);
-      ctx.moveTo(x + 2, y - 6); ctx.lineTo(x + 10, y + 6);
-      ctx.moveTo(x + w / 4, y - 5); ctx.lineTo(x + w / 2 - 4, y + 4);
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(248,80,80,.55)';
-      ctx.font = 'bold 9px "Consolas",monospace'; ctx.textAlign = 'center';
-      ctx.fillText(`0${d.unit + 1}`, x, y - 17);
-      continue;
-    }
     if (d.locked) {
       ctx.fillStyle = '#5b4326';
       ctx.fillRect(x - w / 2, y - 5, w, 10);
@@ -7099,11 +6980,6 @@ function drawInteriorDoors(it) {
       ctx.beginPath(); ctx.arc(x, y, 20, 0, 6.283); ctx.fill();
       ctx.fillStyle = '#f05050'; ctx.beginPath(); ctx.arc(x, y, 4, 0, 6.283); ctx.fill();
       ctx.fillStyle = '#2a1a10'; ctx.fillRect(x - 1, y, 2, 4);
-      if (d.hp < 70) {
-        const hr = clamp(d.hp / 70, 0, 1);
-        ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(x - 22, y + 13, 44, 4);
-        ctx.fillStyle = '#ef4444'; ctx.fillRect(x - 22, y + 13, 44 * hr, 4);
-      }
     } else {
       ctx.fillStyle = '#0a0806';
       ctx.fillRect(x - w / 2 + 4, y - 4, w - 8, 8);
