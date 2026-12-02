@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0908">
-<title>废土车手 v0.6</title>
+<title>废土车手 v0.7</title>
 <style>/* ============================================================
    废土车手：市区搜刮 — v0.3 UI
    Self-contained stylesheet. No external fonts / CDN.
@@ -779,7 +779,7 @@ body.interior #objectiveCard{display:none!important}
     <div class="brand">
       <div class="mark" id="brandMark">🚚</div>
       <div>
-        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.6</span></h1>
+        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.7</span></h1>
         <p id="ticker">📻 幸存者电台：军方清城倒计时已经启动，别在外面磨蹭……</p>
       </div>
     </div>
@@ -1744,9 +1744,12 @@ function toast(msg, kind) {
 
 const Sound = {
   ctx: null, master: null, engineGain: null, filter: null, osc: [], noiseBuf: null, enabled: true, ready: false,
+  musicOn: false, musicGain: null, musicNodes: [], musicTimer: 0,
+  _lastUi: 0, _lastHover: 0, _lastZ: 0, _lastBite: 0,
   init() {
     if (this.ready) {
       if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      if (this.enabled && !this.musicOn) this.musicStart();
       return;
     }
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -1770,18 +1773,20 @@ const Sound = {
       this.filter.connect(this.engineGain); this.engineGain.connect(this.master);
       o1.start(); o2.start();
       this.osc = [o1, o2];
-      // noise buffer for crashes / rain-ish texture
-      const len = this.ctx.sampleRate * 0.6;
+      // noise buffer for crashes / wind / footsteps
+      const len = this.ctx.sampleRate * 2;
       this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
       const d = this.noiseBuf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       this.ready = true;
+      this.musicStart();
     } catch (e) { this.ready = false; }
   },
   setEnabled(on) {
     this.enabled = on;
     if (this.master) this.master.gain.value = on ? 0.5 : 0;
     state.audio = on;
+    if (on) this.musicStart(); else this.musicStop();
     saveGame(true);
   },
   engine(ratio, active) {
@@ -1795,6 +1800,30 @@ const Sound = {
     this.osc[1].frequency.setTargetAtTime(f / 2, t, 0.06);
     this.filter.frequency.setTargetAtTime(420 + ratio * 1500, t, 0.08);
   },
+  _out(pan) {
+    if (!this.ctx) return this.master;
+    if (pan && this.ctx.createStereoPanner) {
+      const p = this.ctx.createStereoPanner();
+      p.pan.value = Math.max(-1, Math.min(1, pan));
+      p.connect(this.master);
+      return p;
+    }
+    return this.master;
+  },
+  noise(dur, vol, cutoff, pan) {
+    if (!this.ready || !this.enabled || !this.noiseBuf) return;
+    try {
+      const t = this.ctx.currentTime;
+      const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf;
+      const g = this.ctx.createGain();
+      const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cutoff || 900;
+      g.gain.setValueAtTime(vol || 0.12, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      src.connect(f); f.connect(g); g.connect(this._out(pan));
+      src.start(t); src.stop(t + dur + 0.02);
+    } catch (e) {}
+  },
+  burst(dur, vol, cutoff, pan) { this.noise(dur, vol, cutoff, pan); },
   tone(freq, dur, type, vol, slide) {
     if (!this.ready || !this.enabled) return;
     try {
@@ -1808,19 +1837,6 @@ const Sound = {
       g.gain.exponentialRampToValueAtTime(0.001, t + dur);
       o.connect(g); g.connect(this.master);
       o.start(t); o.stop(t + dur + 0.02);
-    } catch (e) {}
-  },
-  burst(dur, vol, cutoff) {
-    if (!this.ready || !this.enabled || !this.noiseBuf) return;
-    try {
-      const t = this.ctx.currentTime;
-      const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf;
-      const g = this.ctx.createGain();
-      const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cutoff || 900;
-      g.gain.setValueAtTime(vol || 0.12, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-      src.connect(f); f.connect(g); g.connect(this.master);
-      src.start(t); src.stop(t + dur + 0.02);
     } catch (e) {}
   },
   shoot(kind) {
@@ -1837,8 +1853,179 @@ const Sound = {
   alarm() { this.tone(760, 0.14, 'sawtooth', 0.06, 620); setTimeout(() => this.tone(760, 0.14, 'sawtooth', 0.06, 620), 180); },
   explode() { this.burst(0.5, 0.24, 420); this.tone(70, 0.4, 'sawtooth', 0.12, 30); },
   error() { this.tone(140, 0.14, 'square', 0.06, 90); },
-  ui() { this.tone(420, 0.05, 'triangle', 0.04, 520); }
+  ui() {
+    const now = performance.now();
+    if (now - this._lastUi < 35) return;
+    this._lastUi = now;
+    this.tone(420, 0.05, 'triangle', 0.04, 520);
+  },
+  click() {
+    const now = performance.now();
+    if (now - this._lastUi < 35) return;
+    this._lastUi = now;
+    this.tone(540, 0.035, 'square', 0.028, 640);
+  },
+  hover() {
+    const now = performance.now();
+    if (now - this._lastHover < 45) return;
+    this._lastHover = now;
+    this.tone(900, 0.015, 'sine', 0.012, 1100);
+  },
+  pick() { this.tone(760, 0.05, 'triangle', 0.045, 900); },
+  equip() { [420, 620, 840].forEach((f, i) => setTimeout(() => this.tone(f, 0.1, 'triangle', 0.06), i * 80)); },
+  footstep(mode) {
+    if (!this.ready || !this.enabled) return;
+    if (mode === 'crouch') { this.noise(0.05, 0.018, 380); return; }
+    if (mode === 'run') {
+      this.noise(0.09, 0.075, 520);
+      this.tone(58, 0.07, 'sine', 0.05, 42);
+    } else {
+      this.noise(0.07, 0.042, 620);
+      this.tone(78, 0.055, 'sine', 0.03, 60);
+    }
+  },
+  zombie(kind, pan, vol) {
+    if (!this.ready || !this.enabled) return;
+    const now = performance.now();
+    if (now - this._lastZ < 90) return;
+    this._lastZ = now;
+    const out = this._out(pan);
+    try {
+      const t = this.ctx.currentTime;
+      const o = this.ctx.createOscillator(); o.type = 'sawtooth';
+      const base = kind === 'alert' ? 118 : kind === 'pounce' ? 72 : 82;
+      o.frequency.setValueAtTime(base, t);
+      o.frequency.linearRampToValueAtTime(base * (kind === 'alert' ? 1.4 : 0.78), t + (kind === 'pounce' ? 0.8 : 0.4));
+      const lfo = this.ctx.createOscillator(); lfo.frequency.value = kind === 'alert' ? 9 : 4.2;
+      const lg = this.ctx.createGain(); lg.gain.value = base * 0.13;
+      lfo.connect(lg); lg.connect(o.frequency);
+      const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = kind === 'alert' ? 1000 : 520;
+      const g = this.ctx.createGain();
+      const v = Math.max(0.001, vol || 0.2);
+      const dur = kind === 'pounce' ? 0.95 : 0.5;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(v, t + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(f); f.connect(g); g.connect(out);
+      o.start(t); lfo.start(t); o.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
+      if (kind === 'alert') this.noise(0.1, v * 0.22, 900, pan);
+    } catch (e) {}
+  },
+  zombieStep(pan, vol, fast) {
+    if (!this.ready || !this.enabled) return;
+    const v = Math.max(0.01, vol || 0.1) * (fast ? 1.35 : 0.8);
+    this.noise(0.07, v * 0.55, 480, pan);
+    try {
+      const t = this.ctx.currentTime;
+      const o = this.ctx.createOscillator(); o.type = 'sine';
+      o.frequency.setValueAtTime(fast ? 78 : 62, t);
+      o.frequency.exponentialRampToValueAtTime(38, t + 0.09);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(v * 0.7, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
+      o.connect(g); g.connect(this._out(pan));
+      o.start(t); o.stop(t + 0.12);
+    } catch (e) {}
+  },
+  bite(pan, vol) {
+    if (!this.ready || !this.enabled) return;
+    const now = performance.now();
+    if (now - this._lastBite < 300) return;
+    this._lastBite = now;
+    const v = Math.max(0.02, vol || 0.2);
+    this.noise(0.08, v * 0.9, 600, pan);
+    this.noise(0.12, v * 0.6, 380, pan);
+    this.tone(88, 0.1, 'sawtooth', v * 0.25, 55);
+  },
+  pounce() {
+    this.zombie('pounce', 0, 0.5);
+    this.burst(0.5, 0.22, 700);
+    this.tone(70, 0.6, 'sawtooth', 0.14, 32);
+  },
+  struggle() {
+    this.burst(0.18, 0.1, 900);
+    this.tone(120, 0.22, 'triangle', 0.05, 70);
+  },
+  death() {
+    this.tone(140, 1.1, 'sawtooth', 0.12, 35);
+    this.burst(0.8, 0.14, 400);
+  },
+  mechStart() {
+    this.tone(90, 0.5, 'sawtooth', 0.08, 160);
+    this.noise(0.4, 0.05, 500);
+  },
+  mechTick() {
+    this.tone(1200, 0.025, 'square', 0.028, 700);
+    this.noise(0.03, 0.035, 1400);
+  },
+  mechStop() {
+    this.tone(70, 0.25, 'square', 0.08, 38);
+    this.burst(0.2, 0.08, 500);
+  },
+  musicStart() {
+    if (!this.ready || !this.enabled || this.musicOn) return;
+    try {
+      this.musicOn = true;
+      this.musicGain = this.ctx.createGain();
+      this.musicGain.gain.value = 0.0001;
+      this.musicGain.connect(this.master);
+      this.musicGain.gain.setTargetAtTime(0.09, this.ctx.currentTime, 1.4);
+      const o1 = this.ctx.createOscillator(); o1.type = 'sine'; o1.frequency.value = 55;
+      const o2 = this.ctx.createOscillator(); o2.type = 'triangle'; o2.frequency.value = 82.5;
+      const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 240;
+      const g = this.ctx.createGain(); g.gain.value = 0.32;
+      o1.connect(f); o2.connect(f); f.connect(g); g.connect(this.musicGain);
+      o1.start(); o2.start();
+      const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf; src.loop = true;
+      const bf = this.ctx.createBiquadFilter(); bf.type = 'bandpass'; bf.frequency.value = 300; bf.Q.value = 0.7;
+      const wg = this.ctx.createGain(); wg.gain.value = 0.10;
+      src.connect(bf); bf.connect(wg); wg.connect(this.musicGain); src.start();
+      this.musicNodes = [o1, o2, src];
+      clearInterval(this.musicTimer);
+      this.musicTimer = setInterval(() => this.musicPulse(), 2400);
+    } catch (e) { this.musicOn = false; }
+  },
+  musicPulse() {
+    if (!this.ready || !this.enabled || !this.musicOn || !this.musicGain) return;
+    try {
+      const t = this.ctx.currentTime;
+      const o = this.ctx.createOscillator(); o.type = 'sine'; o.frequency.value = 42;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.055, t + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.75);
+      o.connect(g); g.connect(this.musicGain);
+      o.start(t); o.stop(t + 0.8);
+      if (Math.random() < 0.35) {
+        const m = this.ctx.createOscillator(); m.type = 'sine'; m.frequency.value = 900 + Math.random() * 600;
+        const mg = this.ctx.createGain();
+        mg.gain.setValueAtTime(0.0001, t);
+        mg.gain.exponentialRampToValueAtTime(0.012, t + 0.02);
+        mg.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+        m.connect(mg); mg.connect(this.musicGain);
+        m.start(t); m.stop(t + 0.55);
+      }
+    } catch (e) {}
+  },
+  musicStop() {
+    if (!this.musicOn) return;
+    this.musicOn = false;
+    clearInterval(this.musicTimer);
+    this.musicTimer = 0;
+    try {
+      if (this.musicGain) {
+        this.musicGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.4);
+      }
+      this.musicNodes.forEach(n => { try { n.stop(this.ctx.currentTime + 1.2); } catch (e) {} });
+    } catch (e) {}
+    this.musicNodes = [];
+    const old = this.musicGain;
+    this.musicGain = null;
+    setTimeout(() => { try { old && old.disconnect(); } catch (e) {} }, 2000);
+  }
 };
+
 
 /* ---------------- small helpers ---------------- */
 function askConfirm(title, text, onYes) {
@@ -2222,6 +2409,67 @@ function drawGarageScene() {
     g.strokeStyle = 'rgba(242,177,52,.5)';
     g.stroke();
   }
+  if (typeof installState !== 'undefined' && installState) drawInstallArm(g, w, h, cx, cy, s, installState);
+}
+
+function drawInstallArm(g, w, h, cx, cy, s, inst) {
+  const part = GARAGE_PARTS.find(p => p.slot === inst.slot);
+  const rect = part ? part.rect : [0, 0, 60, 40];
+  const tx = cx + (rect[0] + rect[2] / 2) * s;
+  const ty = cy + (rect[1] + rect[3] / 2) * s;
+  const baseX = w * 0.92, baseY = h * 0.08;
+  const mx = (baseX + tx) / 2 + Math.sin(inst.t * 2.4) * 26;
+  const my = (baseY + ty) / 2 - 48 + Math.cos(inst.t * 2.1) * 12;
+  g.save();
+  // arm segments
+  const seg = (x1, y1, x2, y2, wd) => {
+    g.strokeStyle = '#2a2722'; g.lineWidth = wd + 4; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+    g.strokeStyle = '#9a9184'; g.lineWidth = wd;
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+    g.strokeStyle = 'rgba(255,240,210,.22)'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(x1, y1 - 2); g.lineTo(x2, y2 - 2); g.stroke();
+  };
+  seg(baseX, baseY, mx, my, 12);
+  seg(mx, my, tx, ty, 9);
+  // joints
+  g.fillStyle = '#3a352e';
+  g.beginPath(); g.arc(baseX, baseY, 15, 0, 6.283); g.fill();
+  g.strokeStyle = '#6b6357'; g.lineWidth = 2; g.stroke();
+  g.fillStyle = '#4a443b';
+  g.beginPath(); g.arc(mx, my, 10, 0, 6.283); g.fill();
+  g.strokeStyle = '#8a8072'; g.stroke();
+  // tool
+  g.save();
+  g.translate(tx, ty);
+  g.rotate(inst.t * 9);
+  g.fillStyle = '#211f1c';
+  g.fillRect(-10, -5, 20, 10);
+  g.fillStyle = '#c9a25a';
+  g.fillRect(-3, -11, 6, 22);
+  g.restore();
+  // sparks
+  for (let i = 0; i < 5; i++) {
+    const a = inst.t * 13 + i * 1.7;
+    const r = 10 + (i * 7) % 18;
+    g.fillStyle = i % 2 ? 'rgba(255,210,120,.9)' : 'rgba(255,240,200,.8)';
+    g.beginPath(); g.arc(tx + Math.cos(a) * r, ty + Math.sin(a) * r, 1.6, 0, 6.283); g.fill();
+  }
+  // progress ring
+  const p = clamp(inst.t / inst.dur, 0, 1);
+  g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 6;
+  g.beginPath(); g.arc(tx, ty, 34, 0, 6.283); g.stroke();
+  g.strokeStyle = '#f2b134'; g.lineWidth = 4;
+  g.beginPath(); g.arc(tx, ty, 34, -Math.PI / 2, -Math.PI / 2 + 6.283 * p); g.stroke();
+  g.fillStyle = 'rgba(12,9,7,.88)';
+  const label = `改装中 ${Math.max(0, inst.dur - inst.t).toFixed(1)}s`;
+  g.font = 'bold 12px "Segoe UI","Microsoft YaHei",sans-serif';
+  const tw = g.measureText(label).width;
+  rrect(g, tx - tw / 2 - 10, ty - 62, tw + 20, 22, 11); g.fill();
+  g.strokeStyle = 'rgba(242,177,52,.6)'; g.lineWidth = 1; g.stroke();
+  g.fillStyle = '#ffd27a'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(label, tx, ty - 51);
+  g.restore();
 }
 
 /* ---------------- radar ---------------- */
@@ -2330,6 +2578,9 @@ function stopHall() {
 function garageLoop() {
   if (!garageOpen) { garageRaf = 0; return; }
   garageT += 0.016;
+  if (typeof installState !== 'undefined' && installState) {
+    installState.t = Math.min(installState.dur, installState.t + 0.016);
+  }
   drawGarageScene();
   garageRaf = requestAnimationFrame(garageLoop);
 }
@@ -2479,6 +2730,9 @@ const TICKER_LINES = [
 let tickerIdx = 0;
 let tickerTimer = null;
 let currentRoom = null;
+let installState = null;
+let installTimer = 0;
+let mechTickTimer = 0;
 
 const ROOM_NAMES = { garage: '改装车间', inventory: '库存与维修', jobs: '幸存者委托' };
 
@@ -2652,7 +2906,9 @@ function buildStyle(st) {
 function renderMods() {
   if (!$('modsList') || !$('garageSlots')) return;
   const st = computeStats();
-  $('modsTag').textContent = `${st.cargoCap} 格 · ${WEAPONS[st.weapon].name} · ${buildStyle(st)}`;
+  $('modsTag').textContent = installState
+    ? `🔧 机械手改装中 · ${Math.ceil(installState.dur - installState.t)}s`
+    : `${st.cargoCap} 格 · ${WEAPONS[st.weapon].name} · ${buildStyle(st)}`;
   $('garageSlots').innerHTML = MOD_SLOTS.map(s => {
     return `<button class="slot-tab ${garageSlot === s.id ? 'on' : ''}" data-act="slot:${s.id}">
       <span class="i">${s.icon}</span>${s.name}
@@ -2820,6 +3076,7 @@ function equipSidearm(id) {
 
 function launchTraining() {
   if (run && run.active) return;
+  if (installState) finishModInstall();
   state.hp = Math.max(state.hp, 60);
   state.fuel = Math.max(state.fuel, 40);
   saveGame(true);
@@ -2894,6 +3151,49 @@ function renderFooter() {
 }
 
 /* ---------------- actions ---------------- */
+function requestModInstall(slot, id, buy) {
+  if (installState) { toast('机械手正在改装，等它装完', 'warn'); Sound.error(); return; }
+  const m = MODS[id];
+  if (!m || m.slot !== slot) return;
+  if (buy && state.owned.includes(id)) buy = false;
+  if (!buy && !state.owned.includes(id)) return;
+  if (buy) {
+    if (m.bp && !state.unlockedBp.includes(id)) { toast('这件改装需要先找到对应图纸', 'warn'); Sound.error(); return; }
+    const price = modPrice(m);
+    if (state.credits < price || state.scrap < m.scrap) { toast('积分或废料不够', 'warn'); Sound.error(); return; }
+    state.credits -= price;
+    state.scrap -= m.scrap;
+  }
+  if (!buy && state.equipped[slot] === id) { toast('已经装着了', 'warn'); return; }
+  installState = { slot, id, buy, t: 0, dur: 3 };
+  Sound.mechStart();
+  Sound.pick();
+  clearTimeout(installTimer);
+  clearInterval(mechTickTimer);
+  installTimer = setTimeout(finishModInstall, 3000);
+  mechTickTimer = setInterval(() => Sound.mechTick(), 380);
+  renderMods();
+  toast(`机械手开始改装：${m.name}（3 秒）`, 'warn');
+}
+
+function finishModInstall() {
+  if (!installState) return;
+  const { slot, id, buy } = installState;
+  installState = null;
+  clearTimeout(installTimer);
+  clearInterval(mechTickTimer);
+  installTimer = 0;
+  mechTickTimer = 0;
+  const m = MODS[id];
+  if (buy && !state.owned.includes(id)) state.owned.push(id);
+  state.equipped[slot] = id;
+  Sound.mechStop();
+  Sound.equip();
+  saveGame(true);
+  renderAll();
+  toast(`改装完成：${m ? m.name : id}`, 'ok');
+}
+
 function buyMod(id) {
   const m = MODS[id];
   if (!m || state.owned.includes(id)) return;
@@ -3041,6 +3341,7 @@ function rerollContracts() {
 }
 
 function launchRun(forceObjective) {
+  if (installState) finishModInstall();
   if (state.hp <= 20) { toast('装甲太薄了，先去库存维修', 'warn'); openRoom('inventory'); return; }
   if (state.fuel <= 15) { toast('燃油不足，先去库存补给', 'warn'); openRoom('inventory'); return; }
   Sound.init();
@@ -3179,8 +3480,8 @@ function initBase() {
     if (!raw) return;
     const parts = raw.split(':');
     const act = parts[0];
-    if (act === 'buy') buyMod(parts[1]);
-    else if (act === 'equip') equipMod(parts[1], parts[2]);
+    if (act === 'buy') requestModInstall(MODS[parts[1]] ? MODS[parts[1]].slot : null, parts[1], true);
+    else if (act === 'equip') requestModInstall(parts[1], parts[2], false);
     else if (act === 'zone') selectZone(parts[1]);
     else if (act === 'upgrade') upgradeFacility(parts[1]);
     else if (act === 'buyGun') buySidearm(parts[1]);
@@ -3191,9 +3492,7 @@ function initBase() {
     else if (act === 'pick') {
       const m = MODS[parts[1]];
       if (!m) return;
-      if (state.owned.includes(m.id)) equipMod(m.slot, m.id);
-      else buyMod(m.id);
-      drawGarageScene();
+      requestModInstall(m.slot, m.id, !state.owned.includes(m.id));
     }
   });
 
@@ -3202,6 +3501,14 @@ function initBase() {
     const t = $('ticker');
     if (t) t.textContent = TICKER_LINES[tickerIdx];
   }, 9000);
+
+  window.addEventListener('pointerdown', () => Sound.init(), { once: true });
+  document.addEventListener('pointerover', (e) => {
+    if (e.target.closest('button, [data-act], .modopt, .gun, .zone')) Sound.hover();
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button, [data-act], .modopt, .gun, .zone')) Sound.click();
+  }, true);
 
   startHall();
 }
@@ -3696,6 +4003,7 @@ function startRun(zoneId, opts) {
     /* v0.5 下车潜行 */
     mode: 'car', doors: [], interior: null, pbullets: [], pack: [],
     stuckT: 0, stuckBoost: 0,
+    biteT: 0, biteContact: null, biteEnemy: null, biteLost: 0, pounce: null, biteSoundT: 0,
     player: { x: 0, y: 0, angle: 0, hp: 100, ammo: 24, noise: 0, fireCd: 0, hitFlash: 0, stepT: 0, moveT: 0, crouch: false, sprint: false },
     /* v0.4 */
     objective: null, forcedObjective: opts.objective || null,
@@ -4361,6 +4669,7 @@ function updateEnemies(dt, onFoot) {
 
   for (let i = run.enemies.length - 1; i >= 0; i--) {
     const e = run.enemies[i];
+    e.biting = false;
     if (e.hitFlash > 0) e.hitFlash -= dt;
     const dx = target.x - e.x, dy = target.y - e.y;
     const d = Math.hypot(dx, dy) || 1;
@@ -4380,6 +4689,11 @@ function updateEnemies(dt, onFoot) {
         e.angle = e.wander;
       }
       // contact
+      if (onFoot && d < e.radius + 26) {
+        run.biteContact = e;
+        run.biteEnemy = e;
+        e.biting = true;
+      }
       if (d < e.radius + 17) {
         const impactSpd = onFoot ? 0 : Math.hypot(car.vx, car.vy);
         if (!onFoot && impactSpd > 135) {
@@ -4393,6 +4707,7 @@ function updateEnemies(dt, onFoot) {
         } else {
           // mauling: accumulate, capped so a crowd cannot instantly delete the target
           run.maul = (run.maul || 0) + e.dmg * (e.type === 'elite' ? 1.8 : 1);
+          if (onFoot) { e.biting = true; run.biteContact = e; }
           const R = e.radius + (onFoot ? 12 : 16);
           e.x += (target.x - Math.cos(ang) * R - e.x) * 0.5;
           e.y += (target.y - Math.sin(ang) * R - e.y) * 0.5;
@@ -4460,11 +4775,12 @@ function updateEnemies(dt, onFoot) {
         }
       }
     }
+    updateEnemyAudio(e, dt, target);
   }
 
   // crowd separation (cheap)
   if (run.maul > 0) {
-    if (onFoot) damagePlayer(Math.min(24, run.maul) * dt);
+    if (onFoot) damagePlayer(Math.min(16, run.maul) * dt);
     else damageCar(Math.min(28, run.maul) * dt, 'maul');
     run.maul = 0;
   }
@@ -4902,6 +5218,9 @@ function endRun(success, opts) {
     } else if (reason === 'playerdead') {
       title.textContent = '你没能回到车上';
       desc.textContent = '感染者把你围在了街面上。背包里的东西、车上的货，都留在了那里。';
+    } else if (reason === 'devoured') {
+      title.textContent = '你被啃食了';
+      desc.textContent = '它咬住你五秒，把你按在地上。挣扎越来越弱，视野慢慢变黑——最后连车灯都看不见了。';
     } else if (reason === 'cardestroyed') {
       title.textContent = '车被拆了';
       desc.textContent = '你离开车太久，感染者把车拆成了废铁。没有车，你走不出这片城区。';
@@ -5319,6 +5638,10 @@ function enterCar() {
   if (!run || run.mode !== 'foot' || !nearCar()) return;
   transferPack();
   run.mode = 'car';
+  run.biteT = 0;
+  run.biteContact = null;
+  run.pounce = null;
+  run.player.pinned = false;
   document.body.classList.remove('foot', 'interior');
   $('footHud').classList.add('hidden');
   $('btnContext').classList.add('hidden');
@@ -5479,6 +5802,8 @@ function switchFloor(to) {
 
 function enterInterior(door) {
   if (!run || run.mode !== 'foot' || !door) return;
+  run.biteT = 0;
+  run.biteContact = null;
   run.interior = buildInterior(door);
   run.mode = 'interior';
   const p = run.player;
@@ -5581,7 +5906,7 @@ function movePlayer(dt, indoor) {
     if (p.stepT <= 0) {
       p.stepT = crouch ? 0.72 : sprint ? 0.27 : 0.45;
       p.noise = Math.min(100, p.noise + (crouch ? 1 : sprint ? 9 : 4));
-      Sound.tone(crouch ? 90 : 120 + Math.random() * 30, 0.035, 'triangle', 0.018);
+      Sound.footstep(crouch ? 'crouch' : sprint ? 'run' : 'walk');
       if (indoor) { checkGlass(p); checkCans(p); }
     }
   }
@@ -5766,18 +6091,88 @@ function updateCarAttack(dt) {
   if (state.hp <= 0) endRun(false, { reason: 'cardestroyed' });
 }
 
+function updateEnemyAudio(e, dt, p) {
+  if (!Sound.ready || !Sound.enabled || !e || !p) return;
+  const d = dist(e.x, e.y, p.x, p.y);
+  if (d > 760) return;
+  const pan = clamp((e.x - p.x) / 420, -0.9, 0.9);
+  const vol = clamp(1 - d / 760, 0, 1) * 0.45;
+  e.voiceT = (e.voiceT == null ? rand(1, 4) : e.voiceT) - dt;
+  if (e.voiceT <= 0) {
+    e.voiceT = e.alerted ? rand(1.5, 3.2) : rand(4, 8);
+    Sound.zombie(e.alerted ? 'alert' : 'idle', pan, vol);
+  }
+  const sp = Math.hypot(e.vx || 0, e.vy || 0);
+  const moving = sp > 16 || (run.mode === 'interior' && e.alerted);
+  if (moving) {
+    e.stepAudioT = (e.stepAudioT == null ? rand(0.2, 0.6) : e.stepAudioT) - dt;
+    if (e.stepAudioT <= 0) {
+      e.stepAudioT = e.type === 'runner' ? rand(0.26, 0.38) : rand(0.52, 0.78);
+      Sound.zombieStep(pan, vol, e.type === 'runner');
+    }
+  }
+  if (e.biting) Sound.bite(pan, vol);
+}
+
+function updateBite(dt) {
+  if (run.biteContact) {
+    if (run.biteT <= 0.01) Sound.bite(0, 0.25);
+    run.biteT = Math.min(5, run.biteT + dt);
+    run.biteLost = 0;
+    run.biteEnemy = run.biteContact;
+  } else {
+    run.biteLost = (run.biteLost || 0) + dt;
+    if (run.biteLost > 0.45) run.biteT = Math.max(0, run.biteT - dt * 6);
+  }
+  if (run.biteT >= 5 && !run.pounce) startPounce(run.biteContact || run.biteEnemy);
+}
+
+function startPounce(e) {
+  if (!run || run.pounce || !e) return;
+  run.biteT = 5;
+  run.pounce = { t: 0, dur: 3.4, enemy: e, deathSound: false };
+  run.cam.shake = 0.5;
+  run.player.pinned = true;
+  Sound.pounce();
+  toast('你被按倒了！', 'bad');
+}
+
+function updatePounce(dt) {
+  const po = run.pounce, p = run.player;
+  if (!po) return;
+  po.t += dt;
+  if (po.enemy) {
+    po.enemy.x = lerp(po.enemy.x, p.x, 1 - Math.pow(0.001, dt * 6));
+    po.enemy.y = lerp(po.enemy.y, p.y, 1 - Math.pow(0.001, dt * 6));
+    po.enemy.angle = Math.atan2(p.y - po.enemy.y, p.x - po.enemy.x);
+    po.enemy.biting = true;
+  }
+  p.pinned = true;
+  if (po.t > 0.5 && po.t < 2.6) p.hp = Math.max(0, p.hp - 42 * dt);
+  run.cam.shake = Math.max(run.cam.shake, 0.32);
+  run.cam.zoom = lerp(run.cam.zoom || 1.2, 1.45, 1 - Math.pow(0.002, dt));
+  if (po.t > 0.4 && Math.random() < 0.25) Sound.bite(0, 0.35);
+  if (po.t > 0.8 && po.t < 2.4 && Math.random() < 0.035) Sound.struggle();
+  if (!po.deathSound && po.t > 2.7) { po.deathSound = true; Sound.death(); }
+  if (po.t >= po.dur) endRun(false, { reason: 'devoured' });
+}
+
 function updateFoot(dt) {
   const p = run.player;
+  if (run.pounce) { updatePounce(dt); updateHUD(dt); return; }
   run.time += dt;
   run.weatherT += dt;
   if (!tickPurge(dt)) return;
 
+  run.biteContact = null;
   const moving = movePlayer(dt, false);
   updateReload(dt);
   updateStreetEnemies(dt);
   if (run.finished) return;
   updateCarAttack(dt);
   if (run.finished) return;
+  updateBite(dt);
+  if (run.pounce) { updatePounce(dt); updateHUD(dt); return; }
   if ((input.mouse.down || input.fire)) firePistol();
   if (p.fireCd > 0) p.fireCd -= dt;
   updateBullets(dt);
@@ -5796,15 +6191,19 @@ function updateFoot(dt) {
 function updateInterior(dt) {
   const p = run.player;
   const it = run.interior;
+  if (run.pounce) { updatePounce(dt); updateHUD(dt); return; }
   run.time += dt;
   if (!tickPurge(dt)) return;
 
+  run.biteContact = null;
   const moving = movePlayer(dt, true);
   updateReload(dt);
   updateInteriorZombies(dt);
   if (run.finished) return;
   updateCarAttack(dt);
   if (run.finished) return;
+  updateBite(dt);
+  if (run.pounce) { updatePounce(dt); updateHUD(dt); return; }
   if ((input.mouse.down || input.fire)) firePistol();
   if (p.fireCd > 0) p.fireCd -= dt;
   updatePlayerBullets(dt, true);
@@ -5829,6 +6228,7 @@ function updateInteriorZombies(dt) {
   if (!it) return;
   for (let i = it.zombies.length - 1; i >= 0; i--) {
     const z = it.zombies[i];
+    z.biting = false;
     if (z.hitFlash > 0) z.hitFlash -= dt;
     const d = dist(p.x, p.y, z.x, z.y) || 1;
     const ang = Math.atan2(p.y - z.y, p.x - z.x);
@@ -5853,9 +6253,20 @@ function updateInteriorZombies(dt) {
       }
     }
     if (d < z.radius + 11) {
-      damagePlayer(z.dmg * dt);
-      if (run.finished) return;
+      z.biting = true;
+      run.biteContact = z;
+      run.biteEnemy = z;
+      run.maul = (run.maul || 0) + z.dmg;
+    } else if (d < z.radius + 20) {
+      z.biting = true;
+      run.biteContact = z;
+      run.biteEnemy = z;
     }
+    updateEnemyAudio(z, dt, p);
+  }
+  if (run.maul > 0) {
+    damagePlayer(Math.min(16, run.maul) * dt);
+    run.maul = 0;
   }
 }
 
@@ -6419,14 +6830,67 @@ function renderInteriorWorld() {
   for (const e of it.zombies) drawZombie(e);
   // player
   drawPlayerEntity(run.player);
+  if (run.pounce) drawPounceEntity();
   drawPbullets();
   drawParticles();
   ctx.restore();
 
   drawInteriorLighting();
   drawAimTrace();
+  if (run.pounce) drawPounceEntity();
+  drawSurvivalOverlay();
   drawInteriorReticle();
   renderInteriorMinimap();
+}
+
+function drawPounceEntity() {
+  const po = run.pounce;
+  if (!po) return;
+  const p = run.player;
+  const t = po.t;
+  const struggle = t < 2.4 ? Math.sin(t * 28) : 0;
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  // blood pooling under the struggle
+  ctx.fillStyle = 'rgba(90,10,10,.30)';
+  ctx.beginPath(); ctx.ellipse(0, 5, 34, 21, 0, 0, 6.283); ctx.fill();
+  // player arms and legs flailing
+  ctx.strokeStyle = '#4f6b5c';
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, -4); ctx.lineTo(8, -10 + struggle * 7);
+  ctx.moveTo(0, 4); ctx.lineTo(8, 10 - struggle * 7);
+  ctx.moveTo(-4, -4); ctx.lineTo(-14, -8 + struggle * 4);
+  ctx.moveTo(-4, 4); ctx.lineTo(-14, 8 - struggle * 4);
+  ctx.stroke();
+  // zombie pinning the player
+  ctx.rotate(po.enemy ? po.enemy.angle : 0.7);
+  ctx.fillStyle = '#4c5528';
+  ctx.beginPath(); ctx.ellipse(2, 0, 11, 9, 0, 0, 6.283); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.strokeStyle = '#94a457';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(6, -5); ctx.lineTo(14, -8 + struggle * 2);
+  ctx.moveTo(6, 5); ctx.lineTo(14, 8 - struggle * 2);
+  ctx.stroke();
+  ctx.fillStyle = '#96a25e';
+  ctx.beginPath(); ctx.arc(12, 0, 5.2, 0, 6.283); ctx.fill();
+  ctx.fillStyle = '#2a0707';
+  ctx.beginPath(); ctx.ellipse(15.5, 0, 3.4, 2.8, 0, 0, 6.283); ctx.fill();
+  ctx.fillStyle = '#f1e3d2';
+  for (let i = -1; i <= 1; i++) {
+    ctx.beginPath();
+    ctx.moveTo(13.6, i * 1.7 - 0.7);
+    ctx.lineTo(14.6, i * 1.7);
+    ctx.lineTo(13.6, i * 1.7 + 0.7);
+    ctx.fill();
+  }
+  if (Math.random() < 0.3) {
+    run.particles.push({ x: p.x + rand(-10, 10), y: p.y + rand(-8, 8), vx: rand(-40, 40), vy: rand(-40, 40), life: 0.3, max: 0.3, size: 2, color: '#b91c1c', kind: 'blood' });
+  }
+  ctx.restore();
 }
 
 function drawInteriorReticle() {
@@ -6979,6 +7443,7 @@ function renderRun() {
   drawCar(car);
   if (run.mode === 'foot') {
     drawPlayerEntity(run.player);
+    if (run.pounce) drawPounceEntity();
     drawPbullets();
   }
   drawReticle();
@@ -6995,6 +7460,7 @@ function renderRun() {
 
   drawWeather();
   drawSpeedLines();
+  drawSurvivalOverlay();
 }
 
 function drawRoads(left, right, top, bottom) {
@@ -7484,6 +7950,19 @@ function drawZombie(e) {
   ctx.fillStyle = e.alerted ? '#ff3b3b' : '#c9d18a';
   ctx.beginPath(); ctx.arc(9 * sc, -1.6 * sc, 1.05 * sc, 0, 6.283); ctx.fill();
   ctx.beginPath(); ctx.arc(9 * sc, 1.6 * sc, 1.05 * sc, 0, 6.283); ctx.fill();
+  if (e.biting) {
+    // lunge forward and open a red maw
+    ctx.fillStyle = '#2a0707';
+    ctx.beginPath(); ctx.ellipse(11.4 * sc, 0, 3.2 * sc, 2.6 * sc, 0, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#f1e3d2';
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.moveTo(9.6 * sc, i * 1.6 * sc - 0.7 * sc);
+      ctx.lineTo(10.6 * sc, i * 1.6 * sc);
+      ctx.lineTo(9.6 * sc, i * 1.6 * sc + 0.7 * sc);
+      ctx.fill();
+    }
+  }
   if (e.hitFlash > 0) {
     ctx.globalCompositeOperation = 'lighter';
     ctx.fillStyle = `rgba(255,220,180,${clamp(e.hitFlash * 5, 0, 0.8)})`;
@@ -7999,6 +8478,84 @@ function renderMinimap() {
   mctx.beginPath();
   mctx.arc(ap.x * S, ap.y * S, (140 + run.noise * 3) * S, 0, 6.283);
   mctx.stroke();
+}
+
+function drawSurvivalOverlay() {
+  if (!run || run.finished || run.mode === 'car' || !run.player) return;
+  const p = run.player;
+  const hurt = clamp(1 - p.hp / 100, 0, 1);
+  const bite = clamp((run.biteT || 0) / 5, 0, 1);
+  const po = run.pounce ? clamp(run.pounce.t / 3.4, 0, 1) : 0;
+  const dark = clamp(0.04 + hurt * 0.45 + po * 0.5, 0, 0.93);
+  const vg = ctx.createRadialGradient(CW / 2, CH / 2, Math.min(CW, CH) * 0.28, CW / 2, CH / 2, Math.max(CW, CH) * 0.72);
+  vg.addColorStop(0, 'rgba(0,0,0,0)');
+  vg.addColorStop(1, `rgba(0,0,0,${dark})`);
+  ctx.fillStyle = vg;
+  ctx.fillRect(0, 0, CW, CH);
+
+  const red = clamp(hurt * 0.20 + bite * 0.16 + po * 0.22, 0, 0.6);
+  if (red > 0.01) {
+    const rg = ctx.createRadialGradient(CW / 2, CH / 2, Math.min(CW, CH) * 0.24, CW / 2, CH / 2, Math.max(CW, CH) * 0.66);
+    rg.addColorStop(0, 'rgba(120,0,0,0)');
+    rg.addColorStop(1, `rgba(120,0,0,${red})`);
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, CW, CH);
+  }
+
+  const markA = clamp(0.05 + hurt * 0.55 + bite * 0.40 + po * 0.25, 0, 0.95);
+  if (markA > 0.08) {
+    const col = `${Math.round(150 + hurt * 100)},${Math.round(25 + hurt * 20)},${Math.round(20 + po * 15)}`;
+    drawBiteMark(CW * 0.06, CH * 0.22, 1.0, -0.5, col, markA);
+    drawBiteMark(CW * 0.94, CH * 0.20, 0.85, 0.6, col, markA * 0.9);
+    drawBiteMark(CW * 0.07, CH * 0.80, 0.8, 0.4, col, markA * 0.85);
+    drawBiteMark(CW * 0.93, CH * 0.82, 0.95, -0.4, col, markA);
+  }
+
+  if (bite > 0.03 && !run.pounce) {
+    const bw = 260, bh = 8;
+    const x = (CW - bw) / 2, y = CH * 0.19;
+    ctx.save();
+    ctx.fillStyle = 'rgba(8,5,5,.66)';
+    ctx.fillRect(x - 3, y - 3, bw + 6, bh + 6);
+    ctx.fillStyle = 'rgba(0,0,0,.6)';
+    ctx.fillRect(x, y, bw, bh);
+    ctx.fillStyle = 'rgba(220,40,40,.95)';
+    ctx.fillRect(x, y, bw * bite, bh);
+    ctx.strokeStyle = 'rgba(248,120,120,.55)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x - 3, y - 3, bw + 6, bh + 6);
+    ctx.fillStyle = '#ffd0c0';
+    ctx.font = 'bold 12px "Segoe UI","Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`被咬住 ${(run.biteT || 0).toFixed(1)} / 5.0 秒 —— 快挣脱`, CW / 2, y - 9);
+    ctx.restore();
+  }
+}
+
+function drawBiteMark(x, y, s, rot, col, a) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.globalAlpha = a;
+  ctx.fillStyle = `rgba(${col},.9)`;
+  ctx.beginPath(); ctx.ellipse(0, 0, 34 * s, 17 * s, 0, 0, 6.283); ctx.fill();
+  ctx.fillStyle = 'rgba(20,4,4,.85)';
+  ctx.beginPath(); ctx.ellipse(0, 0, 27 * s, 11 * s, 0, 0, 6.283); ctx.fill();
+  ctx.fillStyle = 'rgba(238,226,208,.92)';
+  for (let i = -3; i <= 3; i++) {
+    const px = i * 7.4 * s;
+    ctx.beginPath();
+    ctx.moveTo(px - 2.2 * s, -10 * s);
+    ctx.lineTo(px + 2.2 * s, -10 * s);
+    ctx.lineTo(px, -4.2 * s);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(px - 2.0 * s, 10 * s);
+    ctx.lineTo(px + 2.0 * s, 10 * s);
+    ctx.lineTo(px, 4.2 * s);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
 }
 
 /* ---------------- util ---------------- */
