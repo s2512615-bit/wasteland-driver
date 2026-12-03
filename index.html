@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0908">
-<title>废土车手 v0.10</title>
+<title>废土车手 v0.11</title>
 <style>/* ============================================================
    废土车手：市区搜刮 — v0.3 UI
    Self-contained stylesheet. No external fonts / CDN.
@@ -811,6 +811,10 @@ body.blind{background:#000}
   .audio-debug{right:8px;top:250px;width:190px;font-size:9px}
 }
 body.blind #game, body.blind .hud-right {visibility:hidden}
+.upg .ui{position:relative}
+.upg .ui .qk{position:absolute;right:-4px;bottom:-5px;width:14px;height:14px;border-radius:50%;background:#241b0f;border:1px solid #f2b134;color:#f2b134;font:8px/13px var(--mono);text-align:center;font-weight:400}
+.upgrade-grid{grid-template-columns:1fr 1fr}
+@media (max-width:520px){.upgrade-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -824,7 +828,7 @@ body.blind #game, body.blind .hud-right {visibility:hidden}
     <div class="brand">
       <div class="mark" id="brandMark">🚚</div>
       <div>
-        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.10</span></h1>
+        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.11</span></h1>
         <p id="ticker">📻 幸存者电台：军方清城倒计时已经启动，别在外面磨蹭……</p>
       </div>
     </div>
@@ -920,7 +924,7 @@ body.blind #game, body.blind .hud-right {visibility:hidden}
   <section id="roomGarage" class="room-body garage-grid">
     <div class="garage-stage">
       <canvas id="garageCanvas"></canvas>
-      <div class="garage-hint" id="garageHint">悬停车辆部位查看，点击进入改装</div>
+      <div class="garage-hint" id="garageHint">所有带金色 “+” 光圈的车位都能点 · 悬停查看，点击改装</div>
       <div class="garage-bottom">
         <canvas id="radarCanvas" width="400" height="300"></canvas>
         <div class="garage-stats" id="garageStats"></div>
@@ -1132,7 +1136,7 @@ body.blind #game, body.blind .hud-right {visibility:hidden}
         </div>
         <div class="gline">
           <span class="mono" style="color:#f2b134">⚙️ <b id="hudScrap">0</b> · 📦 <b id="hudCargoMini">0/10</b></span>
-          <span class="mono dim" id="hudTabHint" style="font-size:9.5px">Tab 局内改装</span>
+          <span class="mono dim" id="hudTabHint" style="font-size:9.5px">Tab 快速改装</span>
         </div>
       </div>
       <div class="hud-rb" style="display:flex;flex-direction:column;gap:5px;align-items:flex-end">
@@ -1178,8 +1182,8 @@ body.blind #game, body.blind .hud-right {visibility:hidden}
 <div id="upgradeModal" class="modal hidden">
   <div class="modal-card wide">
     <div class="mc-badge">FIELD MOD</div>
-    <h2>局内改装</h2>
-    <div class="sub">击杀感染者会掉落废料。就地升级，不用等回基地。</div>
+    <h2>战斗改装</h2>
+    <div class="sub">战斗中只保留 3 项核心：修装甲、升机枪、加装甲。买完立即回到驾驶位，按 1/2/3 快速购买。</div>
     <div class="upg-scrap">⚙️ 可用废料 <b class="mono" id="upgScrap">0</b></div>
     <div class="upgrade-grid" id="upgradeGrid"></div>
     <div class="mc-foot">
@@ -1234,7 +1238,7 @@ body.blind #game, body.blind .hud-right {visibility:hidden}
       <div class="k"><span class="kbd">鼠标左键</span></div><div class="v">车载武器或手枪开火（手机为右侧开火键，自动索敌）</div>
       <div class="k"><span class="kbd">E</span></div><div class="v">长按搜刮 / 目标交互；对锁着的门按 E 撬锁</div>
       <div class="k"><span class="kbd">R</span></div><div class="v">步行：换弹 / 驾驶：用油桶</div>
-      <div class="k"><span class="kbd">Tab</span></div><div class="v">局内改装：用击杀掉落的废料当场升级（仅车内）</div>
+      <div class="k"><span class="kbd">Tab</span></div><div class="v">快速改装：修装甲 / 升机枪 / 加装甲，买完立即回到驾驶（仅车内）</div>
       <div class="k"><span class="kbd">Q</span></div><div class="v">在撤离圈内紧急撤离，丢弃 35% 货舱</div>
       <div class="k"><span class="kbd">R</span></div><div class="v">消耗货舱里的汽油桶紧急补油</div>
       <div class="k"><span class="kbd">Esc</span></div><div class="v">暂停 / 紧急脱离</div>
@@ -1463,9 +1467,9 @@ const OBJECTIVES = {
     reward: { credits: 100, scrap: 3 }
   },
   clear: {
-    id: 'clear', name: '清剿行动', icon: '🎯', verb: '清剿感染者',
-    brief: '3 分钟内击杀 20 只感染者',
-    radio: '那片街区必须清干净才能撤。3 分钟，20 只，别恋战。',
+    id: 'clear', name: '清剿行动（车载）', icon: '🎯', verb: '车载清剿',
+    brief: '3 分钟内用车载机枪或碾轧清掉 20 只感染者',
+    radio: '别下车拼那 6 发手枪。上车，机枪和车头才是清场工具。3 分钟，20 只。',
     reward: { credits: 220, scrap: 4 }, need: 20, time: 180
   },
   defend: {
@@ -1819,7 +1823,7 @@ const Sound = {
   ctx: null, master: null, engineGain: null, filter: null, osc: [], noiseBuf: null, enabled: true, ready: false,
   musicOn: false, musicGain: null, musicNodes: [], musicTimer: 0,
   tension: 'safe', chaseGain: null, heartTimer: 0, heartAcc: 0,
-  lx: 0, ly: 0, la: 0, listenerSet: false,
+  lx: 0, ly: 0, la: 0, listenerSet: false, blind: false,
   _lastUi: 0, _lastHover: 0, _lastZ: 0, _lastBite: 0,
   init() {
     if (this.ready) {
@@ -2122,7 +2126,37 @@ const Sound = {
       const target = s === 'chase' ? 0.075 : s === 'alert' ? 0.012 : 0;
       this.chaseGain.gain.setTargetAtTime(target, t, 0.5);
     }
-    this.musicGain.gain.setTargetAtTime(s === 'chase' ? 0.055 : s === 'alert' ? 0.075 : 0.09, t, 1.1);
+    this.musicGain.gain.setTargetAtTime(this.blind ? 0.028 : (s === 'chase' ? 0.055 : s === 'alert' ? 0.075 : 0.09), t, 1.1);
+  },
+  setBlind(on) {
+    this.blind = !!on;
+    if (!this.ctx || !this.musicGain) return;
+    try {
+      this.musicGain.gain.setTargetAtTime(on ? 0.028 : (this.tension === 'chase' ? 0.055 : this.tension === 'alert' ? 0.075 : 0.09), this.ctx.currentTime, 0.35);
+    } catch (e) {}
+  },
+  sonar(pan, x, y, dist, alerted) {
+    if (!this.ready || !this.enabled) return;
+    const out = this._spatial(pan, x, y, false);
+    const d = clamp(dist || 300, 0, 900);
+    const base = 920 - d * 0.55;
+    const ping = (freq, delay, vol) => setTimeout(() => {
+      if (!this.ready || !this.enabled) return;
+      try {
+        const t = this.ctx.currentTime;
+        const o = this.ctx.createOscillator(); o.type = 'sine';
+        o.frequency.setValueAtTime(freq, t);
+        o.frequency.exponentialRampToValueAtTime(Math.max(220, freq * 0.72), t + 0.16);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+        o.connect(g); g.connect(out);
+        o.start(t); o.stop(t + 0.22);
+      } catch (e) {}
+    }, delay);
+    ping(base, 0, 0.035);
+    if (alerted) ping(base * 1.18, 115, 0.026);
   },
   mechStart() {
     this.tone(90, 0.5, 'sawtooth', 0.08, 160);
@@ -2143,7 +2177,7 @@ const Sound = {
       this.musicGain = this.ctx.createGain();
       this.musicGain.gain.value = 0.0001;
       this.musicGain.connect(this.master);
-      this.musicGain.gain.setTargetAtTime(0.09, this.ctx.currentTime, 1.4);
+      this.musicGain.gain.setTargetAtTime(this.blind ? 0.028 : 0.09, this.ctx.currentTime, 1.4);
       const o1 = this.ctx.createOscillator(); o1.type = 'sine'; o1.frequency.value = 55;
       const o2 = this.ctx.createOscillator(); o2.type = 'triangle'; o2.frequency.value = 82.5;
       const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 240;
@@ -2308,6 +2342,7 @@ const GARAGE_PARTS = [
   { slot: 'scout', rect: [16, -84, 30, 40], label: '侦察' },
   { slot: 'special', rect: [-120, 20, 26, 30], label: '特殊' }
 ];
+const PART_ICONS = { engine: '⚙', tires: '◉', armor: '▣', weapon: '✜', cargo: '▤', tank: '⛽', scout: '◈', special: '✦' };
 
 function drawSideCar(g, s, opt) {
   opt = opt || {};
@@ -2554,30 +2589,64 @@ function drawGarageScene() {
   // hotspots
   garageHit = [];
   const t = garageT;
+  let pi = 0;
   for (const p of GARAGE_PARTS) {
     const r = p.rect;
     const sx = cx + r[0] * s, sy = cy + r[1] * s, sw = r[2] * s, sh = r[3] * s;
     garageHit.push({ slot: p.slot, label: p.label, x: sx, y: sy, w: sw, h: sh });
     const active = garageHover === p.slot || garageSlot === p.slot;
-    // small anchor dot
+    const hovered = garageHover === p.slot;
     const ax = cx + (r[0] + r[2] / 2) * s;
     const ay = cy + (r[1] + r[3] / 2) * s;
+    const pulse = 0.5 + 0.5 * Math.sin(t * 2.4 + pi * 1.7);
+    const bob = Math.sin(t * 2.1 + pi * 1.3) * 2.2;
+    // every clickable part gets a breathing ring
+    g.strokeStyle = active ? `rgba(242,177,52,${0.55 + pulse * 0.45})` : `rgba(242,177,52,${0.28 + pulse * 0.28})`;
+    g.lineWidth = active ? 2.2 : 1.6;
+    g.beginPath(); g.arc(ax, ay, (9 + pulse * 3) * (active ? 1.35 : 1), 0, 6.283); g.stroke();
+    // gold "+" badge: unmistakably clickable
+    const gy = ay - 18 + bob;
+    const glow = g.createRadialGradient(ax, gy, 0, ax, gy, 20);
+    glow.addColorStop(0, active ? 'rgba(242,177,52,.28)' : 'rgba(242,177,52,.12)');
+    glow.addColorStop(1, 'rgba(242,177,52,0)');
+    g.fillStyle = glow;
+    g.beginPath(); g.arc(ax, gy, 20, 0, 6.283); g.fill();
+    g.fillStyle = active ? '#f2b134' : 'rgba(34,26,16,.95)';
+    g.strokeStyle = active ? '#ffe3a3' : 'rgba(242,177,52,.75)';
+    g.lineWidth = active ? 1.6 : 1.1;
+    g.beginPath(); g.arc(ax, gy, 7.5, 0, 6.283); g.fill(); g.stroke();
+    g.strokeStyle = active ? '#241b0f' : '#ffd27a';
+    g.lineWidth = 1.8;
+    g.beginPath();
+    g.moveTo(ax - 3.5, gy); g.lineTo(ax + 3.5, gy);
+    g.moveTo(ax, gy - 3.5); g.lineTo(ax, gy + 3.5);
+    g.stroke();
+    g.strokeStyle = active ? 'rgba(242,177,52,.55)' : 'rgba(242,177,52,.22)';
+    g.lineWidth = 1;
+    g.beginPath(); g.moveTo(ax, gy + 8); g.lineTo(ax, ay - 1); g.stroke();
     if (active) {
-      const pulse = 0.55 + 0.45 * Math.sin(t * 4);
-      g.strokeStyle = `rgba(242,177,52,${pulse})`;
+      const pulse2 = 0.55 + 0.45 * Math.sin(t * 4);
+      g.strokeStyle = `rgba(242,177,52,${pulse2})`;
       g.lineWidth = 2;
       g.setLineDash([6, 5]);
       rr(g, sx, sy, sw, sh, 8); g.stroke();
       g.setLineDash([]);
       g.fillStyle = 'rgba(242,177,52,.07)';
       rr(g, sx, sy, sw, sh, 8); g.fill();
-    } else {
-      g.fillStyle = 'rgba(255,210,150,.20)';
-      g.beginPath(); g.arc(ax, ay, 3.4, 0, 6.283); g.fill();
-      g.strokeStyle = 'rgba(255,210,150,.28)';
-      g.lineWidth = 1;
-      g.beginPath(); g.arc(ax, ay, 7 + Math.sin(t * 2 + r[0]) * 1.5, 0, 6.283); g.stroke();
     }
+    if (hovered) {
+      const txt = `点击改装 · ${p.label}`;
+      g.font = 'bold 11px "Segoe UI","Microsoft YaHei",sans-serif';
+      const tw = g.measureText(txt).width;
+      const lx = clamp(ax, tw / 2 + 12, w - tw / 2 - 12);
+      const ly = ay - 36 + bob;
+      g.fillStyle = 'rgba(12,9,7,.94)';
+      rr(g, lx - tw / 2 - 9, ly - 11, tw + 18, 22, 11); g.fill();
+      g.strokeStyle = 'rgba(242,177,52,.9)'; g.lineWidth = 1; g.stroke();
+      g.fillStyle = '#ffd27a'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(txt, lx, ly);
+    }
+    pi++;
   }
 
   // selected label
@@ -2887,10 +2956,11 @@ function garagePointerMove(e) {
     garageHover = next;
     if (next) {
       const part = GARAGE_PARTS.find(x => x.slot === next);
-      $('garageHint').textContent = `点击改装：${part ? part.label : ''} · 当前 ${MODS[state.equipped[next]].name}`;
+      $('garageHint').textContent = `点击进入改装：${part ? part.label : ''} · 当前 ${MODS[state.equipped[next]].name}`;
       garageCanvas.style.cursor = 'pointer';
+      Sound.hover();
     } else {
-      $('garageHint').textContent = '悬停车辆部位查看，点击进入改装';
+      $('garageHint').textContent = '所有带呼吸光圈的车位都能点 · 悬停查看，点击改装';
       garageCanvas.style.cursor = 'default';
     }
     drawGarageScene();
@@ -2901,7 +2971,7 @@ function garagePointerClick(e) {
   if (!garageOpen) return;
   const p = garageLocalPoint(e);
   const hit = garagePick(p.x, p.y);
-  if (hit) selectGarageSlot(hit.slot);
+  if (hit) { Sound.click(); selectGarageSlot(hit.slot); }
 }
 
 
@@ -4249,7 +4319,7 @@ function startRun(zoneId, opts) {
     stuckT: 0, stuckBoost: 0,
     biteT: 0, biteContact: null, biteEnemy: null, biteLost: 0, pounce: null, biteSoundT: 0,
     slowmo: 0, ammoInit: false, headshots: 0, soundRings: [], eventCD: 0, blackoutT: 0, audioT: 0,
-    tut: { step: 0, shot: false, done: false, lastRender: -1 }, lootCooldown: 0,
+    tut: { step: 0, shot: false, done: false, lastRender: -1 }, lootCooldown: 0, upgradeFx: null,
     player: { x: 0, y: 0, angle: 0, hp: 100, ammo: 24, noise: 0, fireCd: 0, hitFlash: 0, stepT: 0, moveT: 0, crouch: false, sprint: false },
     /* v0.4 */
     objective: null, forcedObjective: opts.objective || null,
@@ -4277,6 +4347,7 @@ function startRun(zoneId, opts) {
   run.player.angle = run.car.angle;
 
   document.body.classList.remove('foot', 'interior', 'slowmo', 'blind');
+  Sound.setBlind(false);
   ['footHud', 'btnContext', 'interiorTag', 'tutorialHud', 'packCompare', 'audioDebug'].forEach(id => { const el = $(id); if (el) el.classList.add('hidden'); });
   const mm = $('minimap'); if (mm) mm.style.display = '';
 
@@ -4345,7 +4416,12 @@ function updateRun(dt) {
   const st = run.stats;
   run.time += dt;
   run.weatherT += dt;
+  if (run.upgradeFx) {
+    run.upgradeFx.t -= dt;
+    if (run.upgradeFx.t <= 0) run.upgradeFx = null;
+  }
   Sound.setListener(car.x, car.y, car.angle);
+  updateBlindSonar(dt);
 
   if (!tickPurge(dt)) return;
 
@@ -4872,20 +4948,21 @@ function toggleUpgrade() {
 function renderUpgradePanel() {
   if (!run) return;
   $('upgScrap').textContent = run.scrap;
-  $('upgradeGrid').innerHTML = RUN_UPGRADES.map(u => {
+  const quick = RUN_UPGRADES.filter(u => ['repair', 'rof', 'armor'].includes(u.id));
+  $('upgradeGrid').innerHTML = quick.map((u, i) => {
     const lv = run.upg[u.id] || 0;
     const maxed = lv >= u.max;
     const disabled = maxed || run.scrap < u.cost;
     const lvTxt = u.max < 90 ? ` <span class="lv">Lv.${lv}/${u.max}</span>` : '';
     return `<div class="upg ${disabled ? 'disabled' : ''}" data-upg="${u.id}">
-      <span class="ui">${u.icon}</span>
+      <span class="ui">${u.icon}<b class="qk">${i + 1}</b></span>
       <div class="ut"><div class="un">${u.name}${lvTxt}</div><div class="ud">${u.desc}</div></div>
       <span class="uc">${maxed ? 'MAX' : '⚙️' + u.cost}</span>
     </div>`;
   }).join('');
 }
 
-function buyRunUpgrade(id) {
+function buyRunUpgrade(id, fromUI) {
   if (!run || run.finished) return;
   const u = RUN_UPGRADES.find(x => x.id === id);
   if (!u) return;
@@ -4913,9 +4990,13 @@ function buyRunUpgrade(id) {
     run.car.nitro = 1.6;
     run.car.nitroCd = 0;
   }
+  run.upgradeFx = { t: 0.75, name: u.name };
+  run.cam.shake = Math.max(run.cam.shake, 0.35);
   Sound.upgrade();
-  toast(`${u.name} 完成`, 'ok');
-  renderUpgradePanel();
+  Sound.tone(880, 0.12, 'triangle', 0.055, 1200);
+  toast(`${u.name} 完成 —— 立即生效`, 'ok');
+  if (fromUI && !$('upgradeModal').classList.contains('hidden')) closeUpgrade();
+  else renderUpgradePanel();
   updateHUD(1);
 }
 
@@ -5377,7 +5458,9 @@ function updateHUD(dt) {
     let pct = 0, desc = obj.brief;
     if (obj.type === 'clear') {
       pct = run.kills / obj.need;
-      desc = `击杀 ${Math.min(run.kills, obj.need)} / ${obj.need}`;
+      desc = run.mode === 'car'
+        ? `车载清剿 ${Math.min(run.kills, obj.need)} / ${obj.need}`
+        : `回车用车载武器/碾轧 · 手枪别硬拼 ${Math.min(run.kills, obj.need)}/${obj.need}`;
       $('objTimer').textContent = obj.done ? '✓' : fmtTime(obj.timer);
     } else if (obj.type === 'barricade') {
       pct = 1 - obj.hp / obj.maxHp;
@@ -5471,6 +5554,7 @@ function endRun(success, opts) {
   rafId = 0;
   Sound.engine(0, false);
   Sound.setTension('safe');
+  Sound.setBlind(false);
   document.body.classList.remove('foot', 'interior', 'slowmo', 'blind');
   ['footHud', 'btnContext', 'interiorTag', 'tutorialHud', 'packCompare', 'audioDebug'].forEach(id => { const el = $(id); if (el) el.classList.add('hidden'); });
   $('pauseModal').classList.add('hidden');
@@ -5725,12 +5809,18 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (e.code === 'F9') {
-    document.body.classList.toggle('blind');
-    toast(document.body.classList.contains('blind') ? '盲听模式：画面关闭，只靠声音判断' : '盲听模式关闭', 'warn');
+    const on = document.body.classList.toggle('blind');
+    Sound.setBlind(on);
+    toast(on ? '盲听模式：画面关闭，声呐脉冲 + 吼声 + 隔墙闷响，只靠耳朵判断' : '盲听模式关闭', 'warn');
     return;
   }
   input.keys[e.code] = true;
   if (!run || run.finished) return;
+  if (!$('upgradeModal').classList.contains('hidden') && ['Digit1', 'Digit2', 'Digit3'].includes(e.code)) {
+    const ids = ['repair', 'rof', 'armor'];
+    buyRunUpgrade(ids[Number(e.code.slice(5)) - 1], true);
+    return;
+  }
   if (e.code === 'KeyE') {
     if (run && run.mode === 'interior' && tryLockpick()) return;
     input.loot = true;
@@ -5872,7 +5962,7 @@ document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-upg]');
   if (!el) return;
   if (el.classList.contains('disabled')) return;
-  buyRunUpgrade(el.dataset.upg);
+  buyRunUpgrade(el.dataset.upg, true);
 });
 
 document.addEventListener('visibilitychange', () => {
@@ -6035,6 +6125,10 @@ function exitCar() {
   }
   car.vx = 0; car.vy = 0;
   run.mode = 'foot';
+  if (run.objective && run.objective.type === 'clear' && !run.objective.done && !run.clearHint) {
+    run.clearHint = true;
+    toast('清剿任务用车载机枪/碾轧完成 —— 手枪只有 6+6 发', 'warn');
+  }
   document.body.classList.add('foot');
   document.body.classList.remove('interior');
   $('footHud').classList.remove('hidden');
@@ -6715,6 +6809,22 @@ function maybeScavengeEvent() {
   }
 }
 
+function updateBlindSonar(dt) {
+  if (!run || !document.body.classList.contains('blind')) return;
+  run.sonarT = (run.sonarT || 0) - dt;
+  if (run.sonarT > 0) return;
+  const p = run.mode === 'car' ? run.car : run.player;
+  const list = run.mode === 'interior' && run.interior ? run.interior.zombies : run.enemies;
+  let near = null, nd = 900;
+  for (const e of list) {
+    const d = dist(e.x, e.y, p.x, p.y);
+    if (d < nd) { nd = d; near = e; }
+  }
+  if (!near) return;
+  run.sonarT = (0.45 + nd / 900 * 1.0) * (near.alerted ? 0.72 : 1);
+  Sound.sonar(clamp((near.x - p.x) / 420, -1, 1), near.x, near.y, nd, near.alerted);
+}
+
 function updateFoot(dt) {
   const p = run.player;
   if (run.pounce) { updatePounce(dt); updateHUD(dt); return; }
@@ -6740,6 +6850,7 @@ function updateFoot(dt) {
   updateParticles(dt);
   updateSoundRings(dt);
   updateAudioTension(dt);
+  updateBlindSonar(dt);
   if (run.blackoutT > 0) run.blackoutT = Math.max(0, run.blackoutT - dt);
   if (run.eventCD > 0) run.eventCD = Math.max(0, run.eventCD - dt);
   updateFootCamera(dt);
@@ -6774,6 +6885,7 @@ function updateInterior(dt) {
   updateParticles(dt);
   updateSoundRings(dt);
   updateAudioTension(dt);
+  updateBlindSonar(dt);
   if (run.blackoutT > 0) run.blackoutT = Math.max(0, run.blackoutT - dt);
   if (run.eventCD > 0) run.eventCD = Math.max(0, run.eventCD - dt);
   updateFootCamera(dt);
@@ -8163,7 +8275,33 @@ function renderRun() {
   drawWeather();
   drawSpeedLines();
   drawSoundRings();
+  drawUpgradeFx();
   drawSurvivalOverlay();
+}
+
+function drawUpgradeFx() {
+  if (!run || !run.upgradeFx) return;
+  const fx = run.upgradeFx;
+  const k = 1 - Math.max(0, fx.t) / 0.75;
+  const z = run.cam.zoom || 1;
+  const cx = (run.car.x - run.cam.x) * z + CW / 2 + (run.cam.shakeX || 0);
+  const cy = (run.car.y - run.cam.y) * z + CH / 2 + (run.cam.shakeY || 0);
+  for (let i = 0; i < 3; i++) {
+    const p = Math.max(0, k - i * 0.08);
+    if (p <= 0) continue;
+    const rad = (24 + p * 86) * z;
+    ctx.strokeStyle = `rgba(242,177,52,${(1 - p) * 0.55})`;
+    ctx.lineWidth = 3 - i * 0.6;
+    ctx.beginPath(); ctx.arc(cx, cy, rad, 0, 6.283); ctx.stroke();
+  }
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, (1 - k) * 2.2);
+  ctx.font = 'bold 16px "Segoe UI","Microsoft YaHei",sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffd27a';
+  ctx.shadowColor = 'rgba(242,177,52,.8)'; ctx.shadowBlur = 12;
+  ctx.fillText(`⚡ ${fx.name} 已强化`, cx, cy - 54 - k * 22);
+  ctx.restore();
 }
 
 function drawRoads(left, right, top, bottom) {
