@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0908">
-<title>废土车手 v0.11</title>
+<title>废土车手 v0.12</title>
 <style>/* ============================================================
    废土车手：市区搜刮 — v0.3 UI
    Self-contained stylesheet. No external fonts / CDN.
@@ -828,7 +828,7 @@ body.blind #game, body.blind .hud-right {visibility:hidden}
     <div class="brand">
       <div class="mark" id="brandMark">🚚</div>
       <div>
-        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.11</span></h1>
+        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.12</span></h1>
         <p id="ticker">📻 幸存者电台：军方清城倒计时已经启动，别在外面磨蹭……</p>
       </div>
     </div>
@@ -2111,10 +2111,20 @@ const Sound = {
         g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
         o.connect(g); g.connect(this.musicGain);
         o.start(t); o.stop(t + 0.24);
+        // audible mid "tick" so the heartbeat is not lost on small speakers
+        const o2 = this.ctx.createOscillator(); o2.type = 'triangle';
+        o2.frequency.setValueAtTime(118, t);
+        o2.frequency.exponentialRampToValueAtTime(66, t + 0.13);
+        const g2 = this.ctx.createGain();
+        g2.gain.setValueAtTime(0.0001, t);
+        g2.gain.exponentialRampToValueAtTime(vol * 0.42, t + 0.015);
+        g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+        o2.connect(g2); g2.connect(this.musicGain);
+        o2.start(t); o2.stop(t + 0.18);
       } catch (e) {}
     }, delay);
-    thump(0, this.tension === 'chase' ? 0.06 : 0.038);
-    thump(140, this.tension === 'chase' ? 0.04 : 0.024);
+    thump(0, this.tension === 'chase' ? 0.09 : 0.06);
+    thump(140, this.tension === 'chase' ? 0.055 : 0.034);
   },
   setTension(s) {
     if (this.tension === s) return;
@@ -2123,16 +2133,16 @@ const Sound = {
     const t = this.ctx.currentTime;
     this.heartAcc = 0;
     if (this.chaseGain) {
-      const target = s === 'chase' ? 0.075 : s === 'alert' ? 0.012 : 0;
+      const target = s === 'chase' ? 0.11 : s === 'alert' ? 0.015 : 0;
       this.chaseGain.gain.setTargetAtTime(target, t, 0.5);
     }
-    this.musicGain.gain.setTargetAtTime(this.blind ? 0.028 : (s === 'chase' ? 0.055 : s === 'alert' ? 0.075 : 0.09), t, 1.1);
+    this.musicGain.gain.setTargetAtTime(this.blind ? 0.06 : (s === 'chase' ? 0.16 : s === 'alert' ? 0.20 : 0.18), t, 1.1);
   },
   setBlind(on) {
     this.blind = !!on;
     if (!this.ctx || !this.musicGain) return;
     try {
-      this.musicGain.gain.setTargetAtTime(on ? 0.028 : (this.tension === 'chase' ? 0.055 : this.tension === 'alert' ? 0.075 : 0.09), this.ctx.currentTime, 0.35);
+      this.musicGain.gain.setTargetAtTime(on ? 0.06 : (this.tension === 'chase' ? 0.16 : this.tension === 'alert' ? 0.20 : 0.18), this.ctx.currentTime, 0.35);
     } catch (e) {}
   },
   sonar(pan, x, y, dist, alerted) {
@@ -2177,16 +2187,26 @@ const Sound = {
       this.musicGain = this.ctx.createGain();
       this.musicGain.gain.value = 0.0001;
       this.musicGain.connect(this.master);
-      this.musicGain.gain.setTargetAtTime(this.blind ? 0.028 : 0.09, this.ctx.currentTime, 1.4);
+      this.musicGain.gain.setTargetAtTime(this.blind ? 0.06 : 0.18, this.ctx.currentTime, 1.4);
       const o1 = this.ctx.createOscillator(); o1.type = 'sine'; o1.frequency.value = 55;
       const o2 = this.ctx.createOscillator(); o2.type = 'triangle'; o2.frequency.value = 82.5;
       const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 240;
-      const g = this.ctx.createGain(); g.gain.value = 0.32;
+      const g = this.ctx.createGain(); g.gain.value = 0.28;
       o1.connect(f); o2.connect(f); f.connect(g); g.connect(this.musicGain);
       o1.start(); o2.start();
+      // audible mid pad: what actually carries the BGM on laptop/phone speakers
+      const po1 = this.ctx.createOscillator(); po1.type = 'triangle'; po1.frequency.value = 110;
+      const po2 = this.ctx.createOscillator(); po2.type = 'sine'; po2.frequency.value = 164.81;
+      const pf = this.ctx.createBiquadFilter(); pf.type = 'lowpass'; pf.frequency.value = 520;
+      const pg = this.ctx.createGain(); pg.gain.value = 0.20;
+      po1.connect(pf); po2.connect(pf); pf.connect(pg); pg.connect(this.musicGain);
+      po1.start(); po2.start();
+      const plfo = this.ctx.createOscillator(); plfo.type = 'sine'; plfo.frequency.value = 0.07;
+      const plg = this.ctx.createGain(); plg.gain.value = 0.045;
+      plfo.connect(plg); plg.connect(pg.gain); plfo.start();
       const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf; src.loop = true;
       const bf = this.ctx.createBiquadFilter(); bf.type = 'bandpass'; bf.frequency.value = 300; bf.Q.value = 0.7;
-      const wg = this.ctx.createGain(); wg.gain.value = 0.10;
+      const wg = this.ctx.createGain(); wg.gain.value = 0.12;
       src.connect(bf); bf.connect(wg); wg.connect(this.musicGain); src.start();
       // chase layer: industrial drone + grinding noise, faded in only while hunted
       const co = this.ctx.createOscillator(); co.type = 'sawtooth'; co.frequency.value = 116;
@@ -2198,7 +2218,7 @@ const Sound = {
       const cng = this.ctx.createGain(); cng.gain.value = 0.35;
       cs.connect(cbf); cbf.connect(cng); cng.connect(cg); cs.start();
       this.chaseGain = cg;
-      this.musicNodes = [o1, o2, src, co, cs];
+      this.musicNodes = [o1, o2, po1, po2, plfo, src, co, cs];
       this.tension = 'safe';
       clearInterval(this.musicTimer);
       this.musicTimer = setInterval(() => this.musicPulse(), 2400);
@@ -2213,18 +2233,28 @@ const Sound = {
       const o = this.ctx.createOscillator(); o.type = 'sine'; o.frequency.value = 42;
       const g = this.ctx.createGain();
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.055, t + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.06, t + 0.04);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.75);
       o.connect(g); g.connect(this.musicGain);
       o.start(t); o.stop(t + 0.8);
-      if (Math.random() < 0.35) {
+      if (Math.random() < 0.4) {
         const m = this.ctx.createOscillator(); m.type = 'sine'; m.frequency.value = 900 + Math.random() * 600;
         const mg = this.ctx.createGain();
         mg.gain.setValueAtTime(0.0001, t);
-        mg.gain.exponentialRampToValueAtTime(0.012, t + 0.02);
-        mg.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+        mg.gain.exponentialRampToValueAtTime(0.028, t + 0.02);
+        mg.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
         m.connect(mg); mg.connect(this.musicGain);
-        m.start(t); m.stop(t + 0.55);
+        m.start(t); m.stop(t + 0.6);
+      }
+      if (Math.random() < 0.45) {
+        const n = this.ctx.createOscillator(); n.type = 'triangle';
+        n.frequency.value = 220 + Math.random() * 110;
+        const ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(0.0001, t);
+        ng.gain.exponentialRampToValueAtTime(0.022, t + 0.06);
+        ng.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+        n.connect(ng); ng.connect(this.musicGain);
+        n.start(t); n.stop(t + 1.15);
       }
     } catch (e) {}
   },
