@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0908">
-<title>废土车手 v0.9</title>
+<title>废土车手 v0.10</title>
 <style>/* ============================================================
    废土车手：市区搜刮 — v0.3 UI
    Self-contained stylesheet. No external fonts / CDN.
@@ -769,6 +769,48 @@ body.interior #objectiveCard{display:none!important}
 
 /* ---------- v0.8 slow-mo getaway ---------- */
 body.slowmo #game{filter:grayscale(.85) contrast(1.18) brightness(.85)}
+
+/* ---------- v0.10 tutorial / pack tradeoff / audio QA ---------- */
+.tut-hud{position:absolute;left:14px;top:78px;width:310px;z-index:23;background:linear-gradient(180deg,rgba(15,13,10,.96),rgba(10,9,7,.94));border:1px solid #3a2f22;border-radius:8px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.5);font-size:11px;color:#d8cdbc}
+.tut-hud.hidden{display:none}
+.tut-head{font-weight:700;color:#f2b134;font-size:12px;display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;letter-spacing:.4px}
+.tut-head span{font:9px var(--mono);color:#8a7f6e;font-weight:400;letter-spacing:0}
+.tut-steps{display:flex;flex-direction:column;gap:3px}
+.tut-steps .ts{display:flex;gap:6px;align-items:flex-start;line-height:1.35;color:#7c7264;font-size:10px}
+.tut-steps .ts .n{width:14px;height:14px;border:1px solid #4a3c2a;border-radius:50%;display:flex;align-items:center;justify-content:center;font:8px var(--mono);flex:none;margin-top:1px}
+.tut-steps .ts.done{color:#8fb887}
+.tut-steps .ts.done .n{border-color:#3f6b45;background:#1d3320;color:#7ee08a}
+.tut-steps .ts.cur{color:#f5e6cf}
+.tut-steps .ts.cur .n{border-color:#f2b134;color:#f2b134;box-shadow:0 0 8px rgba(242,177,52,.35)}
+.tut-hint{margin-top:8px;padding-top:7px;border-top:1px solid #2c241a;color:#c9bdae;font-size:10px;line-height:1.45}
+.tut-hint b{color:#f2b134}
+.pack-compare{position:absolute;left:50%;bottom:214px;transform:translateX(-50%);width:390px;z-index:24;background:linear-gradient(180deg,rgba(16,13,10,.97),rgba(9,8,6,.96));border:1px solid #5a4526;border-radius:8px;padding:10px 12px;box-shadow:0 14px 40px rgba(0,0,0,.6)}
+.pack-compare.hidden{display:none}
+.pc-head{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;color:#f2b134;margin-bottom:7px}
+.pc-head span{font:10px var(--mono);color:#e8c17a}
+.pc-list{display:flex;flex-direction:column;gap:4px}
+.pc-list button{display:flex;align-items:center;gap:7px;width:100%;padding:5px 7px;border:1px solid #3d3023;border-radius:5px;background:#16120d;color:#ddd1bf;font-size:10px;cursor:pointer;text-align:left}
+.pc-list button:hover{border-color:#f2b134;background:#211a10}
+.pc-list button .pc-k{width:14px;height:14px;border:1px solid #5a4a32;border-radius:3px;display:flex;align-items:center;justify-content:center;font:8px var(--mono);color:#f2b134;flex:none}
+.pc-list button .pc-v{margin-left:auto;font:10px var(--mono);color:#f2b134}
+.pc-new{font-size:10px;color:#9fd0ff;margin-top:7px}
+.pc-hint{font-size:9px;color:#7c7264;margin-top:5px;line-height:1.4}
+.audio-debug{position:absolute;right:22px;top:328px;width:236px;z-index:25;background:rgba(8,10,9,.94);border:1px solid #2c4a3a;border-radius:6px;padding:8px 10px;font:10px var(--mono);color:#9fd0aa;line-height:1.55}
+.audio-debug.hidden{display:none}
+.audio-debug b{color:#7ee08a;font-weight:600}
+.ad-title{font-size:9px;color:#4f8f68;letter-spacing:.6px;margin-bottom:4px;display:flex;justify-content:space-between}
+.ad-title span{color:#3d6b4e}
+.ad-tip{margin-top:4px;color:#6f8d78;font-size:8.5px}
+.fh-packval b{color:#f2b134}
+body.blind #game{visibility:hidden}
+body.blind{background:#000}
+@media (max-width:720px){
+  .tut-hud{top:118px;left:8px;width:242px;padding:8px 10px;font-size:10px}
+  .tut-head{font-size:11px}.tut-steps .ts{font-size:9px}.tut-hint{font-size:9px}
+  .pack-compare{width:calc(100vw - 24px);bottom:188px;padding:8px 10px}
+  .audio-debug{right:8px;top:250px;width:190px;font-size:9px}
+}
+body.blind #game, body.blind .hud-right {visibility:hidden}
 </style>
 </head>
 <body>
@@ -782,7 +824,7 @@ body.slowmo #game{filter:grayscale(.85) contrast(1.18) brightness(.85)}
     <div class="brand">
       <div class="mark" id="brandMark">🚚</div>
       <div>
-        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.9</span></h1>
+        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.10</span></h1>
         <p id="ticker">📻 幸存者电台：军方清城倒计时已经启动，别在外面磨蹭……</p>
       </div>
     </div>
@@ -1040,12 +1082,34 @@ body.slowmo #game{filter:grayscale(.85) contrast(1.18) brightness(.85)}
       <div class="mono" id="promptHint" style="font-size:9.5px;color:#c9bdae"></div>
     </div>
 
+    <div class="tut-hud hidden" id="tutorialHud">
+      <div class="tut-head">🎓 白盒演练 <span>零压力 · 不计委托</span></div>
+      <div class="tut-steps" id="tutSteps"></div>
+      <div class="tut-hint" id="tutHint"></div>
+    </div>
+
+    <div class="pack-compare hidden" id="packCompare">
+      <div class="pc-head">🎒 背包取舍 <span id="pcTotal">💰0</span></div>
+      <div class="pc-list" id="pcList"></div>
+      <div class="pc-new" id="pcNew"></div>
+      <div class="pc-hint">按 1 / 2 / 3 或点击丢下一件，再长按 E 拿起新物资</div>
+    </div>
+
+    <div class="audio-debug hidden" id="audioDebug">
+      <div class="ad-title">🎧 AUDIO DEBUG <span>F8</span></div>
+      <div>BGM <b id="adState">safe</b> · HRTF <b id="adHrtf">--</b></div>
+      <div>最近丧尸 <b id="adDist">--</b> · 方位 <b id="adPan">--</b></div>
+      <div>遮挡 <b id="adOcc">--</b> · 狂暴 <b id="adEnr">--</b></div>
+      <div class="ad-tip">F9 盲听模式（关画面，只听声音）</div>
+    </div>
+
     <div class="foot-hud hidden" id="footHud">
       <div class="fh-row"><span class="bad">❤️ 生命</span><b class="mono" id="footHpText">100 / 100</b></div>
       <div class="bar hp" style="height:5px"><i id="footHpBar"></i></div>
       <div class="fh-row"><span class="dim">🔫 <span id="footWeaponName">制式手枪</span></span><b class="mono" id="footAmmo">24</b></div>
       <div class="fh-row"><span class="dim">🚗 车体</span><b class="mono" id="footCarText">100%</b></div>
       <div class="fh-row"><span class="dim">🎒 背包</span><span class="fh-pack" id="footPack"></span></div>
+      <div class="fh-row fh-packval"><span class="dim">背包价值</span><b class="mono" id="footPackValue">💰0</b></div>
       <div class="fh-stance mono" id="footStance">行走 · 中等噪音</div>
     </div>
 
@@ -4185,6 +4249,7 @@ function startRun(zoneId, opts) {
     stuckT: 0, stuckBoost: 0,
     biteT: 0, biteContact: null, biteEnemy: null, biteLost: 0, pounce: null, biteSoundT: 0,
     slowmo: 0, ammoInit: false, headshots: 0, soundRings: [], eventCD: 0, blackoutT: 0, audioT: 0,
+    tut: { step: 0, shot: false, done: false, lastRender: -1 }, lootCooldown: 0,
     player: { x: 0, y: 0, angle: 0, hp: 100, ammo: 24, noise: 0, fireCd: 0, hitFlash: 0, stepT: 0, moveT: 0, crouch: false, sprint: false },
     /* v0.4 */
     objective: null, forcedObjective: opts.objective || null,
@@ -4202,14 +4267,17 @@ function startRun(zoneId, opts) {
   if (opts.training) {
     run.training = true;
     run.objective = { type: 'rescue', icon: '🏚️', name: '白盒演练', brief: '进楼、上楼、搜箱、回车', done: true, failed: false, progress: 1, need: 1, hp: 0, timer: 0, x: 580, y: 620 };
+    run.purge = 9999;
+    $('objectiveCard').classList.add('hidden');
+    $('purgeWrap').classList.add('hidden');
   }
   buildWeather();
   run.player.x = run.car.x;
   run.player.y = run.car.y;
   run.player.angle = run.car.angle;
 
-  document.body.classList.remove('foot', 'interior', 'slowmo');
-  ['footHud', 'btnContext', 'interiorTag'].forEach(id => { const el = $(id); if (el) el.classList.add('hidden'); });
+  document.body.classList.remove('foot', 'interior', 'slowmo', 'blind');
+  ['footHud', 'btnContext', 'interiorTag', 'tutorialHud', 'packCompare', 'audioDebug'].forEach(id => { const el = $(id); if (el) el.classList.add('hidden'); });
   const mm = $('minimap'); if (mm) mm.style.display = '';
 
   $('hudZone').textContent = zone.name;
@@ -4233,11 +4301,10 @@ function startRun(zoneId, opts) {
   hudClock = 0;
   if (rafId) cancelAnimationFrame(rafId);
   rafId = requestAnimationFrame(loop);
-  showMissionIntro();
-  if (opts.training) {
-    $('missionIntro').classList.add('hidden');
+  if (!opts.training) showMissionIntro();
+  if (opts.training) {    $('missionIntro').classList.add('hidden');
     clearTimeout(showMissionIntro._t);
-    toast('白盒演练：F 下车 → 进门 → F 上楼 → 搜箱 → 逃回车上车', 'warn');
+    toast('白盒演练：跟着左上角的 7 步提示走，零压力、不计委托', 'warn');
   }
 }
 
@@ -5181,6 +5248,75 @@ function updateCamera(dt, spd) {
 }
 
 /* ---------------- HUD ---------------- */
+const TUT_STEPS = [
+  '开车到二层小楼门口',
+  '按 F 下车',
+  '走到门口按 F 进屋',
+  '蹲伏（Ctrl）靠近箱子，按住 E 搜刮',
+  '开一枪或踩碎玻璃，把丧尸引过来',
+  '跑出楼，靠近车按 F 上车',
+  '把车开进院子大门绿圈撤离'
+];
+const TUT_HINTS = [
+  '车头灯照着的两层小楼，就在院子北边。',
+  '停稳后按 F；上车范围已放宽到 20 米。',
+  '门口在楼南侧，靠近按 F 进入。',
+  '第一户门已经给你留着，绿色门就是开的；蹲下噪音更低。',
+  '按鼠标左键开一枪，或者踩碎走廊玻璃，然后听吼声。',
+  '别恋战：出门往南跑，靠近车按 F。',
+  '进绿圈后按住 Q 紧急撤离，或等读完条。'
+];
+
+function updateTutorial() {
+  const el = $('tutorialHud');
+  if (!el) return;
+  if (!run || !run.training || !run.tut) { el.classList.add('hidden'); return; }
+  const t = run.tut;
+  const door = (run.doors && run.doors[0]) || { x: 580, y: 608 };
+  if (t.step === 0 && (dist(run.car.x, run.car.y, door.x, door.y) < 170 || dist(run.player.x, run.player.y, door.x, door.y) < 170)) t.step = 1;
+  if (t.step === 1 && run.mode === 'foot') t.step = 2;
+  if (t.step === 2 && run.mode === 'interior') t.step = 3;
+  if (t.step === 3 && run.pack.length > 0) t.step = 4;
+  if (t.step === 4 && (t.shot || run.noise > 55 || (run.player && run.player.noise > 55) || (run.interior && run.interior.zombies.some(z => z.alerted)))) t.step = 5;
+  if (t.step === 5 && run.mode === 'car') {
+    t.step = 6;
+    toast('演练完成：潜行 → 惊动 → 逃亡 → 上车！', 'ok');
+    Sound.upgrade();
+  }
+  if (t.step === 6 && run.inExtract && !t.done) {
+    t.done = true;
+    toast('最后一步：开进绿圈撤离', 'ok');
+  }
+  el.classList.remove('hidden');
+  if (t.lastRender === t.step && t.lastDone === t.done) return;
+  t.lastRender = t.step;
+  t.lastDone = t.done;
+  $('tutSteps').innerHTML = TUT_STEPS.map((s, i) => {
+    const cls = i < t.step || t.done ? 'done' : i === t.step ? 'cur' : '';
+    const n = i < t.step || t.done ? '✓' : String(i + 1);
+    return `<div class="ts ${cls}"><span class="n">${n}</span><span>${s}</span></div>`;
+  }).join('');
+  $('tutHint').innerHTML = t.done ? '<b>✅ 演练完成</b> —— 你已经完整跑通一次循环。' : TUT_HINTS[Math.min(t.step, TUT_HINTS.length - 1)];
+}
+
+function updateAudioDebug() {
+  const el = $('audioDebug');
+  if (!el || el.classList.contains('hidden') || !run) return;
+  const p = run.player;
+  const list = run.mode === 'interior' && run.interior ? run.interior.zombies : run.enemies;
+  let near = null, nd = 1e9;
+  for (const e of list) {
+    const d = dist(e.x, e.y, p.x, p.y);
+    if (d < nd) { nd = d; near = e; }
+  }
+  $('adState').textContent = Sound.tension || 'safe';
+  $('adHrtf').textContent = Sound.listenerSet ? 'ON' : 'OFF';
+  $('adDist').textContent = near ? `${Math.round(nd / 8)}m` : '--';
+  $('adPan').textContent = near ? (near.x < p.x - 20 ? '左' : near.x > p.x + 20 ? '右' : '前/后') : '--';
+  $('adOcc').textContent = near ? (!hasLOS(near, p, run.mode === 'interior' && run.interior ? run.interior.walls : run.obstacles) ? '隔墙' : '直通') : '--';
+  $('adEnr').textContent = near && near.enraged ? 'YES' : 'no';
+}
+
 function updateHUD(dt) {
   hudClock += dt;
   if (hudClock < 0.05) return;
@@ -5189,6 +5325,15 @@ function updateHUD(dt) {
   const onFoot = run.mode !== 'car';
   document.body.classList.toggle('foot', onFoot);
   document.body.classList.toggle('interior', run.mode === 'interior');
+  $('objectiveCard').classList.toggle('hidden', !!run.training);
+  $('purgeWrap').classList.toggle('hidden', !!run.training);
+  if (run.mode === 'car') $('packCompare').classList.add('hidden');
+  if (onFoot) {
+    const packVal = run.pack.reduce((s, id) => s + (ITEMS[id] ? ITEMS[id].value : 0), 0);
+    $('footPackValue').textContent = `💰${fmt(packVal)} · ${run.pack.length}/3`;
+  }
+  updateTutorial();
+  updateAudioDebug();
   const ap = onFoot ? run.player : run.car;
   $('hudHpText').textContent = `${Math.ceil(state.hp)}/${st.maxHp}`;
   $('hudHpBar').style.width = `${clamp(state.hp / st.maxHp * 100, 0, 100)}%`;
@@ -5326,8 +5471,8 @@ function endRun(success, opts) {
   rafId = 0;
   Sound.engine(0, false);
   Sound.setTension('safe');
-  document.body.classList.remove('foot', 'interior', 'slowmo');
-  ['footHud', 'btnContext', 'interiorTag'].forEach(id => { const el = $(id); if (el) el.classList.add('hidden'); });
+  document.body.classList.remove('foot', 'interior', 'slowmo', 'blind');
+  ['footHud', 'btnContext', 'interiorTag', 'tutorialHud', 'packCompare', 'audioDebug'].forEach(id => { const el = $(id); if (el) el.classList.add('hidden'); });
   $('pauseModal').classList.add('hidden');
   $('upgradeModal').classList.add('hidden');
   $('extractBanner').classList.add('hidden');
@@ -5573,7 +5718,17 @@ function emergencyExtract() {
 
 /* ---------------- input ---------------- */
 window.addEventListener('keydown', (e) => {
-  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'].includes(e.code)) e.preventDefault();
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab', 'F8', 'F9'].includes(e.code)) e.preventDefault();
+  if (e.code === 'F8') {
+    const el = $('audioDebug');
+    if (el) el.classList.toggle('hidden');
+    return;
+  }
+  if (e.code === 'F9') {
+    document.body.classList.toggle('blind');
+    toast(document.body.classList.contains('blind') ? '盲听模式：画面关闭，只靠声音判断' : '盲听模式关闭', 'warn');
+    return;
+  }
   input.keys[e.code] = true;
   if (!run || run.finished) return;
   if (e.code === 'KeyE') {
@@ -5581,6 +5736,11 @@ window.addEventListener('keydown', (e) => {
     input.loot = true;
   }
   if (e.code === 'KeyF') doContextAction();
+  if (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3') {
+    if (run && run.mode !== 'car' && !$('packCompare').classList.contains('hidden')) {
+      dropPackItem(Number(e.code.slice(5)) - 1);
+    }
+  }
   if (e.code === 'KeyR') {
     if (run && run.mode !== 'car' && !run.finished) startReload();
     else useFuelCan();
@@ -5618,6 +5778,12 @@ canvas.addEventListener('mousedown', (e) => {
 });
 window.addEventListener('mouseup', () => { input.mouse.down = false; });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+document.addEventListener('click', (e) => {
+  const b = e.target.closest ? e.target.closest('[data-drop]') : null;
+  if (!b) return;
+  e.preventDefault();
+  dropPackItem(Number(b.dataset.drop));
+});
 
 /* touch: joystick */
 const stickEl = $('stick');
@@ -5740,7 +5906,7 @@ function nearestDoor() {
 
 function nearCar() {
   if (!run) return false;
-  return dist(run.player.x, run.player.y, run.car.x, run.car.y) < 64;
+  return dist(run.player.x, run.player.y, run.car.x, run.car.y) < 160;
 }
 
 function nearInteriorExit() {
@@ -5791,8 +5957,12 @@ function contextInfo() {
     return null;
   }
   if (run.mode === 'foot') {
-    if (nearCar()) return { act: 'enterCar', label: 'F 上车' };
+    const carD = dist(run.player.x, run.player.y, run.car.x, run.car.y);
     const d = nearestDoor();
+    const doorD = d ? dist(run.player.x, run.player.y, d.x, d.y) : Infinity;
+    // at a doorway, entering the building wins; otherwise the car
+    if (d && doorD < 100 && doorD <= carD) return { act: 'enter', label: `F 进入 · ${d.name}` };
+    if (nearCar()) return { act: 'enterCar', label: 'F 上车' };
     if (d) return { act: 'enter', label: `F 进入 · ${d.name}` };
     return null;
   }
@@ -5818,7 +5988,13 @@ function updateContextButton() {
 function doContextAction() {
   if (!run || run.finished) return;
   const c = contextInfo();
-  if (!c) return;
+  if (!c) {
+    if (run.mode === 'foot') {
+      const d = dist(run.player.x, run.player.y, run.car.x, run.car.y);
+      if (d < 340) toast(`车在 ${Math.round(d / 8)} 米外，再靠近一点按 F`, 'warn');
+    }
+    return;
+  }
   if (c.act === 'exitCar') exitCar();
   else if (c.act === 'enterCar') enterCar();
   else if (c.act === 'enter') { const d = nearestDoor(); if (d) enterInterior(d); }
@@ -6048,6 +6224,16 @@ function buildInterior(door) {
     returnPos: { x: door.x, y: door.y + 22 },
     returnAngle: Math.PI / 2
   };
+  if (run && run.training) {
+    const f0 = it.floors[0];
+    const d0 = f0.doors[0];
+    if (d0) {
+      d0.locked = false;
+      d0.open = true;
+      f0.walls = f0.walls.filter(w => !(w.type === 'door' && w.door === d0));
+      f0.loots.push(mkLoot(d0.x, d0.top ? 300 : 690, 'electronics'));
+    }
+  }
   applyFloor(it, 0);
   return it;
 }
@@ -6090,7 +6276,7 @@ function enterInterior(door) {
   $('missionIntro').classList.add('hidden');
   clearTimeout(showMissionIntro._t);
   Sound.ui();
-  if (Math.random() < 0.18) maybeScavengeEvent();
+  if (Math.random() < 0.18 && !run.training) maybeScavengeEvent();
   toast('进屋了。蹲下（Ctrl）压脚步；锁着的门按 E 撬锁。', 'warn');
 }
 
@@ -6116,6 +6302,14 @@ function exitInterior() {
 function damagePlayer(amount) {
   if (!run || (run.mode !== 'foot' && run.mode !== 'interior') || run.finished) return;
   const p = run.player;
+  if (run.training) {
+    p.hp = Math.max(1, p.hp - amount * 0.15);
+    run.dmgFlash = Math.min(1, run.dmgFlash + amount / 40);
+    $('dmgFlash').style.opacity = String(clamp(0.15 + amount / 60, 0, 0.4));
+    clearTimeout(damagePlayer._t);
+    damagePlayer._t = setTimeout(() => { $('dmgFlash').style.opacity = '0'; }, 150);
+    return;
+  }
   p.hp = Math.max(0, p.hp - amount);
   run.dmgFlash = Math.min(1, run.dmgFlash + amount / 30);
   $('dmgFlash').style.opacity = String(clamp(0.15 + amount / 50, 0, 0.5));
@@ -6277,6 +6471,7 @@ function firePistol() {
   }
   p.ammo--;
   p.fireCd = w.cd;
+  if (run.tut) run.tut.shot = true;
   p.noise = Math.min(100, p.noise + w.noise);
   pushSoundRing('shot');
   const quiet = w.noise < 20;
@@ -6358,7 +6553,7 @@ function updatePlayerBullets(dt, indoor) {
 }
 
 function updateCarAttack(dt) {
-  if (!run || run.finished || run.broken || run.mode === 'car') return;
+  if (!run || run.finished || run.broken || run.mode === 'car' || run.training) return;
   let n = 0;
   for (const e of run.enemies) {
     if (e.type === 'turret') continue;
@@ -6405,7 +6600,7 @@ function updateEnemyAudio(e, dt, p) {
 function updateBite(dt) {
   if (run.biteContact) {
     if (run.biteT <= 0.01) Sound.bite(0, 0.25);
-    run.biteT = Math.min(5, run.biteT + dt);
+    run.biteT = Math.min(run.training ? 4.4 : 5, run.biteT + dt);
     run.biteLost = 0;
     run.biteEnemy = run.biteContact;
   } else {
@@ -6691,8 +6886,57 @@ function updateInteriorZombies(dt) {
 }
 
 /* ---------------- street loot on foot (small backpack) ---------------- */
+function packTotalValue() {
+  if (!run) return 0;
+  return run.pack.reduce((s, id) => s + (ITEMS[id] ? ITEMS[id].value : 0), 0);
+}
+
+function hidePackCompare() {
+  const el = $('packCompare');
+  if (el) el.classList.add('hidden');
+}
+
+function renderPackCompare(item) {
+  const el = $('packCompare');
+  if (!el || !run || !item) return;
+  if (run.mode === 'car' || run.pack.length < PACK_CAP) { el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  $('pcTotal').textContent = `总价值 💰${fmt(packTotalValue())}`;
+  const lowest = Math.min(...run.pack.map(id => ITEMS[id] ? ITEMS[id].value : 0));
+  const advice = item.value > lowest ? `替换最低价值可提升 +💰${item.value - lowest}` : '新物资不高于现有最低价，建议放弃';
+  $('pcNew').textContent = `新物资：${item.icon} ${item.name} · 💰${item.value}（${item.vessel}） · ${advice}`;
+  $('pcList').innerHTML = run.pack.map((id, i) => {
+    const it = ITEMS[id];
+    return `<button data-drop="${i}"><span class="pc-k">${i + 1}</span><span>${it.icon} ${it.name}</span><b class="pc-v">💰${it.value}</b></button>`;
+  }).join('');
+}
+
+function dropPackItem(i) {
+  if (!run || run.mode === 'car' || i == null || i < 0 || i >= run.pack.length) return;
+  const id = run.pack.splice(i, 1)[0];
+  const p = run.player;
+  const a = p.angle + rand(-0.5, 0.5);
+  const loot = {
+    x: p.x + Math.cos(a) * 92, y: p.y + Math.sin(a) * 92,
+    itemId: id, kind: ITEMS[id].vessel, t: rand(0, 8), taken: false, progress: 0
+  };
+  if (run.mode === 'interior' && run.interior) run.interior.loots.push(loot);
+  else run.loots.push(loot);
+  run.lootCooldown = 0.9;
+  Sound.pick();
+  toast(`丢下 ${ITEMS[id].name}（💰${ITEMS[id].value}），腾出一格`, 'warn');
+  hidePackCompare();
+  $('centerPrompt').classList.add('hidden');
+}
+
 function updateFootLoot(dt) {
   const p = run.player;
+  run.lootCooldown = Math.max(0, (run.lootCooldown || 0) - dt);
+  if (run.lootCooldown > 0) {
+    hidePackCompare();
+    $('centerPrompt').classList.add('hidden');
+    return;
+  }
   let near = null, nd = 70;
   for (const l of run.loots) {
     const d = dist(p.x, p.y, l.x, l.y);
@@ -6704,12 +6948,14 @@ function updateFootLoot(dt) {
     promptEl.classList.remove('hidden');
     if (run.pack.length >= PACK_CAP) {
       $('promptTitle').textContent = `🎒 背包已满（${PACK_CAP}/${PACK_CAP}）`;
-      $('promptHint').textContent = '回车卸货再来';
+      $('promptHint').textContent = '按 1/2/3 或点下方按钮丢一件，再拾取新物资';
       $('promptBarFill').style.width = '0%';
       near.progress = 0;
+      renderPackCompare(item);
     } else {
+      hidePackCompare();
       $('promptTitle').textContent = `${input.touch ? '长按「搜刮」' : '按住 E'} 拾取：${item.icon} ${item.name}`;
-      $('promptHint').textContent = `背包 ${run.pack.length}/${PACK_CAP} · 街上只有这些便宜货`;
+      $('promptHint').textContent = `背包 ${run.pack.length}/${PACK_CAP} · 价值 💰${item.value} · 现有 💰${fmt(packTotalValue())}`;
       near.progress = (near.progress || 0) + (input.loot ? dt / 1.2 : -dt * 1.5);
       near.progress = clamp(near.progress, 0, 1);
       if (near.progress >= 1) {
@@ -6723,6 +6969,7 @@ function updateFootLoot(dt) {
     }
   } else {
     promptEl.classList.add('hidden');
+    hidePackCompare();
   }
 }
 
@@ -6731,6 +6978,12 @@ function updateInteriorLoot(dt) {
   const p = run.player;
   const it = run.interior;
   if (!it) return;
+  run.lootCooldown = Math.max(0, (run.lootCooldown || 0) - dt);
+  if (run.lootCooldown > 0) {
+    hidePackCompare();
+    $('centerPrompt').classList.add('hidden');
+    return;
+  }
   let near = null, nd = 64;
   for (const l of it.loots) {
     if (l.taken) continue;
@@ -6743,12 +6996,14 @@ function updateInteriorLoot(dt) {
     promptEl.classList.remove('hidden');
     if (run.pack.length >= PACK_CAP) {
       $('promptTitle').textContent = `🎒 背包已满（${PACK_CAP}/${PACK_CAP}）`;
-      $('promptHint').textContent = '先回车卸货，或放弃这件';
+      $('promptHint').textContent = '按 1/2/3 或点下方按钮丢一件，再搜刮新物资';
       $('promptBarFill').style.width = '0%';
       near.progress = 0;
+      renderPackCompare(item);
     } else {
+      hidePackCompare();
       $('promptTitle').textContent = `${input.touch ? '长按「搜刮」' : '按住 E'} 搜刮：${item.icon} ${item.name}`;
-      $('promptHint').textContent = `背包 ${run.pack.length}/${PACK_CAP} · 价值 💰${item.value}`;
+      $('promptHint').textContent = `背包 ${run.pack.length}/${PACK_CAP} · 价值 💰${item.value} · 现有 💰${fmt(packTotalValue())}`;
       if (input.loot) {
         if (p.moving) {
           near.progress = Math.max(0, near.progress - dt * 2);
@@ -6762,7 +7017,7 @@ function updateInteriorLoot(dt) {
             Sound.loot();
             toast(`背包：${item.icon} ${item.name}`, 'ok');
             near.progress = 0;
-            if (Math.random() < 0.18) maybeScavengeEvent();
+            if (Math.random() < 0.18 && !run.training) maybeScavengeEvent();
             if (run.pack.length >= PACK_CAP) toast('背包满了，该撤了', 'warn');
           }
         }
@@ -6773,6 +7028,7 @@ function updateInteriorLoot(dt) {
     }
   } else {
     promptEl.classList.add('hidden');
+    hidePackCompare();
   }
 }
 
@@ -9114,6 +9370,7 @@ window.__WD = {
     }
     startRun(state.selectedZone, { objective: objective || null });
   },
+  launchTraining() { startRun('yard', { training: true }); },
   teleport(x, y) { if (run) { run.car.x = x; run.car.y = y; } },
   toExtract(i) {
     if (!run || !run.extracts.length) return false;
