@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0908">
-<title>废土车手 v0.13</title>
+<title>废土车手 v0.14</title>
 <style>/* ============================================================
    废土车手：市区搜刮 — v0.3 UI
    Self-contained stylesheet. No external fonts / CDN.
@@ -854,6 +854,58 @@ body.intro-open{overflow:hidden}
   .intro-start span{font-size:9px}
   .intro-skip{right:10px;bottom:10px}
 }
+
+/* ---------- v0.14 campaign / radio / endings ---------- */
+.campaign-strip{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 2px;padding:9px 11px;border:1px solid #3a3023;background:linear-gradient(90deg,rgba(30,24,16,.86),rgba(18,16,12,.6));border-radius:6px}
+.cs-left{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;min-width:0}
+.cs-kicker{font:9px/1 var(--mono);letter-spacing:.12em;color:#8e7d62;text-transform:uppercase}
+#campaignDay{font:700 20px/1 var(--mono);color:#f2b134;letter-spacing:.03em}
+#campaignBattery{font:10px/1.3 var(--mono);color:#b8a88c;letter-spacing:.03em}
+.campaign-strip.final{border-color:#7a3f2a;background:linear-gradient(90deg,rgba(62,22,16,.82),rgba(24,16,12,.6))}
+.campaign-strip.final #campaignDay{color:#ff6a4a}
+.cs-btn{border:1px solid #6d5731;background:rgba(10,9,7,.5);color:#d8c39b;font:10px/1 var(--mono);letter-spacing:.08em;padding:7px 9px;border-radius:4px;cursor:pointer;white-space:nowrap}
+.cs-btn:hover{border-color:#f2b134;color:#ffe2a8}
+.radio-card{max-width:520px}
+.radio-status{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:14px 0 10px}
+.radio-status>div{border:1px solid #352d21;background:rgba(0,0,0,.22);padding:9px 10px;border-radius:4px}
+.radio-status span{display:block;font:9px/1.3 var(--mono);letter-spacing:.08em;color:#8f7e63;margin-bottom:4px}
+.radio-status b{font:600 15px/1.2 var(--mono);color:#e7d4b2}
+.radio-hint{font:11px/1.7 "Segoe UI","Microsoft YaHei",sans-serif;color:#9c8b72;padding:9px 0 2px;border-top:1px solid #30281d;margin-top:6px}
+.radio-hint b{color:#e7c483}
+#btnCampaignEvac:disabled{opacity:.4;cursor:not-allowed}
+.ending-modal{position:fixed;inset:0;z-index:10001;background:#000;display:flex;align-items:center;justify-content:center;padding:28px;overflow:auto}
+.ending-modal.hidden{display:none}
+.ending-inner{width:min(92vw,700px);text-align:center;padding:8vh 0}
+.ending-kicker{font:10px/1.4 var(--mono);letter-spacing:.24em;color:#9b7b45;margin-bottom:18px}
+#endingTitle{font:700 clamp(30px,5.2vw,54px)/1.2 "Segoe UI","Microsoft YaHei",sans-serif;color:#f2e4c8;letter-spacing:.04em;margin:0 0 22px}
+#endingText{font:14px/2 "Segoe UI","Microsoft YaHei",sans-serif;color:#b9aa92;max-width:560px;margin:0 auto 28px;text-align:left}
+.ending-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:#2a2319;border:1px solid #2a2319;max-width:430px;margin:0 auto 30px;text-align:left}
+.ending-stats>div{background:#0b0a08;padding:10px 12px}
+.ending-stats span{display:block;font:9px/1.3 var(--mono);letter-spacing:.08em;color:#827258;margin-bottom:3px}
+.ending-stats b{font:600 13px/1.3 var(--mono);color:#d8c6a8}
+.ending-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.ending-foot{margin-top:38px;font:9px/1 var(--mono);letter-spacing:.2em;color:#57493a}
+body.ending-open{overflow:hidden}
+@media (max-width:620px){
+  .campaign-strip{margin-top:9px;padding:8px}
+  #campaignDay{font-size:17px}
+  .radio-status{grid-template-columns:1fr 1fr}
+  .radio-status>div:last-child{grid-column:1 / -1}
+  .ending-inner{padding:5vh 0}
+  #endingText{font-size:13px;line-height:1.9}
+  .ending-stats{grid-template-columns:1fr 1fr}
+}
+
+
+/* v0.14.1 — keep the campaign strip readable in the narrow hall column */
+.campaign-strip{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px}
+.cs-left{min-width:0;overflow:hidden}
+.cs-kicker{white-space:nowrap}
+.cs-btn{justify-self:end}
+@media (max-width:620px){
+  .campaign-strip{grid-template-columns:1fr;gap:7px}
+  .cs-btn{justify-self:stretch;text-align:center}
+}
 </style>
 </head>
 <body>
@@ -867,13 +919,14 @@ body.intro-open{overflow:hidden}
     <div class="brand">
       <div class="mark" id="brandMark">🚚</div>
       <div>
-        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.13</span></h1>
+        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.14</span></h1>
         <p id="ticker">📻 幸存者电台：军方清城倒计时已经启动，别在外面磨蹭……</p>
       </div>
     </div>
     <div class="wallet">
       <div class="wcard cr"><span class="ic">💰</span><div><div class="lb">基地积分</div><div class="vl" id="uiCredits">0</div></div></div>
       <div class="wcard sc"><span class="ic">⚙️</span><div><div class="lb">改装废料</div><div class="vl" id="uiScrap">0</div></div></div>
+      <button class="iconbtn" id="btnRadio" title="幸存者电台 / 主线">📻</button>
       <button class="iconbtn" id="btnIntroReplay" title="重看开场CG">🎬</button>
       <button class="iconbtn hidden" id="btnAdmin" title="管理员界面">⚙</button>
       <button class="iconbtn" id="btnAudio" title="音效开关">🔊</button>
@@ -886,6 +939,15 @@ body.intro-open{overflow:hidden}
       <div class="hall-kicker">幸存者据点 · 03 号车库</div>
       <h2 class="hall-title">该出车了。</h2>
       <p class="hall-brief" id="hallBrief">选择区域，点火出发。无线电会告诉你这趟要干什么。</p>
+
+      <div class="campaign-strip" id="campaignStrip">
+        <div class="cs-left">
+          <span class="cs-kicker">幸存者电台 · 03.7</span>
+          <b id="campaignDay">D-7</b>
+          <span id="campaignBattery">军用电池 0 / 3</span>
+        </div>
+        <button class="cs-btn" id="btnRadioStrip">打开频道</button>
+      </div>
 
       <div class="hall-btns">
         <button class="hall-btn go" id="hallLaunch">
@@ -1246,6 +1308,42 @@ body.intro-open{overflow:hidden}
   </div>
 </div>
 
+<!-- ============================== 幸存者电台 / 主线 ============================== -->
+<div id="radioModal" class="modal hidden">
+  <div class="modal-card wide radio-card">
+    <div class="mc-badge gold">幸存者电台 · 03.7</div>
+    <h2>频道里的声音</h2>
+    <div class="sub" id="radioText"></div>
+    <div class="radio-status">
+      <div><span>城破日</span><b id="radioDay">D-7</b></div>
+      <div><span>军用电池</span><b id="radioBattery">0 / 3</b></div>
+      <div><span>装甲车</span><b id="radioVehicle">未修复</b></div>
+    </div>
+    <div class="radio-hint" id="radioHint"></div>
+    <div class="mc-foot">
+      <button class="btn primary" id="btnCampaignEvac" disabled>装车撤离</button>
+      <button class="btn" id="btnCampaignHold" style="display:none">死守核心</button>
+      <button class="btn ghost" id="btnRadioReset" style="display:none">新的一周目</button>
+      <button class="btn ghost" id="btnRadioClose">收起电台</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================== 终局 ============================== -->
+<div id="endingModal" class="ending-modal hidden">
+  <div class="ending-inner">
+    <div class="ending-kicker" id="endingKicker">ENDING · 终局</div>
+    <h1 id="endingTitle"></h1>
+    <p id="endingText"></p>
+    <div class="ending-stats" id="endingStats"></div>
+    <div class="ending-actions">
+      <button class="btn ghost" id="btnEndingBack">回到车库</button>
+      <button class="btn primary" id="btnEndingReset">新的一周目</button>
+    </div>
+    <div class="ending-foot">CHANNEL 03.7 · 信号终止</div>
+  </div>
+</div>
+
 <!-- ============================== 暂停 ============================== -->
 <div id="pauseModal" class="modal hidden">
   <div class="modal-card" style="max-width:380px">
@@ -1283,7 +1381,7 @@ body.intro-open{overflow:hidden}
       <div class="k"><span class="kbd">R</span></div><div class="v">消耗货舱里的汽油桶紧急补油</div>
       <div class="k"><span class="kbd">Esc</span></div><div class="v">暂停 / 紧急脱离</div>
     </div>
-    <div class="sub" style="margin:0 0 10px">顶部「军方清城」倒计时归零会直接判死；耐久归零不再爆炸，而是抛锚 8 秒，可紧急维修或等救援。下车后进楼只剩手电筒光圈，楼里才有高价值物资；背包只能带 3 件。进度自动保存在本机浏览器。</div>
+    <div class="sub" style="margin:0 0 10px">顶部「军方清城」是本轮 10 分钟轰炸窗口；大厅 📻 是七天的城破日主线：工业区成功撤离 3 次带回 3 块军用电池，可装车撤离（A）；撑到 D-0 没凑齐则核爆（B）；核心区 + 高改装 + 80 击杀可死守（C）。耐久归零不再爆炸，而是抛锚 8 秒，可紧急维修或等救援。下车后进楼只剩手电筒光圈，楼里才有高价值物资；背包只能带 3 件。进度自动保存在本机浏览器。</div>
     <div class="mc-foot">
       <button class="btn" id="btnResetSave" style="color:#ffaab0">清空存档</button>
       <button class="btn primary" id="btnCloseHelp" style="flex:1">返回车库</button>
@@ -1329,6 +1427,9 @@ body.intro-open{overflow:hidden}
       <button class="btn sm" data-admin="fuel">补满油弹</button>
       <button class="btn sm" data-admin="zones">解锁全部区域</button>
       <button class="btn sm" data-admin="mods">解锁全部改装</button>
+      <button class="btn sm" data-admin="campaignDay">城破日 D-1</button>
+      <button class="btn sm" data-admin="campaignBatteries">3 块电池</button>
+      <button class="btn sm" data-admin="campaignLegend">解锁传说条件</button>
     </div>
     <div class="mc-foot">
       <button class="btn primary" id="btnAdminApply" style="flex:1">应用修改</button>
@@ -1658,7 +1759,8 @@ function defaultState() {
     contracts: [],
     stats: { runs:0, deaths:0, earned:0, bestHaul:0, kills:0, rams:0, loot:0 },
     audio: true,
-    contractSeed: 1
+    contractSeed: 1,
+    campaign: { day: 1, batteries: 0, ending: null, finalQueued: false, awaitingFinal: false }
   };
 }
 let state = defaultState();
@@ -1722,6 +1824,15 @@ function loadGame() {
     });
     state.credits = Math.max(0, Math.round(+state.credits || 0));
     state.scrap = Math.max(0, Math.round(+state.scrap || 0));
+    const camp = (data.campaign && typeof data.campaign === 'object') ? data.campaign : {};
+    state.campaign = {
+      day: Math.max(1, Math.min(8, Math.round(+camp.day || 1))),
+      batteries: Math.max(0, Math.min(3, Math.round(+camp.batteries || 0))),
+      ending: ['evac', 'ash', 'legend'].includes(camp.ending) ? camp.ending : null,
+      finalQueued: !!camp.finalQueued,
+      awaitingFinal: !!camp.awaitingFinal
+    };
+    if (state.campaign.ending) { state.campaign.finalQueued = false; state.campaign.awaitingFinal = false; }
     return true;
   } catch (e) { return false; }
 }
@@ -3166,6 +3277,21 @@ function handleAdminAction(act) {
     state.sidearm = 'rifle';
     state.gunMods = { suppressor: true, extmag: true, ammo: 'hp', ownedAmmo: ['standard', 'hp', 'subsonic'] };
   }
+  else if (act === 'campaignDay') {
+    campaignEnsure();
+    state.campaign.day = 7;
+    state.campaign.finalQueued = false;
+    state.campaign.awaitingFinal = false;
+  }
+  else if (act === 'campaignBatteries') {
+    campaignEnsure();
+    state.campaign.batteries = 3;
+  }
+  else if (act === 'campaignLegend') {
+    if (!state.unlocked.includes('core')) state.unlocked.push('core');
+    state.owned = MOD_LIST.map(m => m.id);
+    state.stats.kills = Math.max(80, state.stats.kills || 0);
+  }
   saveGame(true);
   renderAll();
   openAdmin();
@@ -3191,6 +3317,7 @@ function renderAll() {
   renderZones(st);
   renderFooter();
   if (garageOpen) { drawGarageScene(); drawRadar(); renderGarageStats(); }
+  if (typeof renderCampaign === 'function') renderCampaign();
 }
 
 function renderWallet() {
@@ -3692,6 +3819,7 @@ function rerollContracts() {
 }
 
 function launchRun(forceObjective) {
+  if (state.campaign && state.campaign.ending) { toast('故事已经结束。点 📻 开始新的一周目。', 'warn'); return; }
   if (installState) finishModInstall();
   if (state.hp <= 20) { toast('装甲太薄了，先去库存维修', 'warn'); openRoom('inventory'); return; }
   if (state.fuel <= 15) { toast('燃油不足，先去库存补给', 'warn'); openRoom('inventory'); return; }
@@ -3848,9 +3976,11 @@ function initBase() {
   });
 
   tickerTimer = setInterval(() => {
-    tickerIdx = (tickerIdx + 1) % TICKER_LINES.length;
     const t = $('ticker');
-    if (t) t.textContent = TICKER_LINES[tickerIdx];
+    if (!t) return;
+    if (typeof campaignTickerLine === 'function') { t.textContent = campaignTickerLine(); return; }
+    tickerIdx = (tickerIdx + 1) % TICKER_LINES.length;
+    t.textContent = TICKER_LINES[tickerIdx];
   }, 9000);
 
   window.addEventListener('pointerdown', () => Sound.init(), { once: true });
@@ -5740,6 +5870,7 @@ function endRun(success, opts) {
     state.contracts = state.contracts.filter(c => !c.done).concat(makeContractBatch(completed.length));
   }
   state.insurance = false;
+  const campaign = (typeof campaignOnRunEnd === 'function') ? campaignOnRunEnd(success, zone, !!run.training) : null;
 
   // result screen
   const modal = $('resultModal');
@@ -5801,6 +5932,8 @@ function endRun(success, opts) {
     ['装甲剩余', `${Math.ceil(state.hp)} / ${st.maxHp}`]
   ];
   if (success && objDone) rows.push(['行动奖励', `+💰${fmt(objBonus.credits)} +⚙️${objBonus.scrap}`]);
+  if (campaign && campaign.advanced) rows.push(['城破日', `D-${campaign.daysLeft}${campaign.finalQueued ? ' · 轰炸开始' : campaign.awaitingFinal ? ' · 最后机会' : ''}`]);
+  if (campaign && campaign.battery) rows.push(['军用电池', `${campaign.batteryCount} / 3`]);
   if (scrapKept > 0) rows.push(['回收局内废料', `+⚙️${scrapKept}${success ? '' : '（失败，仅一半）'}`]);
   if (lostCount > 0) rows.push(['损失物资', `-${lostCount} 件（约 💰${fmt(lostValue)}）`]);
   if (fee > 0) rows.push(['紧急救援费', `-💰${fee}`]);
@@ -5814,6 +5947,9 @@ function endRun(success, opts) {
   const note = $('resNote');
   let noteHtml = '';
   if (success && opts.emergency) noteHtml += `<div class="note">紧急撤离：丢弃了约 35% 的货舱物资。</div>`;
+  if (campaign && campaign.battery) noteHtml += `<div class="note good">🔋 从工业区带回一块军用电池。装甲车进度：${campaign.batteryCount} / 3。</div>`;
+  if (campaign && campaign.finalQueued) noteHtml += `<div class="note bad">📻 城破日结束：军方轰炸已经开始。你没有把三块电池凑齐。</div>`;
+  if (campaign && campaign.awaitingFinal) noteHtml += `<div class="note good">📻 三块电池都在车上。回大厅打开电台，做最后决定。</div>`;
   if (!success) noteHtml += `<div class="note">阵亡损失：保留 ${Math.round(keepRate * 100)}% 物资${insured ? '（保险生效）' : ''}${facilityLevel('medbay') ? `（医疗站 +${facilityLevel('medbay') * 8}%）` : ''}。</div>`;
   if (unlockedMods.length) noteHtml += `<div class="note good">📜 图纸解锁：${unlockedMods.map(m => m.name).join('、')}（回到改装车间购买）</div>`;
   if (!noteHtml) noteHtml = `<div class="note good">所有进度已自动保存。</div>`;
@@ -5834,6 +5970,7 @@ function closeResult() {
   run = null;
   Sound.engine(0, false);
   showHall();
+  if (typeof maybeCampaignEnding === 'function' && maybeCampaignEnding()) return;
 }
 
 /* ---------------- pause ---------------- */
@@ -6059,6 +6196,263 @@ document.addEventListener('click', (e) => {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && run && run.active && !run.paused) pauseRun();
 });
+
+
+/* ===== story.js ===== */
+/* ============================================================
+   v0.14 — 极简主线：无线电 / 三块电池 / 三个结局
+   不新增 NPC、任务链或 CG；只用状态、文字与一张黑屏。
+   ============================================================ */
+
+const CAMPAIGN_DAYS = 7;
+const CAMPAIGN_BATTERIES = 3;
+let storyInited = false;
+
+function freshCampaign() {
+  return { day: 1, batteries: 0, ending: null, finalQueued: false, awaitingFinal: false };
+}
+
+function campaignEnsure() {
+  if (!state.campaign || typeof state.campaign !== 'object') state.campaign = freshCampaign();
+  const c = state.campaign;
+  c.day = Math.max(1, Math.min(CAMPAIGN_DAYS + 1, Math.round(+c.day || 1)));
+  c.batteries = Math.max(0, Math.min(CAMPAIGN_BATTERIES, Math.round(+c.batteries || 0)));
+  c.ending = ['evac', 'ash', 'legend'].includes(c.ending) ? c.ending : null;
+  c.finalQueued = !!c.finalQueued;
+  c.awaitingFinal = !!c.awaitingFinal;
+  if (c.ending) { c.finalQueued = false; c.awaitingFinal = false; }
+  return c;
+}
+
+function campaignDaysLeft() {
+  campaignEnsure();
+  return Math.max(0, CAMPAIGN_DAYS + 1 - state.campaign.day);
+}
+
+function legendReady() {
+  return state.unlocked.includes('core') &&
+    state.owned.length >= 14 &&
+    (state.stats.kills || 0) >= 80;
+}
+
+function campaignTickerLine() {
+  const c = campaignEnsure();
+  if (c.ending === 'evac') return '📻 幸存者电台：信号中断。你已离开清城线。';
+  if (c.ending === 'ash') return '📻 幸存者电台：……只剩白噪音。';
+  if (c.ending === 'legend') return '📻 幸存者电台：核心区还有一台不熄火的皮卡。';
+  if (c.finalQueued) return '📻 幸存者电台：轰炸已经开始。你没赶上最后一班车。';
+  if (c.batteries >= 3) return '📻 幸存者电台：三块军用电池都到了。装甲车能动了——现在走，还是留下？';
+  if (campaignDaysLeft() <= 1) return '📻 幸存者电台：最后一天。军方轰炸机已经起飞，别再犹豫。';
+  if (c.batteries > 0) return `📻 幸存者电台：还差 ${CAMPAIGN_BATTERIES - c.batteries} 块军用电池。工业区军方车队残骸里还有。`;
+  return `📻 幸存者电台：城破日 D-${campaignDaysLeft()}。每天只能出车一次，去工业区找三块军用电池。`;
+}
+
+function campaignRadioText() {
+  const c = campaignEnsure();
+  if (c.ending === 'evac') return '频道里只剩静电。你已经离开了清城线。';
+  if (c.ending === 'ash') return '没有信号。没有幸存者。只有大火烧过混凝土的声音。';
+  if (c.ending === 'legend') return '频道每隔几小时会重复一次：核心区有一辆不熄火的皮卡。没人知道是谁在开。';
+  if (c.batteries >= 3) return '三块军用电池都接上了。装甲车的引擎第一次发出正常的声音。电台里的女声说：“现在走，别回头。”';
+  if (campaignDaysLeft() <= 1) return '最后一天。军方没有等到撤离名单。频道里全是轰炸机的底噪。你还有一次出车机会。';
+  if (c.batteries > 0) return `还差 ${CAMPAIGN_BATTERIES - c.batteries} 块军用电池。工业区的军方车队残骸里还有，别把命丢在最后一趟。`;
+  return '这里是幸存者电台，频道 03.7。军方清城倒计时七天。想活命，去工业区找三块军用电池，把车库那辆装甲车修好。每天只能出车一次。';
+}
+
+function campaignOnRunEnd(success, zone, training) {
+  if (training) return null;
+  const c = campaignEnsure();
+  if (c.ending) return { ending: c.ending };
+  const before = c.day;
+  let battery = false;
+  if (success && zone && zone.id === 'industrial' && c.batteries < CAMPAIGN_BATTERIES) {
+    c.batteries += 1;
+    battery = true;
+  }
+  c.day = Math.min(CAMPAIGN_DAYS + 1, c.day + 1);
+  if (c.day > CAMPAIGN_DAYS) {
+    if (c.batteries >= CAMPAIGN_BATTERIES) {
+      c.awaitingFinal = true;
+      c.finalQueued = false;
+    } else {
+      c.finalQueued = true;
+      c.awaitingFinal = false;
+    }
+  }
+  saveGame(true);
+  return {
+    battery,
+    batteryCount: c.batteries,
+    advanced: c.day !== before,
+    day: c.day,
+    daysLeft: campaignDaysLeft(),
+    finalQueued: c.finalQueued,
+    awaitingFinal: c.awaitingFinal
+  };
+}
+
+function openRadio() {
+  campaignEnsure();
+  updateRadio();
+  const m = $('radioModal');
+  if (m) m.classList.remove('hidden');
+  if (typeof Sound !== 'undefined' && Sound.ui) Sound.ui();
+}
+
+function updateRadio() {
+  const c = campaignEnsure();
+  const set = (id, text) => { const el = $(id); if (el) el.textContent = text; };
+  set('radioText', campaignRadioText());
+  set('radioDay', `D-${campaignDaysLeft()}`);
+  set('radioBattery', `${c.batteries} / ${CAMPAIGN_BATTERIES}`);
+  set('radioVehicle', c.batteries >= 3 ? '可发车' : `缺 ${CAMPAIGN_BATTERIES - c.batteries} 块电池`);
+
+  const evac = $('btnCampaignEvac');
+  if (evac) {
+    evac.textContent = c.batteries >= 3 ? '装车撤离 · 结局 A' : `装车撤离（${c.batteries}/${CAMPAIGN_BATTERIES}）`;
+    evac.disabled = !!c.ending || c.batteries < 3;
+  }
+  const hold = $('btnCampaignHold');
+  if (hold) {
+    const show = !c.ending && legendReady();
+    hold.style.display = show ? '' : 'none';
+  }
+  const reset = $('btnRadioReset');
+  if (reset) reset.style.display = c.ending ? '' : 'none';
+  const hint = $('radioHint');
+  if (hint) {
+    if (c.ending) hint.innerHTML = '故事已经结束。点「新的一周目」可以带着改装重新开始。';
+    else if (legendReady()) hint.innerHTML = '<b>隐藏结局已解锁：</b>核心区、改装和击杀数都够了。你可以不逃。';
+    else if (c.batteries >= 3) hint.innerHTML = '<b>条件已满足：</b>装车撤离，或者留下。';
+    else if (c.batteries > 0) hint.innerHTML = `主线：还差 <b>${CAMPAIGN_BATTERIES - c.batteries}</b> 块军用电池。工业区成功撤离一次 = 一块。`;
+    else hint.innerHTML = '主线：在<b>工业区</b>成功撤离 <b>3</b> 次，带回 <b>3</b> 块军用电池。失败也算一天，但拿不到电池。';
+  }
+}
+
+function renderCampaign() {
+  const c = campaignEnsure();
+  const day = $('campaignDay');
+  if (day) day.textContent = `D-${campaignDaysLeft()}`;
+  const bat = $('campaignBattery');
+  if (bat) bat.textContent = `军用电池 ${c.batteries} / ${CAMPAIGN_BATTERIES}`;
+  const strip = $('campaignStrip');
+  if (strip) strip.classList.toggle('final', campaignDaysLeft() <= 1 || c.finalQueued || c.awaitingFinal);
+  const launch = $('hallLaunch');
+  if (launch) {
+    launch.disabled = !!c.ending;
+    launch.title = c.ending ? '故事已经结束：点 📻 开始新的一周目' : '';
+  }
+  const ticker = $('ticker');
+  if (ticker) ticker.textContent = campaignTickerLine();
+  if ($('radioModal') && !$('radioModal').classList.contains('hidden')) updateRadio();
+}
+
+const ENDING_DATA = {
+  evac: {
+    kicker: 'ENDING A · 逃出生天',
+    title: '你成功逃离了废土。',
+    text: '装甲车在晨雾里冲出清城线。后视镜中，城市像一块烧红的炭，先是楼顶，再是整条街，最后连天空都塌下去。你带走了三块军用电池，也带走了最后一个能证明你活过的东西。',
+    sound: 'upgrade'
+  },
+  ash: {
+    kicker: 'ENDING B · 化为灰烬',
+    title: '你死在了核爆中。',
+    text: '第七天，军方没有等到撤离名单。白光先于声音抵达。车库、车、你，还有收音机里没说完的那句话，一起被从地图上抹掉。',
+    sound: 'alarm'
+  },
+  legend: {
+    kicker: 'ENDING C · 废土传说',
+    title: '你成了废土传说。',
+    text: '你没有走。你把卷帘门焊死，把车库改成最后一座堡垒。后来，幸存者电台里开始流传一辆不熄火的皮卡：它从不在白天出现，也从不让活人靠近。',
+    sound: 'hit'
+  }
+};
+
+function showEnding(kind) {
+  const c = campaignEnsure();
+  if (c.ending) return;
+  if (kind === 'evac' && c.batteries < CAMPAIGN_BATTERIES) { toast('还缺军用电池，装甲车发不动', 'warn'); return; }
+  if (kind === 'legend' && !legendReady()) { toast('条件不够，频道不会回应你', 'warn'); return; }
+  const data = ENDING_DATA[kind];
+  if (!data) return;
+  c.ending = kind;
+  c.finalQueued = false;
+  c.awaitingFinal = false;
+  saveGame(true);
+  const radio = $('radioModal'); if (radio) radio.classList.add('hidden');
+  const result = $('resultModal'); if (result) result.classList.add('hidden');
+  const set = (id, text) => { const el = $(id); if (el) el.textContent = text; };
+  set('endingKicker', data.kicker);
+  set('endingTitle', data.title);
+  set('endingText', data.text);
+  const stats = $('endingStats');
+  if (stats) {
+    const rows = [
+      ['城破日', `D-${campaignDaysLeft()}`],
+      ['军用电池', `${c.batteries} / ${CAMPAIGN_BATTERIES}`],
+      ['总击杀', `${state.stats.kills || 0}`],
+      ['改装件', `${state.owned.length} 件`],
+      ['出车次数', `${state.stats.runs || 0}`],
+      ['结局', kind === 'evac' ? 'A · 撤离' : kind === 'ash' ? 'B · 灰烬' : 'C · 传说']
+    ];
+    stats.innerHTML = rows.map(r => `<div><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
+  }
+  const modal = $('endingModal');
+  if (modal) modal.classList.remove('hidden');
+  document.body.classList.add('ending-open');
+  try {
+    if (data.sound === 'alarm' && Sound.alarm) Sound.alarm();
+    else if (data.sound === 'upgrade' && Sound.upgrade) Sound.upgrade();
+    else if (Sound.hit) Sound.hit();
+  } catch (e) {}
+}
+
+function hideEnding() {
+  const modal = $('endingModal');
+  if (modal) modal.classList.add('hidden');
+  document.body.classList.remove('ending-open');
+}
+
+function resetCampaign() {
+  state.campaign = freshCampaign();
+  saveGame(true);
+  hideEnding();
+  if (typeof showHall === 'function') showHall();
+  renderCampaign();
+  toast('新的一周目：城破日重新开始，改装与物资保留', 'ok');
+}
+
+function maybeCampaignEnding() {
+  const c = campaignEnsure();
+  if (c.ending) return false;
+  if (c.finalQueued) { showEnding('ash'); return true; }
+  if (c.awaitingFinal && c.batteries >= CAMPAIGN_BATTERIES) {
+    if (typeof showHall === 'function') showHall();
+    openRadio();
+    return true;
+  }
+  return false;
+}
+
+function initStory() {
+  if (storyInited) return;
+  storyInited = true;
+  campaignEnsure();
+  const bind = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', fn); };
+  bind('btnRadio', () => openRadio());
+  bind('btnRadioStrip', () => openRadio());
+  bind('btnRadioClose', () => { const m = $('radioModal'); if (m) m.classList.add('hidden'); Sound.ui(); });
+  bind('btnCampaignEvac', () => showEnding('evac'));
+  bind('btnCampaignHold', () => showEnding('legend'));
+  bind('btnRadioReset', () => resetCampaign());
+  bind('btnEndingBack', () => { hideEnding(); showHall(); });
+  bind('btnEndingReset', () => resetCampaign());
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'Escape' && $('radioModal') && !$('radioModal').classList.contains('hidden')) {
+      $('radioModal').classList.add('hidden');
+    }
+  });
+  renderCampaign();
+}
 
 
 /* ===== foot.js ===== */
@@ -9563,6 +9957,7 @@ function initGame() {
   }
   Sound.enabled = state.audio !== false;
   initBase();
+  if (typeof initStory === 'function') initStory();
   const audioBtn = $('btnAudio');
   if (audioBtn) audioBtn.textContent = Sound.enabled ? '🔊' : '🔇';
   renderAll();
@@ -9600,6 +9995,13 @@ window.__WD = {
     startRun(state.selectedZone, { objective: objective || null });
   },
   launchTraining() { startRun('yard', { training: true }); },
+  get campaign() { return state.campaign; },
+  openRadio,
+  showEnding,
+  resetCampaign,
+  maybeCampaignEnding,
+  campaignOnRunEnd,
+  renderCampaign,
   teleport(x, y) { if (run) { run.car.x = x; run.car.y = y; } },
   toExtract(i) {
     if (!run || !run.extracts.length) return false;
