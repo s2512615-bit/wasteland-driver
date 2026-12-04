@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0908">
-<title>废土车手 v0.14</title>
+<title>废土车手 v0.15</title>
 <style>/* ============================================================
    废土车手：市区搜刮 — v0.3 UI
    Self-contained stylesheet. No external fonts / CDN.
@@ -919,7 +919,7 @@ body.ending-open{overflow:hidden}
     <div class="brand">
       <div class="mark" id="brandMark">🚚</div>
       <div>
-        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.14</span></h1>
+        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.15</span></h1>
         <p id="ticker">📻 幸存者电台：军方清城倒计时已经启动，别在外面磨蹭……</p>
       </div>
     </div>
@@ -943,7 +943,7 @@ body.ending-open{overflow:hidden}
       <div class="campaign-strip" id="campaignStrip">
         <div class="cs-left">
           <span class="cs-kicker">幸存者电台 · 03.7</span>
-          <b id="campaignDay">D-7</b>
+          <b id="campaignDay">D-5</b>
           <span id="campaignBattery">军用电池 0 / 3</span>
         </div>
         <button class="cs-btn" id="btnRadioStrip">打开频道</button>
@@ -1315,7 +1315,7 @@ body.ending-open{overflow:hidden}
     <h2>频道里的声音</h2>
     <div class="sub" id="radioText"></div>
     <div class="radio-status">
-      <div><span>城破日</span><b id="radioDay">D-7</b></div>
+      <div><span>城破日</span><b id="radioDay">D-5</b></div>
       <div><span>军用电池</span><b id="radioBattery">0 / 3</b></div>
       <div><span>装甲车</span><b id="radioVehicle">未修复</b></div>
     </div>
@@ -1357,6 +1357,7 @@ body.ending-open{overflow:hidden}
         <button class="btn" id="btnPauseAudio">🔊 音效</button>
         <button class="btn dangersm" id="btnAbandon">🚪 紧急脱离</button>
       </div>
+      <button class="btn ghost" id="btnAbandonRun">空车返航 · 不耗天数</button>
     </div>
   </div>
 </div>
@@ -1381,7 +1382,7 @@ body.ending-open{overflow:hidden}
       <div class="k"><span class="kbd">R</span></div><div class="v">消耗货舱里的汽油桶紧急补油</div>
       <div class="k"><span class="kbd">Esc</span></div><div class="v">暂停 / 紧急脱离</div>
     </div>
-    <div class="sub" style="margin:0 0 10px">顶部「军方清城」是本轮 10 分钟轰炸窗口；大厅 📻 是七天的城破日主线：工业区成功撤离 3 次带回 3 块军用电池，可装车撤离（A）；撑到 D-0 没凑齐则核爆（B）；核心区 + 高改装 + 80 击杀可死守（C）。耐久归零不再爆炸，而是抛锚 8 秒，可紧急维修或等救援。下车后进楼只剩手电筒光圈，楼里才有高价值物资；背包只能带 3 件。进度自动保存在本机浏览器。</div>
+    <div class="sub" style="margin:0 0 10px">顶部「军方清城」是本轮 10 分钟轰炸窗口；大厅 📻 是五天的城破日主线：工业区成功撤离有概率带回军用电池（连续两次没出则第三次必出），集齐 3 块可装车撤离（A）；撑到 D-0 没凑齐则核爆（B）；核心区成功撤离 + 12 件改装 + 60 击杀可死守（C）。耐久归零不再爆炸，而是抛锚 8 秒，可紧急维修或等救援。下车后进楼只剩手电筒光圈，楼里才有高价值物资；背包只能带 3 件。进度自动保存在本机浏览器。</div>
     <div class="mc-foot">
       <button class="btn" id="btnResetSave" style="color:#ffaab0">清空存档</button>
       <button class="btn primary" id="btnCloseHelp" style="flex:1">返回车库</button>
@@ -1760,7 +1761,7 @@ function defaultState() {
     stats: { runs:0, deaths:0, earned:0, bestHaul:0, kills:0, rams:0, loot:0 },
     audio: true,
     contractSeed: 1,
-    campaign: { day: 1, batteries: 0, ending: null, finalQueued: false, awaitingFinal: false, coreCleared: false }
+    campaign: { day: 1, batteries: 0, ending: null, finalQueued: false, awaitingFinal: false, coreCleared: false, batteryMisses: 0 }
   };
 }
 let state = defaultState();
@@ -1831,7 +1832,8 @@ function loadGame() {
       ending: ['evac', 'ash', 'legend'].includes(camp.ending) ? camp.ending : null,
       finalQueued: !!camp.finalQueued,
       awaitingFinal: !!camp.awaitingFinal,
-      coreCleared: !!camp.coreCleared
+      coreCleared: !!camp.coreCleared,
+      batteryMisses: Math.max(0, Math.min(4, Math.round(+camp.batteryMisses || 0)))
     };
     if (state.campaign.ending) { state.campaign.finalQueued = false; state.campaign.awaitingFinal = false; }
     return true;
@@ -3280,7 +3282,7 @@ function handleAdminAction(act) {
   }
   else if (act === 'campaignDay') {
     campaignEnsure();
-    state.campaign.day = 7;
+    state.campaign.day = 5;
     state.campaign.finalQueued = false;
     state.campaign.awaitingFinal = false;
   }
@@ -5771,6 +5773,7 @@ function unlockRandomBlueprint() {
 
 function endRun(success, opts) {
   opts = opts || {};
+  const abandoned = !!opts.abandon;
   if (!run || run.finished) return;
   run.finished = true;
   run.active = false;
@@ -5792,11 +5795,11 @@ function endRun(success, opts) {
   const zone = run.zone;
   const lootedValue = Math.round(run.lootValue);
   const obj = run.objective;
-  const objDone = !!(obj && obj.done);
+  const objDone = !!(obj && obj.done) && !abandoned;
   const objFailed = !!(obj && obj.failed);
   const objBonus = objDone ? (obj.reward || { credits: 0, scrap: 0 }) : { credits: 0, scrap: 0 };
-  const scrapKept = success ? run.scrap : Math.floor(run.scrap * 0.5);
-  if (success && objDone) {
+  const scrapKept = abandoned ? 0 : (success ? run.scrap : Math.floor(run.scrap * 0.5));
+  if (success && objDone && !abandoned) {
     state.credits += objBonus.credits;
     state.scrap += objBonus.scrap;
     state.stats.earned += objBonus.credits;
@@ -5827,7 +5830,7 @@ function endRun(success, opts) {
 
   // contracts
   const completed = [];
-  if (success) {
+  if (success && !abandoned) {
     for (const c of state.contracts) {
       if (c.done) continue;
       let inc = 0;
@@ -5862,7 +5865,7 @@ function endRun(success, opts) {
   }
 
   // stats
-  state.stats.runs++;
+  if (!abandoned) state.stats.runs++;
   state.stats.kills += run.kills;
   state.stats.rams += run.rams;
   state.stats.loot += run.looted.length;
@@ -5873,7 +5876,7 @@ function endRun(success, opts) {
     state.contracts = state.contracts.filter(c => !c.done).concat(makeContractBatch(completed.length));
   }
   state.insurance = false;
-  const campaign = (typeof campaignOnRunEnd === 'function') ? campaignOnRunEnd(success, zone, !!run.training) : null;
+  const campaign = (typeof campaignOnRunEnd === 'function') ? campaignOnRunEnd(success, zone, !!run.training, abandoned) : null;
 
   // result screen
   const modal = $('resultModal');
@@ -5881,7 +5884,13 @@ function endRun(success, opts) {
   const title = $('resultTitle');
   const desc = $('resultDesc');
 
-  if (success) {
+  if (abandoned) {
+    Sound.ui();
+    badge.className = 'mc-badge';
+    badge.textContent = '空车返航';
+    title.textContent = '今天不算';
+    desc.textContent = '没有搜刮、没有交火，你直接把车开回了基地。城破日不推进，也没有任何收益——但至少没有硬着头皮送命。';
+  } else if (success) {
     Sound.upgrade();
     badge.className = 'mc-badge' + (opts.emergency ? ' gold' : '');
     badge.textContent = opts.emergency ? '紧急撤离' : '撤离成功';
@@ -5926,7 +5935,7 @@ function endRun(success, opts) {
 
   const cargoValuation = Math.round(cargoValue());
   const rows = [
-    ['行动目标', obj ? `${obj.name} · ${objDone ? '完成' : objFailed ? '失败' : '未完成'}` : '无'],
+    ['行动目标', abandoned ? '空车返航 · 不耗天数' : obj ? `${obj.name} · ${objDone ? '完成' : objFailed ? '失败' : '未完成'}` : '无'],
     ['带回物资', `${state.cargo.length} 件 · 估值 💰${fmt(cargoValuation)}`],
     ['本趟搜刮', `${run.looted.length} 件 · 价值 💰${fmt(lootedValue)}`],
     ['击杀 / 撞飞', `${run.kills} 只 / ${run.rams} 只`],
@@ -5951,10 +5960,12 @@ function endRun(success, opts) {
   let noteHtml = '';
   if (success && opts.emergency) noteHtml += `<div class="note">紧急撤离：丢弃了约 35% 的货舱物资。</div>`;
   if (campaign && campaign.battery) noteHtml += `<div class="note good">🔋 从工业区带回一块军用电池。装甲车进度：${campaign.batteryCount} / 3。</div>`;
+  if (campaign && campaign.batteryMiss) noteHtml += `<div class="note">工业区这趟没找到电池。连续两次没出，第三次必出。</div>`;
   if (campaign && campaign.finalQueued) noteHtml += `<div class="note bad">📻 城破日结束：军方轰炸已经开始。你没有把三块电池凑齐。</div>`;
   if (campaign && campaign.awaitingFinal) noteHtml += `<div class="note good">📻 三块电池都在车上。回大厅打开电台，做最后决定。</div>`;
   if (!success) noteHtml += `<div class="note">阵亡损失：保留 ${Math.round(keepRate * 100)}% 物资${insured ? '（保险生效）' : ''}${facilityLevel('medbay') ? `（医疗站 +${facilityLevel('medbay') * 8}%）` : ''}。</div>`;
   if (unlockedMods.length) noteHtml += `<div class="note good">📜 图纸解锁：${unlockedMods.map(m => m.name).join('、')}（回到改装车间购买）</div>`;
+  if (abandoned) noteHtml = `<div class="note">空车返航：没有搜刮、没有交火，城破日未推进。没有收益，也没有损失。</div>` + noteHtml;
   if (!noteHtml) noteHtml = `<div class="note good">所有进度已自动保存。</div>`;
   note.innerHTML = noteHtml;
   note.style.display = 'block';
@@ -5990,7 +6001,21 @@ function pauseRun() {
     ['货舱', `${usedCargo()} / ${run.stats.cargoCap}`],
     ['车上物资估值', `💰${fmt(Math.round(state.cargo.reduce((s, id) => s + ITEMS[id].value, 0)))}`]
   ].map(r => `<div class="rw"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
+  const ab = $('btnAbandonRun');
+  if (ab) {
+    const clean = run.looted.length === 0 && run.kills === 0 && run.rams === 0;
+    ab.disabled = !clean;
+    ab.textContent = clean ? '空车返航 · 不耗天数' : '已搜刮/交火，不能空车返航';
+  }
   $('pauseModal').classList.remove('hidden');
+}
+
+function abandonRun() {
+  if (!run || run.finished) return;
+  if (run.looted.length || run.kills || run.rams) { toast('已经搜刮或交火，不能空车返航', 'warn'); return; }
+  run.abandoned = true;
+  $('pauseModal').classList.add('hidden');
+  endRun(true, { abandon: true, bail: true, reason: 'abandoned' });
 }
 
 function resumeRun() {
@@ -6176,6 +6201,7 @@ $('btnAbandon').addEventListener('click', () => {
   $('pauseModal').classList.add('hidden');
   endRun(false, { bail: true, reason: 'bail' });
 });
+$('btnAbandonRun').addEventListener('click', abandonRun);
 $('btnPauseAudio').addEventListener('click', () => {
   Sound.setEnabled(!Sound.enabled);
   $('btnAudio').textContent = Sound.enabled ? '🔊' : '🔇';
@@ -6207,12 +6233,15 @@ document.addEventListener('visibilitychange', () => {
    不新增 NPC、任务链或 CG；只用状态、文字与一张黑屏。
    ============================================================ */
 
-const CAMPAIGN_DAYS = 7;
+const CAMPAIGN_DAYS = 5;
+const BATTERY_CHANCE = 0.70;
+const LEGEND_MODS = 12;
+const LEGEND_KILLS = 60;
 const CAMPAIGN_BATTERIES = 3;
 let storyInited = false;
 
 function freshCampaign() {
-  return { day: 1, batteries: 0, ending: null, finalQueued: false, awaitingFinal: false, coreCleared: false };
+  return { day: 1, batteries: 0, ending: null, finalQueued: false, awaitingFinal: false, coreCleared: false, batteryMisses: 0 };
 }
 
 function campaignEnsure() {
@@ -6224,6 +6253,7 @@ function campaignEnsure() {
   c.finalQueued = !!c.finalQueued;
   c.awaitingFinal = !!c.awaitingFinal;
   c.coreCleared = !!c.coreCleared;
+  c.batteryMisses = Math.max(0, Math.min(4, Math.round(+c.batteryMisses || 0)));
   if (c.ending) { c.finalQueued = false; c.awaitingFinal = false; }
   return c;
 }
@@ -6236,8 +6266,8 @@ function campaignDaysLeft() {
 function legendReady() {
   return state.unlocked.includes('core') &&
     !!state.campaign.coreCleared &&
-    state.owned.length >= 14 &&
-    (state.stats.kills || 0) >= 80;
+    state.owned.length >= LEGEND_MODS &&
+    (state.stats.kills || 0) >= LEGEND_KILLS;
 }
 
 function campaignTickerLine() {
@@ -6259,19 +6289,27 @@ function campaignRadioText() {
   if (c.ending === 'legend') return '频道每隔几小时会重复一次：核心区有一辆不熄火的皮卡。没人知道是谁在开。';
   if (c.batteries >= 3) return '三块军用电池都接上了。装甲车的引擎第一次发出正常的声音。电台里的女声说：“现在走，别回头。”';
   if (campaignDaysLeft() <= 1) return '最后一天。军方没有等到撤离名单。频道里全是轰炸机的底噪。你还有一次出车机会。';
-  if (c.batteries > 0) return `还差 ${CAMPAIGN_BATTERIES - c.batteries} 块军用电池。工业区的军方车队残骸里还有，别把命丢在最后一趟。`;
-  return '这里是幸存者电台，频道 03.7。军方清城倒计时七天。想活命，去工业区找三块军用电池，把车库那辆装甲车修好。每天只能出车一次。';
+  if (c.batteries > 0) return `还差 ${CAMPAIGN_BATTERIES - c.batteries} 块军用电池。工业区成功撤离有概率找到，军方车队残骸里还有，别把命丢在最后一趟。`;
+  return '这里是幸存者电台，频道 03.7。军方清城倒计时五天。想活命，去工业区找三块军用电池，把车库那辆装甲车修好。每天只能出车一次。';
 }
 
-function campaignOnRunEnd(success, zone, training) {
-  if (training) return null;
+function campaignOnRunEnd(success, zone, training, abandoned) {
+  if (training || abandoned) return { abandoned: true, day: campaignEnsure().day, daysLeft: campaignDaysLeft() };
   const c = campaignEnsure();
   if (c.ending) return { ending: c.ending };
   const before = c.day;
   let battery = false;
+  let batteryMiss = false;
   if (success && zone && zone.id === 'industrial' && c.batteries < CAMPAIGN_BATTERIES) {
-    c.batteries += 1;
-    battery = true;
+    const pity = c.batteryMisses >= 2;
+    if (Math.random() < BATTERY_CHANCE || pity) {
+      c.batteries += 1;
+      c.batteryMisses = 0;
+      battery = true;
+    } else {
+      c.batteryMisses += 1;
+      batteryMiss = true;
+    }
   }
   if (success && zone && zone.id === 'core') c.coreCleared = true;
   c.day = Math.min(CAMPAIGN_DAYS + 1, c.day + 1);
@@ -6287,6 +6325,7 @@ function campaignOnRunEnd(success, zone, training) {
   saveGame(true);
   return {
     battery,
+    batteryMiss,
     batteryCount: c.batteries,
     advanced: c.day !== before,
     day: c.day,
@@ -6327,10 +6366,10 @@ function updateRadio() {
   const hint = $('radioHint');
   if (hint) {
     if (c.ending) hint.innerHTML = '故事已经结束。点「新的一周目」可以带着改装重新开始。';
-    else if (legendReady()) hint.innerHTML = '<b>隐藏结局已解锁：</b>核心区、改装和击杀数都够了。你可以不逃。';
+    else if (legendReady()) hint.innerHTML = '<b>隐藏结局已解锁：</b>核心区已清、改装和击杀数都够了。你可以不逃。';
     else if (c.batteries >= 3) hint.innerHTML = '<b>条件已满足：</b>装车撤离，或者留下。';
-    else if (c.batteries > 0) hint.innerHTML = `主线：还差 <b>${CAMPAIGN_BATTERIES - c.batteries}</b> 块军用电池。工业区成功撤离一次 = 一块。`;
-    else hint.innerHTML = '主线：在<b>工业区</b>成功撤离 <b>3</b> 次，带回 <b>3</b> 块军用电池。失败也算一天，但拿不到电池。';
+    else if (c.batteries > 0) hint.innerHTML = `主线：还差 <b>${CAMPAIGN_BATTERIES - c.batteries}</b> 块军用电池。工业区成功撤离有概率带回一块。`;
+    else hint.innerHTML = '主线：在<b>工业区</b>成功撤离，有概率带回军用电池；连续两次没出，第三次必出。失败也算一天。';
   }
 }
 
@@ -6362,7 +6401,7 @@ const ENDING_DATA = {
   ash: {
     kicker: 'ENDING B · 化为灰烬',
     title: '你死在了核爆中。',
-    text: '第七天，军方没有等到撤离名单。白光先于声音抵达。车库、车、你，还有收音机里没说完的那句话，一起被从地图上抹掉。',
+    text: '第五天，军方没有等到撤离名单。白光先于声音抵达。车库、车、你，还有收音机里没说完的那句话，一起被从地图上抹掉。',
     sound: 'alarm'
   },
   legend: {
