@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0908">
-<title>废土车手 v0.16</title>
+<title>废土车手 v0.17</title>
 <style>/* ============================================================
    废土车手：市区搜刮 — v0.3 UI
    Self-contained stylesheet. No external fonts / CDN.
@@ -919,7 +919,7 @@ body.ending-open{overflow:hidden}
     <div class="brand">
       <div class="mark" id="brandMark">🚚</div>
       <div>
-        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.16</span></h1>
+        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.17</span></h1>
         <p id="ticker">📻 幸存者电台：军方清城倒计时已经启动，别在外面磨蹭……</p>
       </div>
     </div>
@@ -1637,9 +1637,9 @@ const OBJECTIVES = {
   },
   defend: {
     id: 'defend', name: '启动发电机', icon: '⚡', verb: '启动并坚守',
-    brief: '启动发电机，在它旁边坚守 30 秒',
-    radio: '街区配电房还有一台发电机。启动它，守住三十秒，撤离点的灯就会亮。',
-    reward: { credits: 160, scrap: 3 }, hold: 30
+    brief: '启动发电机，在它旁边坚守 20 秒',
+    radio: '街区配电房还有一台发电机。启动它，守住二十秒，撤离点的灯就会亮。',
+    reward: { credits: 160, scrap: 3 }, hold: 20
   }
 };
 
@@ -1744,7 +1744,7 @@ const SAVE_KEY = 'wasteland_driver_save_v3';
 function defaultState() {
   return {
     credits: 260, scrap: 8,
-    hp: 100, fuel: 100, ammo: 120,
+    hp: 100, fuel: 100, ammo: 150,
     cargo: [],
     equipped: { engine:'engine_stock', tires:'tires_stock', armor:'armor_stock', weapon:'weapon_mg',
                 cargo:'cargo_stock', tank:'tank_stock', scout:'scout_stock', special:'special_none' },
@@ -1855,7 +1855,7 @@ function equippedMods() {
 
 function computeStats() {
   const s = {
-    maxHp: 100, maxFuel: 100, maxAmmo: 120, cargoCap: 10,
+    maxHp: 100, maxFuel: 100, maxAmmo: 150, cargoCap: 10,
     speed: 1, accel: 1, turn: 1, fuelUse: 1, noise: 1,
     ramResist: 0, impactResist: 0, lootSpeed: 1, damageMult: 1,
     weapon: 'mg', nitro: false, repairKit: false, radar: false, nv: false, sonar: false, hordeResist: 0
@@ -4379,17 +4379,19 @@ function updateObjective(dt) {
         const promptEl = $('centerPrompt');
         promptEl.classList.remove('hidden');
         $('promptTitle').textContent = '⚡ 长按 E 启动发电机';
-        $('promptHint').textContent = '启动后会引来全街区的丧尸，守住 30 秒';
+        $('promptHint').textContent = '启动后会引来全街区的丧尸，守住 20 秒';
         if (input.loot) {
           obj.progress += dt / 1.4;
           run.noise = Math.min(100, run.noise + 10 * dt);
           if (obj.progress >= 1) {
             obj.started = true;
             obj.progress = 0;
-            obj.timer = 30;
+            obj.timer = 20;
             obj.spawnT = 0;
-            spawnWave(3, rand(300, 420));
-            toast('发电机启动！守住 30 秒', 'bad');
+            spawnWave(2, rand(300, 420));
+            state.ammo = Math.min(run.stats.maxAmmo, state.ammo + 60);
+            state.hp = Math.min(run.stats.maxHp, state.hp + 30);
+            toast('发电机启动！守住 20 秒 · 弹药 +60 · 应急装甲 +30', 'bad');
             Sound.alarm();
           }
         } else {
@@ -4400,12 +4402,17 @@ function updateObjective(dt) {
     } else {
       if (d < 175) {
         obj.timer = Math.max(0, obj.timer - dt);
-        obj.progress = 1 - obj.timer / 30;
+        obj.progress = 1 - obj.timer / 20;
         obj.spawnT -= dt;
         if (obj.spawnT <= 0) {
-          obj.spawnT = 6;
+          obj.spawnT = 8;
           spawnWave(2, rand(260, 400));
           run.noise = Math.min(100, run.noise + 8);
+        }
+        if (!obj.resupplyHalf && obj.timer <= 10) {
+          obj.resupplyHalf = true;
+          state.ammo = Math.min(run.stats.maxAmmo, state.ammo + 30);
+          toast('发电机旁又找到一箱弹链：机枪 +30', 'ok');
         }
       } else {
         run.objPrompt = true;
@@ -5695,7 +5702,7 @@ function updateHUD(dt) {
       desc = obj.done ? '路障已摧毁' : `路障耐久 ${Math.ceil(obj.hp)} / ${obj.maxHp}`;
       $('objTimer').textContent = '';
     } else if (obj.type === 'defend') {
-      pct = obj.started ? 1 - obj.timer / 30 : obj.progress;
+      pct = obj.started ? 1 - obj.timer / 20 : obj.progress;
       desc = obj.started
         ? `守住发电机 ${Math.ceil(obj.timer)} 秒 · 待在圈内`
         : `距离 ${Math.round(dist(ap.x, ap.y, obj.x, obj.y) / 8)}m · 长按 E 启动`;
