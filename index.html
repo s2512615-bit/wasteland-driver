@@ -1760,7 +1760,7 @@ function defaultState() {
     stats: { runs:0, deaths:0, earned:0, bestHaul:0, kills:0, rams:0, loot:0 },
     audio: true,
     contractSeed: 1,
-    campaign: { day: 1, batteries: 0, ending: null, finalQueued: false, awaitingFinal: false }
+    campaign: { day: 1, batteries: 0, ending: null, finalQueued: false, awaitingFinal: false, coreCleared: false }
   };
 }
 let state = defaultState();
@@ -1830,7 +1830,8 @@ function loadGame() {
       batteries: Math.max(0, Math.min(3, Math.round(+camp.batteries || 0))),
       ending: ['evac', 'ash', 'legend'].includes(camp.ending) ? camp.ending : null,
       finalQueued: !!camp.finalQueued,
-      awaitingFinal: !!camp.awaitingFinal
+      awaitingFinal: !!camp.awaitingFinal,
+      coreCleared: !!camp.coreCleared
     };
     if (state.campaign.ending) { state.campaign.finalQueued = false; state.campaign.awaitingFinal = false; }
     return true;
@@ -3291,6 +3292,8 @@ function handleAdminAction(act) {
     if (!state.unlocked.includes('core')) state.unlocked.push('core');
     state.owned = MOD_LIST.map(m => m.id);
     state.stats.kills = Math.max(80, state.stats.kills || 0);
+    campaignEnsure();
+    state.campaign.coreCleared = true;
   }
   saveGame(true);
   renderAll();
@@ -6209,7 +6212,7 @@ const CAMPAIGN_BATTERIES = 3;
 let storyInited = false;
 
 function freshCampaign() {
-  return { day: 1, batteries: 0, ending: null, finalQueued: false, awaitingFinal: false };
+  return { day: 1, batteries: 0, ending: null, finalQueued: false, awaitingFinal: false, coreCleared: false };
 }
 
 function campaignEnsure() {
@@ -6220,6 +6223,7 @@ function campaignEnsure() {
   c.ending = ['evac', 'ash', 'legend'].includes(c.ending) ? c.ending : null;
   c.finalQueued = !!c.finalQueued;
   c.awaitingFinal = !!c.awaitingFinal;
+  c.coreCleared = !!c.coreCleared;
   if (c.ending) { c.finalQueued = false; c.awaitingFinal = false; }
   return c;
 }
@@ -6231,6 +6235,7 @@ function campaignDaysLeft() {
 
 function legendReady() {
   return state.unlocked.includes('core') &&
+    !!state.campaign.coreCleared &&
     state.owned.length >= 14 &&
     (state.stats.kills || 0) >= 80;
 }
@@ -6268,6 +6273,7 @@ function campaignOnRunEnd(success, zone, training) {
     c.batteries += 1;
     battery = true;
   }
+  if (success && zone && zone.id === 'core') c.coreCleared = true;
   c.day = Math.min(CAMPAIGN_DAYS + 1, c.day + 1);
   if (c.day > CAMPAIGN_DAYS) {
     if (c.batteries >= CAMPAIGN_BATTERIES) {
