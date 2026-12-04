@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0908">
-<title>废土车手 v0.15</title>
+<title>废土车手 v0.16</title>
 <style>/* ============================================================
    废土车手：市区搜刮 — v0.3 UI
    Self-contained stylesheet. No external fonts / CDN.
@@ -919,7 +919,7 @@ body.ending-open{overflow:hidden}
     <div class="brand">
       <div class="mark" id="brandMark">🚚</div>
       <div>
-        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.15</span></h1>
+        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.16</span></h1>
         <p id="ticker">📻 幸存者电台：军方清城倒计时已经启动，别在外面磨蹭……</p>
       </div>
     </div>
@@ -1257,7 +1257,7 @@ body.ending-open{overflow:hidden}
 
     <div class="breakdown hidden" id="breakdownBanner">
       <div class="bt">车辆抛锚！</div>
-      <div class="bd">救援到达倒计时 <b class="mono" id="breakdownTimer">8.0s</b></div>
+      <div class="bd">救援到达倒计时 <b class="mono" id="breakdownTimer">10.0s</b></div>
       <button class="btn primary" id="btnBreakdownRepair">🔧 紧急维修</button>
       <div class="bs">在抛锚状态下再挨打就真的完了</div>
     </div>
@@ -1382,7 +1382,7 @@ body.ending-open{overflow:hidden}
       <div class="k"><span class="kbd">R</span></div><div class="v">消耗货舱里的汽油桶紧急补油</div>
       <div class="k"><span class="kbd">Esc</span></div><div class="v">暂停 / 紧急脱离</div>
     </div>
-    <div class="sub" style="margin:0 0 10px">顶部「军方清城」是本轮 10 分钟轰炸窗口；大厅 📻 是五天的城破日主线：工业区成功撤离有概率带回军用电池（连续两次没出则第三次必出），集齐 3 块可装车撤离（A）；撑到 D-0 没凑齐则核爆（B）；核心区成功撤离 + 12 件改装 + 60 击杀可死守（C）。耐久归零不再爆炸，而是抛锚 8 秒，可紧急维修或等救援。下车后进楼只剩手电筒光圈，楼里才有高价值物资；背包只能带 3 件。进度自动保存在本机浏览器。</div>
+    <div class="sub" style="margin:0 0 10px">顶部「军方清城」是本轮 10 分钟轰炸窗口；大厅 📻 是五天的城破日主线：工业区成功撤离有概率带回军用电池（连续两次没出则第三次必出），集齐 3 块可装车撤离（A）；撑到 D-0 没凑齐则核爆（B）；核心区成功撤离 + 12 件改装 + 60 击杀可死守（C）。耐久归零不再爆炸，而是抛锚 10 秒、10 废料可紧急维修，等救援。下车后进楼只剩手电筒光圈，楼里才有高价值物资；背包只能带 3 件。进度自动保存在本机浏览器。</div>
     <div class="mc-foot">
       <button class="btn" id="btnResetSave" style="color:#ffaab0">清空存档</button>
       <button class="btn primary" id="btnCloseHelp" style="flex:1">返回车库</button>
@@ -1540,9 +1540,9 @@ const MODS = {
   tires_ap:      { id:'tires_ap',      slot:'tires', name:'防爆重胎', price:280, scrap:9, desc:'撞墙伤害 -45%；操控 -5%，极速 -2%', effect:{ impactResist:0.45, turn:-0.05, speed:-0.02 } },
   /* — 装甲 — */
   armor_stock:   { id:'armor_stock',   slot:'armor', name:'原厂蒙皮', price:0, scrap:0, free:true, desc:'薄得像罐头', effect:{} },
-  armor_plate:   { id:'armor_plate',   slot:'armor', name:'复合钢板装甲', price:300, scrap:10, desc:'最大耐久 +50；极速 -6%', effect:{ maxHp:50, speed:-0.06 } },
-  armor_reactive:{ id:'armor_reactive',slot:'armor', name:'反应装甲', price:260, scrap:9, desc:'耐久 +25，撞击减伤 45%；极速 -3%', effect:{ maxHp:25, ramResist:0.45, speed:-0.03 } },
-  armor_light:   { id:'armor_light',   slot:'armor', name:'轻量化车架', price:240, scrap:8, bp:true, desc:'极速 +8%，操控 +12%；耐久 -15', effect:{ maxHp:-15, speed:0.08, turn:0.12 } },
+  armor_plate:   { id:'armor_plate',   slot:'armor', name:'复合钢板装甲', price:300, scrap:10, desc:'最大耐久 +50；受到伤害 -22%；极速 -6%', effect:{ maxHp:50, speed:-0.06, damageMult:0.78 } },
+  armor_reactive:{ id:'armor_reactive',slot:'armor', name:'反应装甲', price:260, scrap:9, desc:'耐久 +25，受到伤害 -16%，撞击减伤 45%；极速 -3%', effect:{ maxHp:25, ramResist:0.45, speed:-0.03, damageMult:0.84 } },
+  armor_light:   { id:'armor_light',   slot:'armor', name:'轻量化车架', price:240, scrap:8, bp:true, desc:'极速 +8%，操控 +12%；耐久 -15，受到伤害 +6%', effect:{ maxHp:-15, speed:0.08, turn:0.12, damageMult:1.06 } },
   /* — 武器 — */
   weapon_mg:     { id:'weapon_mg',     slot:'weapon', name:'车载机枪', price:0, scrap:0, free:true, desc:'通用、弹药效率高', effect:{ weapon:'mg' } },
   weapon_twin:   { id:'weapon_twin',   slot:'weapon', name:'双联机枪', price:420, scrap:13, desc:'伤害 +12%，射速更快；每发耗弹 2', effect:{ weapon:'twin' } },
@@ -1857,7 +1857,7 @@ function computeStats() {
   const s = {
     maxHp: 100, maxFuel: 100, maxAmmo: 120, cargoCap: 10,
     speed: 1, accel: 1, turn: 1, fuelUse: 1, noise: 1,
-    ramResist: 0, impactResist: 0, lootSpeed: 1,
+    ramResist: 0, impactResist: 0, lootSpeed: 1, damageMult: 1,
     weapon: 'mg', nitro: false, repairKit: false, radar: false, nv: false, sonar: false, hordeResist: 0
   };
   equippedMods().forEach(m => {
@@ -1871,6 +1871,7 @@ function computeStats() {
     if (e.noise) s.noise += e.noise;
     if (e.ramResist) s.ramResist += e.ramResist;
     if (e.impactResist) s.impactResist += e.impactResist;
+    if (e.damageMult) s.damageMult *= e.damageMult;
     if (e.lootSpeed) s.lootSpeed += e.lootSpeed;
     if (e.hordeResist) s.hordeResist += e.hordeResist;
     if (e.weapon) s.weapon = e.weapon;
@@ -4211,10 +4212,10 @@ function buildCity(zone, opts) {
     while (run.extracts.some(e => dist(e.x, e.y, spot.x, spot.y) < 420) && guard++ < spots.length) spot = spots[(k + guard) % spots.length];
     run.extracts.push({
       x: spot.x, y: spot.y, r: 92, name: names[k % names.length],
-      hold: 18, progress: 0, inside: false, waveT: 1.4, pulsing: 0
+      hold: 10, progress: 0, inside: false, waveT: 2.2, pulsing: 0
     });
   }
-  if (!run.extracts.length) run.extracts.push({ x: size / 2, y: size / 2, r: 92, name: '车库', hold: 18, progress: 0, inside: false, waveT: 2 });
+  if (!run.extracts.length) run.extracts.push({ x: size / 2, y: size / 2, r: 92, name: '车库', hold: 10, progress: 0, inside: false, waveT: 2.5 });
 
   // loot
   let guard = 0;
@@ -4338,7 +4339,7 @@ function completeObjective() {
   run.bonusScrap = (run.bonusScrap || 0) + obj.reward.scrap;
   Sound.upgrade();
   toast(`目标完成：${obj.name} +💰${obj.reward.credits} +⚙️${obj.reward.scrap}`, 'ok');
-  toast('撤离点已激活 —— 去绿圈守住 18 秒', 'warn');
+  toast('撤离点已激活 —— 去绿圈守住 10 秒', 'warn');
   $('mapTip').textContent = '撤离点已激活！';
 }
 
@@ -4888,6 +4889,7 @@ function damageCar(amount, cause) {
     endRun(false, { reason: 'destroyed' });
     return;
   }
+  amount *= (run.stats && run.stats.damageMult) || 1;
   state.hp = Math.max(0, state.hp - amount);
   run.dmgFlash = Math.min(1, run.dmgFlash + amount / 30);
   if (run.flashCd > 0) return;
@@ -5080,8 +5082,8 @@ function updatePickups(dt) {
 function triggerBreakdown() {
   if (!run || run.broken || run.finished) return;
   run.broken = true;
-  run.brokenT = 8;
-  run.brokenGrace = 2.4;
+  run.brokenT = 10;
+  run.brokenGrace = 3.5;
   run.car.vx = 0;
   run.car.vy = 0;
   // shove nearby infected back so the player actually gets a repair window
@@ -5095,13 +5097,13 @@ function triggerBreakdown() {
     }
   }
   $('breakdownBanner').classList.remove('hidden');
-  $('breakdownTimer').textContent = '8.0s';
+  $('breakdownTimer').textContent = '10.0s';
   const hasKit = run.stats.repairKit && !run.repairUsed;
   const btn = $('btnBreakdownRepair');
-  btn.disabled = !hasKit && run.scrap < 30;
-  btn.textContent = hasKit ? '🔧 使用应急修理包' : '🔧 紧急维修（30 废料）';
+  btn.disabled = !hasKit && run.scrap < 10;
+  btn.textContent = hasKit ? '🔧 使用应急修理包' : '🔧 紧急维修（10 废料）';
   Sound.alarm();
-  toast('战车抛锚！8 秒内维修，否则会被拖回', 'bad');
+  toast('战车抛锚！10 秒内维修，否则会被拖回', 'bad');
 }
 
 function updateBreakdown(dt) {
@@ -5126,10 +5128,10 @@ function repairBreakdown() {
   const hasKit = st.repairKit && !run.repairUsed;
   if (hasKit) {
     run.repairUsed = true;
-  } else if (run.scrap >= 30) {
-    run.scrap -= 30;
+  } else if (run.scrap >= 10) {
+    run.scrap -= 10;
   } else {
-    toast('没有修理包，废料也不够 30', 'warn');
+    toast('没有修理包，废料也不够 10', 'warn');
     Sound.error();
     return;
   }
@@ -5487,9 +5489,9 @@ function updateExtraction(dt) {
       // waves
       active.waveT -= dt;
       if (active.waveT <= 0) {
-        active.waveT = rand(1.7, 2.6);
-        spawnWave(randInt(2, 3), rand(280, 420));
-        run.noise = Math.min(100, run.noise + 10);
+        active.waveT = rand(3.0, 4.2);
+        spawnWave(randInt(1, 2), rand(300, 430));
+        run.noise = Math.min(100, run.noise + 8);
       }
       if (active.progress >= active.hold) { endRun(true, { reason: 'extracted' }); return; }
     }
@@ -5720,7 +5722,7 @@ function updateHUD(dt) {
 
   if (run.broken) {
     const hasKit = run.stats.repairKit && !run.repairUsed;
-    $('btnBreakdownRepair').disabled = !hasKit && run.scrap < 30;
+    $('btnBreakdownRepair').disabled = !hasKit && run.scrap < 10;
   }
 
   // ---- v0.5: 步行 / 室内 HUD ----
