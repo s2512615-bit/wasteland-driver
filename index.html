@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0908">
-<title>废土车手 v0.26</title>
+<title>废土车手 v0.27</title>
 <style>/* ============================================================
    废土车手：市区搜刮 — v0.3 UI
    Self-contained stylesheet. No external fonts / CDN.
@@ -1081,6 +1081,13 @@ body.ending-open{overflow:hidden}
 .upgrade-cta .hk{display:inline-block;margin-left:5px;padding:0 5px;border-radius:4px;background:#f2b134;color:#1b1208;font:800 10px var(--mono)}
 @keyframes upgPulse{0%,100%{box-shadow:0 0 0 rgba(242,177,52,0)}50%{box-shadow:0 0 12px rgba(242,177,52,.6)}}
 
+/* ---------- v0.27：战斗时次要 HUD 自动让路 + 噪音行更紧凑 ---------- */
+#worldNodeCard,#mapTip,#objectiveCard{transition:opacity .35s ease}
+body.hud-combat #worldNodeCard{opacity:.25}
+body.hud-combat #mapTip{opacity:0}
+body.hud-combat #objectiveCard{opacity:.5}
+#hudNoiseText{font-size:10px;letter-spacing:0;white-space:nowrap}
+
 /* ---------- v0.19 pixel icons (generated) ---------- */
 .pxi{display:inline-block;width:1.12em;height:1.12em;vertical-align:-0.16em;background-repeat:no-repeat;background-size:contain;image-rendering:pixelated;flex:none}
 .pxi-ic_admin{background-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABmElEQVR4nGNgoDJgJKRAS4znPzL/2qsvBPXgNez/72coGN0CdMCCLoCh4cc9Bob728DMWydOg2lWdq56VX6mBmwuZkQ37OrdHQw4wf1tDNouk8DMq3vywLS2yyQUQzFciBcoejFc3YMpzMrOVf/757dGog28tRysFgzUIuvhQQBy3e2P/8BeJ9rLs7MTUPj2NooMahamDLN7VoH5E3a8ANMwbzMSMgymAQYKPCQYDlz7wLB0XhrYUHsbRbB4YM1xsKFMcMOggYwNrG+xZDCQ48AfLgyQsAQbSAg0zjqPIQZLQugAbCDIqbDkAAtwZHDh0Q8wxgYOHrmPwofHMthQZQ9wogYnDUUvePggA1D41acZwg2asOMFGMNiGyXZgAyF55T728Cxie51dMNuIyUbUFrETDZYIgc5vGCGpZaEYc0pTFgDBqoQFq4gl8IwzGUgAEuLrOxc9TB9GEURzMswr4AKAeR8C5ODFQ63oepgWQ9r2QazEaQJlJCRASzcQAbA1MEMw2kgNhfDALqL0AFRpS9yGOEzDCQHAFeM34CldqWJAAAAAElFTkSuQmCC)}
@@ -1149,7 +1156,7 @@ body.ending-open{overflow:hidden}
     <div class="brand">
       <div class="mark" id="brandMark"><i class="pxi pxi-ic_car"></i></div>
       <div>
-        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.26</span></h1>
+        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.27</span></h1>
         <p id="ticker">幸存者电台：军方清城倒计时已经启动，别在外面磨蹭……</p>
       </div>
     </div>
@@ -1429,7 +1436,7 @@ body.ending-open{overflow:hidden}
 
       <div class="hud-right">
         <canvas id="minimap" width="264" height="264"></canvas>
-        <div class="tip" id="mapTip">▸ 黄菱形 = 目标 · 冷光菱形 = 城市节点 · 绿圈 = 撤离点 · 黄圈 = 当前惊动半径</div>
+        <div class="tip" id="mapTip">▸ 黄菱形 = 目标 · 冷光菱形 = 城市节点 · 绿圈 = 撤离点 · 黄圈 = 惊动半径（内圈 = 隔墙/室内，声音被挡）</div>
       </div>
     </div>
 
@@ -1651,7 +1658,7 @@ body.ending-open{overflow:hidden}
       <div class="k"><span class="kbd">空格</span></div><div class="v">手刹漂移：甩尾、快速掉头，但会掉速</div>
       <div class="k"><span class="kbd">Shift</span></div><div class="v">驾驶：氮气（需液氮改装）／步行：奔跑（极吵）</div>
       <div class="k"><span class="kbd">C</span></div><div class="v">步行蹲伏：几乎无声，适合潜行搜刮</div>
-      <div class="k"><span class="kbd">噪音</span></div><div class="v">HUD 噪音条旁显示当前「惊动半径」；敌人头上有 <b style="color:#ffd27a">?</b>＝听见动静了（在惊动半径内），<b style="color:#ff4b4b">!</b>＝已锁定你。小地图上的黄圈＝惊动范围。蹲下(C)几乎无声 · 奔跑(Shift)很吵 · 开枪/引擎/搜刮都会加噪音。</div>
+      <div class="k"><span class="kbd">噪音</span></div><div class="v">HUD 噪音条旁显示当前「惊动半径 / 隔墙半径」：敌人头上有 <b style="color:#ffd27a">?</b>＝听见动静了（在半径内，朝你慢摸），<b style="color:#ff4b4b">!</b>＝已锁定你。建筑/墙体挡声音：隔墙时听觉半径降到 55%（室内 60%）—— 所以躲墙后能甩掉。小地图黄圈＝惊动半径，内圈＝隔墙后的半径。蹲下(C)几乎无声 · 奔跑(Shift)很吵 · 开枪/引擎/搜刮都会加噪音。</div>
       <div class="k"><span class="kbd">F</span></div><div class="v">下车 / 上车 / 进入建筑 / 离开建筑 / 上下楼</div>
       <div class="k"><span class="kbd">鼠标左键</span></div><div class="v">车载武器或手枪开火（手机为右侧开火键，自动索敌）</div>
       <div class="k"><span class="kbd">E</span></div><div class="v">长按搜刮 / 目标交互；对锁着的门按 E 撬锁</div>
@@ -6612,9 +6619,9 @@ function showMissionIntro() {
   $('miDesc').textContent = `${obj.radio} —— ${obj.brief}`;
   intro.classList.remove('hidden');
   clearTimeout(showMissionIntro._t);
-  showMissionIntro._t = setTimeout(() => intro.classList.add('hidden'), 4800);
+  showMissionIntro._t = setTimeout(() => intro.classList.add('hidden'), 4200);
   Sound.alarm();
-  toast(`任务：${obj.name}`, 'warn');
+  /* v0.27：不再额外弹一条「任务：xxx」toast —— 无线电卡已经写了任务名，避免顶部堆叠 */
 }
 
 function completeObjective() {
@@ -6885,7 +6892,7 @@ function startRun(zoneId, opts) {
   run.player.y = run.car.y;
   run.player.angle = run.car.angle;
 
-  document.body.classList.remove('foot', 'interior', 'slowmo', 'blind');
+  document.body.classList.remove('foot', 'interior', 'slowmo', 'blind', 'hud-combat');
   Sound.setBlind(false);
   ['footHud', 'btnContext', 'interiorTag', 'tutorialHud', 'packCompare', 'audioDebug', 'pounceHud', 'bleedHud', 'tutBanner'].forEach(id => { const el = $(id); if (el) el.classList.add('hidden'); });
   const mm = $('minimap'); if (mm) mm.style.display = '';
@@ -7586,9 +7593,12 @@ function updateEnemies(dt, onFoot) {
     const ang = Math.atan2(dy, dx);
 
     if (e.type === 'walker' || e.type === 'runner' || e.type === 'elite') {
-      /* v0.26：两段式听觉反馈 —— 惊动半径内先「听见（?，朝声源慢摸）」，近距离/视线才「锁定（! 追击）」 */
+      /* v0.26：两段式听觉反馈 —— 惊动半径内先「听见（?，朝声源慢摸）」，近距离/视线才「锁定（! 追击）」
+         v0.27：建筑/大树等障碍物挡声音 —— 视线被挡时听觉半径 ×0.55 */
       if (!e.alerted) {
-        const full = (e.type === 'runner' ? 430 * powerMul : aggroR);
+        let occl = 1;
+        if (run.obstacles && run.obstacles.length && !hasLOS(e, target, run.obstacles)) occl = 0.55;
+        const full = (e.type === 'runner' ? 430 * powerMul : aggroR) * occl;
         if (d < full * 0.58) {
           e.alerted = true;
           e.alertFlash = 0.8;
@@ -8025,11 +8035,27 @@ function updateHUD(dt) {
   bar.classList.toggle('warn', n >= 45 && n < 75);
   bar.classList.toggle('bad', n >= 75);
   const nt = $('hudNoiseText');
-  /* v0.26：噪音条直接标出「惊动半径」——敌人进这个圈就会朝你来 */
+  /* v0.26/v0.27：噪音条直接标出「惊动半径」+ 隔墙衰减后的半径（建筑/墙体会挡声音） */
   const hearR = Math.round(noiseHearRadius());
-  if (n < 45) { nt.textContent = `低 · 惊动 ${hearR}m`; nt.className = 'good'; }
-  else if (n < 75) { nt.textContent = `警戒 · 惊动 ${hearR}m`; nt.className = 'warn'; }
-  else { nt.textContent = `尸潮！ · 惊动 ${hearR}m`; nt.className = 'bad'; }
+  const hearOcc = Math.round(noiseHearRadiusOccluded());
+  let noiseHead = '低';
+  if (n >= 75) noiseHead = '尸潮！'; else if (n >= 45) noiseHead = '警戒';
+  if (nt) {
+    nt.textContent = `${noiseHead} · 惊动 ${hearR}m / 隔墙 ${hearOcc}m`;
+    nt.className = n < 45 ? 'good' : n < 75 ? 'warn' : 'bad';
+  }
+  /* v0.27：战斗高负荷时自动压低次要 HUD（城市节点卡 / 小地图提示 / 目标卡）—— 给装甲·燃油·弹药·噪音让路 */
+  const onFootNow = run.mode === 'foot' && run.player;
+  const listenX = onFootNow ? run.player.x : run.car.x, listenY = onFootNow ? run.player.y : run.car.y;
+  let danger = n >= 60 || state.hp <= run.stats.maxHp * 0.45;
+  if (!danger) {
+    for (const e of run.enemies) {
+      if (!e.alerted) continue;
+      const dd = Math.hypot(e.x - listenX, e.y - listenY);
+      if (dd < 520) { danger = true; break; }
+    }
+  }
+  document.body.classList.toggle('hud-combat', danger);
 
   const hasFuelCan = state.cargo.includes('fuel');
   $('btnUseFuel').classList.toggle('hidden', !hasFuelCan || state.fuel >= st.maxFuel);
@@ -8160,7 +8186,7 @@ function endRun(success, opts) {
   Sound.setBlind(false);
   /* v0.19 A1：结算短句（撤离成功 / 失败） */
   if (!abandoned && !run.training && Sound.stinger) Sound.stinger(success ? 'evac' : 'fail');
-  document.body.classList.remove('foot', 'interior', 'slowmo', 'blind');
+  document.body.classList.remove('foot', 'interior', 'slowmo', 'blind', 'hud-combat');
   ['footHud', 'btnContext', 'interiorTag', 'tutorialHud', 'packCompare', 'audioDebug', 'pounceHud', 'bleedHud', 'tutBanner'].forEach(id => { const el = $(id); if (el) el.classList.add('hidden'); });
   $('pauseModal').classList.add('hidden');
   $('upgradeModal').classList.add('hidden');
@@ -8441,6 +8467,12 @@ function noiseHearRadius() {
     return 250 + (run.noise || 0) * 1.5;
   }
   return 250;
+}
+/* v0.27：隔墙/室内遮挡后的听觉半径（车外 ×0.55；室内 ×0.60）—— 与 updateEnemies / updateInteriorZombies 的系数一致 */
+function noiseHearRadiusOccluded() {
+  const r = noiseHearRadius();
+  if (typeof run !== 'undefined' && run && run.mode === 'interior') return r * 0.60;
+  return r * 0.55;
 }
 
 function emergencyExtract() {
@@ -11108,7 +11140,9 @@ function firePistol() {
   if (run.mode === 'interior' && run.interior) {
     const alertR = 210 + w.noise * 7;
     for (const z of run.interior.zombies) {
-      if (dist(z.x, z.y, p.x, p.y) < alertR) z.alerted = true;
+      /* v0.27：枪声也被墙衰减 —— 隔墙的丧尸只听到 55% 距离 */
+      const occl = (it.walls && it.walls.length && !hasLOS(z, p, it.walls)) ? 0.55 : 1;
+      if (dist(z.x, z.y, p.x, p.y) < alertR * occl) z.alerted = true;
     }
   }
   run.cam.shake = Math.max(run.cam.shake, quiet ? 0.04 : w.id === 'shotgun' ? 0.16 : 0.08);
@@ -11585,8 +11619,11 @@ function updateInteriorZombies(dt) {
     if (!z.alerted) {
       /* v0.18 W4：power 通电 → 室内丧尸发现距离 ×interiorDetectMult（演练场回基线） */
       const detectMul = (typeof World !== 'undefined' && World.has('power')) ? (+World.effect('power', 'interiorDetectMult') || 1) : 1;
-      /* v0.26：两段式听觉 —— 听见（?，慢摸）→ 太近/看见才锁定（!，追击） */
-      const full = Math.max((110 + p.noise * 2.4) * detectMul, p.noise > 45 ? 330 * detectMul : 0);
+      /* v0.26：两段式听觉 —— 听见（?，慢摸）→ 太近/看见才锁定（!，追击）
+         v0.27：室内墙体挡声音 —— 视线被墙挡住时听觉半径 ×0.60 */
+      let occl = 1;
+      if (it.walls && it.walls.length && !hasLOS(z, p, it.walls)) occl = 0.60;
+      const full = Math.max((110 + p.noise * 2.4) * detectMul, p.noise > 45 ? 330 * detectMul : 0) * occl;
       if (d < full * 0.58) {
         z.alerted = true;
         z.alertFlash = 0.8;
@@ -14751,13 +14788,21 @@ function renderMinimap() {
     mctx.fillRect(run.car.x * S - 3, run.car.y * S - 3, 6, 6);
   }
 
-  // noise radius（v0.26：黄圈 = 真实「惊动半径」，与敌人听觉判定同公式）
+  // noise radius（v0.26：黄圈 = 真实「惊动半径」；v0.27：内圈 = 隔墙/室内遮挡后的半径）
   mctx.strokeStyle = `rgba(242,177,52,${0.12 + run.noise / 400})`;
   mctx.lineWidth = 2;
   mctx.setLineDash && mctx.setLineDash([4, 3]);
   mctx.beginPath();
   mctx.arc(ap.x * S, ap.y * S, ((typeof noiseHearRadius === 'function' ? noiseHearRadius() : 250)) * S, 0, 6.283);
   mctx.stroke();
+  if (typeof noiseHearRadiusOccluded === 'function') {
+    mctx.strokeStyle = `rgba(242,177,52,${0.08 + run.noise / 520})`;
+    mctx.lineWidth = 1.5;
+    mctx.setLineDash && mctx.setLineDash([2, 3]);
+    mctx.beginPath();
+    mctx.arc(ap.x * S, ap.y * S, noiseHearRadiusOccluded() * S, 0, 6.283);
+    mctx.stroke();
+  }
   mctx.setLineDash && mctx.setLineDash([]);
 }
 
