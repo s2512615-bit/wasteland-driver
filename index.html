@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0908">
-<title>废土车手 v0.25</title>
+<title>废土车手 v0.26</title>
 <style>/* ============================================================
    废土车手：市区搜刮 — v0.3 UI
    Self-contained stylesheet. No external fonts / CDN.
@@ -1064,6 +1064,23 @@ body.ending-open{overflow:hidden}
 .day-badge .db-txt em{font-size:12px;color:#e6d8c2}
 .hud-day{font:800 11px/1.2 var(--mono);color:#1b1208;background:#f2b134;border:1px solid #ffe89a;border-radius:5px;padding:2px 6px;margin-left:4px;white-space:nowrap;box-shadow:0 0 8px rgba(242,177,52,.45)}
 
+/* ---------- v0.26：枪械改装数值对照 / 局内改装入口 / 噪音反馈 ---------- */
+.gm-stats{margin:6px 0 8px;padding:6px 10px;border:1px solid rgba(242,177,52,.35);border-radius:8px;background:rgba(20,16,11,.85);font-size:12px;color:#e6d8c2;line-height:1.6}
+.gm-stats b{color:#ffe3a3}
+.gm-stats .gl{margin-right:6px;font-size:10px;letter-spacing:.12em;color:#f2b134}
+.gm-eff{margin-top:8px;padding:6px 10px;border:1px dashed rgba(242,177,52,.28);border-radius:8px;background:rgba(16,13,9,.7)}
+.gm-eff .gl{font-size:10px;letter-spacing:.12em;color:#f2b134;margin-bottom:4px}
+.gm-eff ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px}
+.gm-eff li{font-size:11.5px;color:#cfc3b2;line-height:1.5}
+.gm-eff li b{color:#ffe3a3}
+.gm-eff li em{font-style:normal;color:#8f8578;margin-left:6px;font-size:10.5px}
+.gm-eff li.on{color:#d9e6d0}
+.gm-eff .gmk{display:inline-block;min-width:32px;text-align:center;font-size:9px;font-weight:700;border-radius:5px;padding:0 4px;margin-right:5px;background:#3a2f1e;color:#c9a08f}
+.gm-eff li.on .gmk{background:#234a2e;color:#9fe0a6}
+.upgrade-cta{border-color:#f2b134 !important;color:#ffe3a3 !important;animation:upgPulse 1.8s ease-in-out infinite}
+.upgrade-cta .hk{display:inline-block;margin-left:5px;padding:0 5px;border-radius:4px;background:#f2b134;color:#1b1208;font:800 10px var(--mono)}
+@keyframes upgPulse{0%,100%{box-shadow:0 0 0 rgba(242,177,52,0)}50%{box-shadow:0 0 12px rgba(242,177,52,.6)}}
+
 /* ---------- v0.19 pixel icons (generated) ---------- */
 .pxi{display:inline-block;width:1.12em;height:1.12em;vertical-align:-0.16em;background-repeat:no-repeat;background-size:contain;image-rendering:pixelated;flex:none}
 .pxi-ic_admin{background-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABmElEQVR4nGNgoDJgJKRAS4znPzL/2qsvBPXgNez/72coGN0CdMCCLoCh4cc9Bob728DMWydOg2lWdq56VX6mBmwuZkQ37OrdHQw4wf1tDNouk8DMq3vywLS2yyQUQzFciBcoejFc3YMpzMrOVf/757dGog28tRysFgzUIuvhQQBy3e2P/8BeJ9rLs7MTUPj2NooMahamDLN7VoH5E3a8ANMwbzMSMgymAQYKPCQYDlz7wLB0XhrYUHsbRbB4YM1xsKFMcMOggYwNrG+xZDCQ48AfLgyQsAQbSAg0zjqPIQZLQugAbCDIqbDkAAtwZHDh0Q8wxgYOHrmPwofHMthQZQ9wogYnDUUvePggA1D41acZwg2asOMFGMNiGyXZgAyF55T728Cxie51dMNuIyUbUFrETDZYIgc5vGCGpZaEYc0pTFgDBqoQFq4gl8IwzGUgAEuLrOxc9TB9GEURzMswr4AKAeR8C5ODFQ63oepgWQ9r2QazEaQJlJCRASzcQAbA1MEMw2kgNhfDALqL0AFRpS9yGOEzDCQHAFeM34CldqWJAAAAAElFTkSuQmCC)}
@@ -1132,7 +1149,7 @@ body.ending-open{overflow:hidden}
     <div class="brand">
       <div class="mark" id="brandMark"><i class="pxi pxi-ic_car"></i></div>
       <div>
-        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.25</span></h1>
+        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.26</span></h1>
         <p id="ticker">幸存者电台：军方清城倒计时已经启动，别在外面磨蹭……</p>
       </div>
     </div>
@@ -1165,9 +1182,7 @@ body.ending-open{overflow:hidden}
       <div class="campaign-strip" id="campaignStrip">
         <div class="cs-left">
           <span class="cs-kicker">幸存者电台 · 03.7</span>
-          <b id="campaignDay">D-5</b>
           <span id="campaignBattery">军用电池 0 / 3</span>
-          <span id="campaignRuns">今日出车 0/3</span>
         </div>
         <button class="cs-btn" id="btnRadioStrip">打开频道</button>
       </div>
@@ -1414,7 +1429,7 @@ body.ending-open{overflow:hidden}
 
       <div class="hud-right">
         <canvas id="minimap" width="264" height="264"></canvas>
-        <div class="tip" id="mapTip">▸ 黄菱形 = 目标 · 冷光菱形 = 城市节点 · 绿圈 = 撤离点</div>
+        <div class="tip" id="mapTip">▸ 黄菱形 = 目标 · 冷光菱形 = 城市节点 · 绿圈 = 撤离点 · 黄圈 = 当前惊动半径</div>
       </div>
     </div>
 
@@ -1505,7 +1520,7 @@ body.ending-open{overflow:hidden}
         <div class="runbtns">
           <button class="btn sm hidden" id="btnEmergency"><i class="pxi pxi-ic_launch"></i> 紧急撤离 · 丢弃35%货舱</button>
           <button class="btn sm hidden" id="btnUseFuel"><i class="pxi pxi-ic_fuel"></i> 用油桶 [R]</button>
-          <button class="btn sm ghost" id="btnUpgrade"><i class="pxi pxi-ic_garage"></i> 局内改装</button>
+          <button class="btn sm ghost upgrade-cta" id="btnUpgrade"><i class="pxi pxi-ic_garage"></i> 局内改装 <span class="hk">Tab</span></button>
           <button class="btn sm ghost" id="btnPause"><i class="pxi pxi-ic_pause"></i> 暂停</button>
         </div>
         <div class="cargo-box">
@@ -1630,17 +1645,19 @@ body.ending-open{overflow:hidden}
     <div class="mc-badge">FIELD MANUAL</div>
     <h2>废土生存手册</h2>
     <div class="sub">这趟出门只有一个目标：完成无线电交代的事，然后活着回来。</div>
+    <div class="sub" style="color:#ffe3a3;margin-top:4px">提示：途中按 <b>Tab</b> 可当场改装：修装甲 / 升机枪 / 加装甲（打开后按 <b>1 / 2 / 3</b> 直接买）；下车按 <b>C</b> 蹲行几乎无声。</div>
     <div class="helpgrid" style="margin-bottom:12px">
       <div class="k"><span class="kbd">W A S D</span><span class="kbd">↑←↓→</span></div><div class="v">油门 / 刹车 / 转向（手机为左侧摇杆）</div>
       <div class="k"><span class="kbd">空格</span></div><div class="v">手刹漂移：甩尾、快速掉头，但会掉速</div>
       <div class="k"><span class="kbd">Shift</span></div><div class="v">驾驶：氮气（需液氮改装）／步行：奔跑（极吵）</div>
       <div class="k"><span class="kbd">C</span></div><div class="v">步行蹲伏：几乎无声，适合潜行搜刮</div>
+      <div class="k"><span class="kbd">噪音</span></div><div class="v">HUD 噪音条旁显示当前「惊动半径」；敌人头上有 <b style="color:#ffd27a">?</b>＝听见动静了（在惊动半径内），<b style="color:#ff4b4b">!</b>＝已锁定你。小地图上的黄圈＝惊动范围。蹲下(C)几乎无声 · 奔跑(Shift)很吵 · 开枪/引擎/搜刮都会加噪音。</div>
       <div class="k"><span class="kbd">F</span></div><div class="v">下车 / 上车 / 进入建筑 / 离开建筑 / 上下楼</div>
       <div class="k"><span class="kbd">鼠标左键</span></div><div class="v">车载武器或手枪开火（手机为右侧开火键，自动索敌）</div>
       <div class="k"><span class="kbd">E</span></div><div class="v">长按搜刮 / 目标交互；对锁着的门按 E 撬锁</div>
       <div class="k"><span class="kbd">R</span></div><div class="v">步行：换弹 / 驾驶：用油桶</div>
-      <div class="k"><span class="kbd">Tab</span></div><div class="v">快速改装：修装甲 / 升机枪 / 加装甲，买完立即回到驾驶（仅车内）</div>
-      <div class="k"><span class="kbd">Q</span></div><div class="v">在撤离圈内紧急撤离，丢弃 35% 货舱</div>
+      <div class="k"><span class="kbd">Tab</span></div><div class="v">快速改装：修装甲 / 升机枪 / 加装甲，买完立即回到驾驶（仅车内）；打开后按 <b>1 / 2 / 3</b> 直接买</div>
+      <div class="k"><span class="kbd">Q</span></div><div class="v">在撤离圈内紧急撤离：丢弃 35% 货舱（会先弹确认框列出要丢几件、值多少积分）</div>
       <div class="k"><span class="kbd">R</span></div><div class="v">消耗货舱里的汽油桶紧急补油</div>
       <div class="k"><span class="kbd">Esc</span></div><div class="v">暂停 / 紧急脱离</div>
     </div>
@@ -1993,20 +2010,26 @@ const GUN_MODS = {
   subsonic:   { name:'亚音速弹', icon:'ic_speed', price:150, scrap:6, desc:'伤害 -10%，枪声再降 25%' }
 };
 
-function gunStats(id) {
-  const base = SIDEARMS[id] || SIDEARMS.pistol;
-  const gm = (state && state.gunMods) || {};
+/* v0.26：可传入任意改装组合做「装上后会怎样」的数值预览（枪械改装界面用） */
+function gunStatsFor(sidearmId, gm) {
+  const base = SIDEARMS[sidearmId] || SIDEARMS.pistol;
+  gm = gm || {};
   const magMult = gm.extmag ? 1.5 : 1;
   const ammoType = gm.ammo || 'standard';
-  const noiseMult = (gm.suppressor ? 0.45 : 1) * (ammoType === 'subsonic' ? 0.75 : 1);
+  const noiseMult = (gm.suppressor ? 0.45 : 1) * (ammoType === 'subsonic' ? 0.75 : 1) * (ammoType === 'hp' ? 1.1 : 1);
   const dmgMult = ammoType === 'hp' ? 1.25 : ammoType === 'subsonic' ? 0.9 : 1;
   return {
     ...base,
     mag: Math.round(base.ammo * magMult),
     reserve: Math.round(base.reserve * magMult),
-    dmg: base.dmg * dmgMult,
-    noise: base.noise * noiseMult
+    dmg: Math.round(base.dmg * dmgMult * 10) / 10,
+    noise: Math.round(base.noise * noiseMult * 10) / 10,
+    /* 开枪时的惊动半径（与 foot.js 的 210 + noise*7 同一公式） */
+    hearR: Math.round(210 + base.noise * noiseMult * 7)
   };
+}
+function gunStats(id) {
+  return gunStatsFor(id, (state && state.gunMods) || {});
 }
 
 
@@ -2864,7 +2887,7 @@ const Sound = {
 
 
 /* ---------------- small helpers ---------------- */
-function askConfirm(title, text, onYes) {
+function askConfirm(title, text, onYes, onNo) {
   $('confirmTitle').textContent = title;
   $('confirmText').textContent = text;
   $('confirmModal').classList.remove('hidden');
@@ -2872,7 +2895,7 @@ function askConfirm(title, text, onYes) {
   const no = $('btnConfirmNo');
   const close = () => { $('confirmModal').classList.add('hidden'); yes.onclick = null; no.onclick = null; };
   yes.onclick = () => { close(); Sound.ui(); onYes && onYes(); };
-  no.onclick = () => { close(); Sound.ui(); };
+  no.onclick = () => { close(); Sound.ui(); onNo && onNo(); };
 }
 
 function shuffle(arr) {
@@ -5612,7 +5635,7 @@ function renderSidearms() {
     return `<div class="gun ${eq ? 'on' : ''}">
       <div class="gt">${pxi('ic_weapon')} ${w.name}</div>
       <div class="gd">${w.desc}</div>
-      <div class="gv">弹匣 ${gs.mag} + ${gs.reserve} · 伤害 ${Math.round(gs.dmg * 10) / 10}${w.pellets > 1 ? ` × ${w.pellets}` : ''} · 噪音 ${Math.round(gs.noise)}</div>
+      <div class="gv">弹匣 ${gs.mag} + ${gs.reserve} · 伤害 ${gs.dmg}${w.pellets > 1 ? ` × ${w.pellets}` : ''} · 射击间隔 ${w.cd}s · 噪音 ${gs.noise}（惊动 ≈${gs.hearR}m）</div>
       <div class="gp">${owned ? '已拥有' : `<b>${pxi('ic_credits')}${fmt(w.price)}</b> · ${pxi('ic_scrap')}${w.scrap}`}</div>
       ${action}
     </div>`;
@@ -5624,6 +5647,7 @@ function renderGunMods() {
   const el = $('gunMods');
   if (!el) return;
   const gm = state.gunMods;
+  const cur = gunStats(state.sidearm);
   const modBtn = (id) => {
     const m = GUN_MODS[id];
     const on = !!gm[id];
@@ -5634,20 +5658,44 @@ function renderGunMods() {
     const on = gm.ammo === id;
     return `<button class="gm ${on ? 'on' : ''} ${owned ? 'owned' : ''}" data-act="gunMod:${id}">${name}${on ? ' ' + pxi('ic_check') : owned ? '' : ` <b>${pxi('ic_credits')}${GUN_MODS[id].price}</b>`}</button>`;
   };
-  el.innerHTML = `<div class="gm-row"><span class="gl">枪械改装</span>${modBtn('suppressor')}${modBtn('extmag')}</div>
-    <div class="gm-row"><span class="gl">子弹类型</span>${ammoBtn('standard', '标准')}${ammoBtn('hp', '空尖弹')}${ammoBtn('subsonic', '亚音速')}</div>`;
+  /* v0.26：改装效果对照 —— 每一件装上/换上后具体改变哪些数值（含惊动半径） */
+  const off = (patch) => gunStatsFor(state.sidearm, { ...gm, ...patch });
+  const supOff = off({ suppressor: false }), supOn = off({ suppressor: true });
+  const magOff = off({ extmag: false }), magOn = off({ extmag: true });
+  const std = off({ ammo: 'standard' }), hp = off({ ammo: 'hp' }), ss = off({ ammo: 'subsonic' });
+  const li = (on, name, body, desc) => `<li class="${on ? 'on' : ''}"><span class="gmk">${on ? '已装' : '未装'}</span><b>${name}</b> ${body}<em>${desc}</em></li>`;
+  const lines = [
+    li(gm.suppressor, '消音器', `噪音 <b>${supOff.noise}→${supOn.noise}</b> · 惊动 <b>${supOff.hearR}m→${supOn.hearR}m</b>`, GUN_MODS.suppressor.desc),
+    li(gm.extmag, '扩容弹匣', `弹匣 <b>${magOff.mag}+${magOff.reserve}→${magOn.mag}+${magOn.reserve}</b>`, GUN_MODS.extmag.desc),
+    li(gm.ammo === 'hp', '空尖弹', `伤害 <b>${std.dmg}→${hp.dmg}</b> · 噪音 <b>${std.noise}→${hp.noise}</b>（惊动 ${std.hearR}→${hp.hearR}m）`, GUN_MODS.hp.desc),
+    li(gm.ammo === 'subsonic', '亚音速弹', `伤害 <b>${std.dmg}→${ss.dmg}</b> · 噪音 <b>${std.noise}→${ss.noise}</b>（惊动 ${std.hearR}→${ss.hearR}m）`, GUN_MODS.subsonic.desc)
+  ].join('');
+  el.innerHTML = `<div class="gm-stats" id="gmStats"><span class="gl">当前数值</span> <b>${cur.name}</b> · 弹匣 <b>${cur.mag}+${cur.reserve}</b> · 伤害 <b>${cur.dmg}${cur.pellets > 1 ? `×${cur.pellets}` : ''}</b> · 噪音 <b>${cur.noise}</b> · 惊动半径 <b>≈${cur.hearR}m</b></div>
+    <div class="gm-row"><span class="gl">枪械改装</span>${modBtn('suppressor')}${modBtn('extmag')}</div>
+    <div class="gm-row"><span class="gl">子弹类型</span>${ammoBtn('standard', '标准')}${ammoBtn('hp', '空尖弹')}${ammoBtn('subsonic', '亚音速')}</div>
+    <div class="gm-eff"><div class="gl">改装效果对照（装上 / 换上后会变成什么）</div><ul>${lines}</ul></div>`;
+}
+
+function gunDeltaText(before, after) {
+  const d = [];
+  if (before.mag !== after.mag || before.reserve !== after.reserve) d.push(`弹匣 ${before.mag}+${before.reserve}→${after.mag}+${after.reserve}`);
+  if (before.dmg !== after.dmg) d.push(`伤害 ${before.dmg}→${after.dmg}`);
+  if (before.noise !== after.noise || before.hearR !== after.hearR) d.push(`噪音 ${before.noise}→${after.noise}（惊动 ${before.hearR}→${after.hearR}m）`);
+  return d.join(' · ');
 }
 
 function buyGunMod(id) {
   const gm = state.gunMods;
   if (!gm) return;
+  const before = gunStats(state.sidearm);
   if (id === 'suppressor' || id === 'extmag') {
     if (gm[id]) {
       gm[id] = false;
+      const after = gunStats(state.sidearm);
       Sound.ui();
       saveGame(true);
       renderAll();
-      toast(`${GUN_MODS[id].name} 已拆下`, 'warn');
+      toast(`${GUN_MODS[id].name} 已拆下${gunDeltaText(before, after) ? '：' + gunDeltaText(before, after) : ''}`, 'warn');
       return;
     }
     const m = GUN_MODS[id];
@@ -5655,8 +5703,9 @@ function buyGunMod(id) {
     state.credits -= m.price;
     state.scrap -= m.scrap;
     gm[id] = true;
+    const after = gunStats(state.sidearm);
     Sound.upgrade();
-    toast(`${m.name} 已装上`, 'ok');
+    toast(`${m.name} 已装上：${gunDeltaText(before, after)}`, 'ok');
     saveGame(true);
     renderAll();
     return;
@@ -5671,9 +5720,11 @@ function buyGunMod(id) {
   }
   if (gm.ownedAmmo.includes(id)) {
     gm.ammo = id;
+    const after = gunStats(state.sidearm);
     Sound.ui();
     saveGame(true);
     renderAll();
+    toast(`已换用 ${GUN_MODS[id].name}：${gunDeltaText(before, after)}`, 'ok');
     return;
   }
   const m = GUN_MODS[id];
@@ -5682,8 +5733,9 @@ function buyGunMod(id) {
   state.scrap -= m.scrap;
   gm.ownedAmmo.push(id);
   gm.ammo = id;
+  const after = gunStats(state.sidearm);
   Sound.upgrade();
-  toast(`已换用 ${m.name}`, 'ok');
+  toast(`已换用 ${m.name}：${gunDeltaText(before, after)}`, 'ok');
   saveGame(true);
   renderAll();
 }
@@ -7534,9 +7586,18 @@ function updateEnemies(dt, onFoot) {
     const ang = Math.atan2(dy, dx);
 
     if (e.type === 'walker' || e.type === 'runner' || e.type === 'elite') {
-      if (!e.alerted && d < (e.type === 'runner' ? 430 * powerMul : aggroR)) {
-        e.alerted = true;
-        e.alertFlash = 0.8;
+      /* v0.26：两段式听觉反馈 —— 惊动半径内先「听见（?，朝声源慢摸）」，近距离/视线才「锁定（! 追击）」 */
+      if (!e.alerted) {
+        const full = (e.type === 'runner' ? 430 * powerMul : aggroR);
+        if (d < full * 0.58) {
+          e.alerted = true;
+          e.alertFlash = 0.8;
+          e.suspect = 0;
+        } else if (d < full) {
+          e.suspect = 1;
+        } else {
+          e.suspect = 0;
+        }
       }
       if (e.alerted && run.noise > 82) e.enraged = true;
       if (e.alerted) {
@@ -7550,6 +7611,7 @@ function updateEnemies(dt, onFoot) {
               e.alerted = false;
               e.losT = 0;
               e.alertFlash = 0;
+              e.suspect = 0;
               e.wander = rand(0, 6.28);
             }
           }
@@ -7559,6 +7621,12 @@ function updateEnemies(dt, onFoot) {
         e.angle = lerp(e.angle, ang, 1 - Math.pow(0.001, dt * 3));
         const chaseSp = e.type === 'runner' ? 212 : 205;
         const sp = chaseSp * (e.enraged ? 1.12 : 1) * (e.stagger > 0 ? 0.35 : 1);
+        e.vx = Math.cos(ang) * sp;
+        e.vy = Math.sin(ang) * sp;
+      } else if (e.suspect) {
+        /* 听见动静：朝声源慢慢靠（追击速度的 ~40%，给你脱身/蹲下的窗口） */
+        e.angle = lerp(e.angle, ang, 1 - Math.pow(0.001, dt * 2));
+        const sp = e.speed * 0.42;
         e.vx = Math.cos(ang) * sp;
         e.vy = Math.sin(ang) * sp;
       } else {
@@ -7957,9 +8025,11 @@ function updateHUD(dt) {
   bar.classList.toggle('warn', n >= 45 && n < 75);
   bar.classList.toggle('bad', n >= 75);
   const nt = $('hudNoiseText');
-  if (n < 45) { nt.textContent = '低'; nt.className = 'good'; }
-  else if (n < 75) { nt.textContent = '警戒'; nt.className = 'warn'; }
-  else { nt.textContent = '尸潮！'; nt.className = 'bad'; }
+  /* v0.26：噪音条直接标出「惊动半径」——敌人进这个圈就会朝你来 */
+  const hearR = Math.round(noiseHearRadius());
+  if (n < 45) { nt.textContent = `低 · 惊动 ${hearR}m`; nt.className = 'good'; }
+  else if (n < 75) { nt.textContent = `警戒 · 惊动 ${hearR}m`; nt.className = 'warn'; }
+  else { nt.textContent = `尸潮！ · 惊动 ${hearR}m`; nt.className = 'bad'; }
 
   const hasFuelCan = state.cargo.includes('fuel');
   $('btnUseFuel').classList.toggle('hidden', !hasFuelCan || state.fuel >= st.maxFuel);
@@ -8364,6 +8434,15 @@ function useFuelCan() {
   updateHUD(1);
 }
 
+/* v0.26：噪音 → 惊动半径（敌人离你小于这个距离就会朝你过来；与 run.js / foot.js 的判定公式一致） */
+function noiseHearRadius() {
+  if (typeof run !== 'undefined' && run) {
+    if (run.mode === 'foot' && run.player) return 110 + (run.player.noise || 0) * 2.4;
+    return 250 + (run.noise || 0) * 1.5;
+  }
+  return 250;
+}
+
 function emergencyExtract() {
   if (!run || !run.active) return;
   if (!run.inExtract) { toast('必须在撤离圈内才能紧急撤离', 'warn'); return; }
@@ -8371,6 +8450,34 @@ function emergencyExtract() {
     toast('撤离点还没激活 —— 先完成这趟的目标', 'warn');
     return;
   }
+  /* v0.26：紧急撤离前先把代价算清楚 —— 要丢几件、值多少积分、带回多少 */
+  if (run.paused && !$('confirmModal').classList.contains('hidden')) return;
+  const n = state.cargo.length;
+  const sorted = state.cargo.slice().sort((a, b) => ITEMS[b].value - ITEMS[a].value);
+  const keep = Math.round(n * 0.65);
+  const keepList = sorted.slice(0, keep);
+  const dropList = sorted.slice(keep);
+  const sum = (arr) => arr.reduce((s, id) => s + ITEMS[id].value, 0);
+  const tip = n === 0
+    ? '货舱现在是空的：紧急撤离没有货物损失，只结算这趟任务。确定撤离吗？'
+    : `货舱 ${n} 件 · 估值 ${fmt(sum(sorted))} 积分。紧急撤离会把「最不值钱的」约 35% 丢掉：约 ${dropList.length} 件 · 估值 ${fmt(sum(dropList))} 积分；带回 ${keep} 件 · 估值 ${fmt(sum(keepList))} 积分。确定吗？`;
+  const resume = () => {
+    if (run && run.active && !run.finished && run.paused) {
+      run.paused = false;
+      lastT = performance.now();
+      rafId = requestAnimationFrame(loop);
+    }
+  };
+  /* 弹确认框时把游戏暂停，敌人不会趁机咬你 */
+  run.paused = true;
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = 0;
+  Sound.engine && Sound.engine(0, false);
+  askConfirm('紧急撤离（丢弃 35% 货舱）', tip, () => { resume(); doEmergencyExtract(); }, resume);
+}
+
+function doEmergencyExtract() {
+  if (!run || !run.active) return;
   // drop 35% of cargo, keep the rest
   const before = state.cargo.length;
   state.cargo.sort((a, b) => ITEMS[b].value - ITEMS[a].value);
@@ -11478,9 +11585,16 @@ function updateInteriorZombies(dt) {
     if (!z.alerted) {
       /* v0.18 W4：power 通电 → 室内丧尸发现距离 ×interiorDetectMult（演练场回基线） */
       const detectMul = (typeof World !== 'undefined' && World.has('power')) ? (+World.effect('power', 'interiorDetectMult') || 1) : 1;
-      if (d < (110 + p.noise * 2.4) * detectMul || (p.noise > 45 && d < 330 * detectMul)) {
+      /* v0.26：两段式听觉 —— 听见（?，慢摸）→ 太近/看见才锁定（!，追击） */
+      const full = Math.max((110 + p.noise * 2.4) * detectMul, p.noise > 45 ? 330 * detectMul : 0);
+      if (d < full * 0.58) {
         z.alerted = true;
         z.alertFlash = 0.8;
+        z.suspect = 0;
+      } else if (d < full) {
+        z.suspect = 1;
+      } else {
+        z.suspect = 0;
       }
     }
     if (z.alerted && run.noise > 82) z.enraged = true;
@@ -11515,6 +11629,12 @@ function updateInteriorZombies(dt) {
       const sp = 204 * (z.enraged ? 1.12 : 1) * (z.stagger > 0 ? 0.35 : 1);
       z.x += Math.cos(moveAng) * sp * dt;
       z.y += Math.sin(moveAng) * sp * dt;
+    } else if (z.suspect) {
+      /* v0.26：听见动静 —— 朝你慢慢摸过来（~40% 速度，蹲下/走开能甩掉） */
+      z.angle = lerp(z.angle, ang, 1 - Math.pow(0.001, dt * 2));
+      const sp = 86 * (z.stagger > 0 ? 0.35 : 1);
+      z.x += Math.cos(ang) * sp * dt;
+      z.y += Math.sin(ang) * sp * dt;
     } else {
       z.wander += dt * 0.6;
       z.x += Math.cos(z.wander) * 8 * dt;
@@ -12294,7 +12414,7 @@ function renderInteriorWorld() {
   }
 
   // zombies
-  for (const e of it.zombies) drawZombie(e);
+  for (const e of it.zombies) { drawZombie(e); if (typeof drawAwareness === 'function') drawAwareness(e, run.player || run.car, 0); }
   // player
   drawPlayerEntity(run.player);
   if (run.pounce) drawPounceEntity();
@@ -13648,12 +13768,37 @@ function drawVessel(kind, color) {
 }
 
 function drawEnemies(left, right, top, bottom) {
+  const ap = (run.mode === 'foot' && run.player) ? run.player : run.car;
+  const hearR = (typeof noiseHearRadius === 'function') ? noiseHearRadius() : 250;
   for (const e of run.enemies) {
     if (e.x < left || e.x > right || e.y < top || e.y > bottom) continue;
     if (e.type === 'raider') drawRaider(e);
     else if (e.type === 'turret') drawTurret(e);
     else drawZombie(e);
+    /* v0.26：感知反馈 —— 黄「?」= 听见了（在你当前惊动半径内但还没锁定）；红「!」= 已盯上你 */
+    if (e.type !== 'turret' && run.pounce && run.pounce.enemy === e) continue;
+    if (e.type !== 'turret') drawAwareness(e, ap, hearR);
   }
+}
+
+function drawAwareness(e, ap, hearR) {
+  const z = (run.cam && run.cam.zoom) || 1;
+  const k = 1 / z;
+  const alerted = !!e.alerted;
+  /* v0.26：只画两段式听觉状态 —— e.suspect（听见，慢摸）→ 「?」；e.alerted（锁定，追击）→ 「!」 */
+  if (!alerted && !e.suspect) return;
+  const bob = Math.sin(run.time * 7 + (e.x + e.y) * 0.02) * 1.5 * k;
+  const yy = e.y - (e.type === 'elite' ? 46 : e.type === 'raider' ? 38 : 26) * k + bob;
+  const col = alerted ? '#ff4b4b' : '#ffd27a';
+  ctx.save();
+  ctx.beginPath(); ctx.arc(e.x, yy, 8 * k, 0, 6.283);
+  ctx.fillStyle = 'rgba(10,8,6,.82)'; ctx.fill();
+  ctx.lineWidth = 1.5 * k; ctx.strokeStyle = col; ctx.stroke();
+  ctx.fillStyle = col;
+  ctx.font = `800 ${11 * k}px "Microsoft YaHei", sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(alerted ? '!' : '?', e.x, yy + 0.5 * k);
+  ctx.restore();
 }
 
 function zombieSpriteName(e) {
@@ -14606,12 +14751,14 @@ function renderMinimap() {
     mctx.fillRect(run.car.x * S - 3, run.car.y * S - 3, 6, 6);
   }
 
-  // noise radius
-  mctx.strokeStyle = `rgba(242,177,52,${0.10 + run.noise / 400})`;
+  // noise radius（v0.26：黄圈 = 真实「惊动半径」，与敌人听觉判定同公式）
+  mctx.strokeStyle = `rgba(242,177,52,${0.12 + run.noise / 400})`;
   mctx.lineWidth = 2;
+  mctx.setLineDash && mctx.setLineDash([4, 3]);
   mctx.beginPath();
-  mctx.arc(ap.x * S, ap.y * S, (140 + run.noise * 3) * S, 0, 6.283);
+  mctx.arc(ap.x * S, ap.y * S, ((typeof noiseHearRadius === 'function' ? noiseHearRadius() : 250)) * S, 0, 6.283);
   mctx.stroke();
+  mctx.setLineDash && mctx.setLineDash([]);
 }
 
 function drawSurvivalOverlay() {
