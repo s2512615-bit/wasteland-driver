@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0908">
-<title>废土车手 v0.21</title>
+<title>废土车手 v0.22</title>
 <style>/* ============================================================
    废土车手：市区搜刮 — v0.3 UI
    Self-contained stylesheet. No external fonts / CDN.
@@ -1060,7 +1060,7 @@ body.ending-open{overflow:hidden}
     <div class="brand">
       <div class="mark" id="brandMark"><i class="pxi pxi-ic_car"></i></div>
       <div>
-        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.21</span></h1>
+        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.22</span></h1>
         <p id="ticker">幸存者电台：军方清城倒计时已经启动，别在外面磨蹭……</p>
       </div>
     </div>
@@ -1546,7 +1546,7 @@ body.ending-open{overflow:hidden}
       <div class="k"><span class="kbd">W A S D</span><span class="kbd">↑←↓→</span></div><div class="v">油门 / 刹车 / 转向（手机为左侧摇杆）</div>
       <div class="k"><span class="kbd">空格</span></div><div class="v">手刹漂移：甩尾、快速掉头，但会掉速</div>
       <div class="k"><span class="kbd">Shift</span></div><div class="v">驾驶：氮气（需液氮改装）／步行：奔跑（极吵）</div>
-      <div class="k"><span class="kbd">Ctrl / C</span></div><div class="v">步行蹲伏：几乎无声，适合潜行搜刮</div>
+      <div class="k"><span class="kbd">C</span></div><div class="v">步行蹲伏：几乎无声，适合潜行搜刮（Ctrl 也能蹲，但别按 Ctrl+W——浏览器会当关标签页）</div>
       <div class="k"><span class="kbd">F</span></div><div class="v">下车 / 上车 / 进入建筑 / 离开建筑 / 上下楼</div>
       <div class="k"><span class="kbd">鼠标左键</span></div><div class="v">车载武器或手枪开火（手机为右侧开火键，自动索敌）</div>
       <div class="k"><span class="kbd">E</span></div><div class="v">长按搜刮 / 目标交互；对锁着的门按 E 撬锁</div>
@@ -7719,7 +7719,7 @@ const TUT_STEPS = [
   '开车到二层小楼门口',
   '按 F 下车',
   '走到门口按 F 进屋',
-  '蹲伏（Ctrl）靠近箱子，按住 E 搜刮',
+  '蹲伏（C）靠近箱子，按住 E 搜刮',
   '开一枪或踩碎玻璃，把丧尸引过来',
   '跑出楼，靠近车按 F 上车',
   '把车开进院子大门绿圈撤离'
@@ -8242,6 +8242,15 @@ function emergencyExtract() {
 /* ---------------- input ---------------- */
 window.addEventListener('keydown', (e) => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab', 'F8', 'F9'].includes(e.code)) e.preventDefault();
+  /* v0.22：浏览器保留快捷键（Ctrl+W 关标签 / Ctrl+R 刷新 / Ctrl+T 新标签 / Ctrl+N 新窗口）——
+     尽力拦截，并在 Ctrl+W 时提示「蹲下请按 C」（Chrome 可能不给拦，这时靠 beforeunload 兜底） */
+  if (e.ctrlKey && !e.altKey && !e.metaKey) {
+    if (e.code === 'KeyW' || e.code === 'KeyR' || e.code === 'KeyT' || e.code === 'KeyN') {
+      e.preventDefault();
+      if (e.code === 'KeyW') { try { toast('蹲下请按 C（Ctrl+W 是浏览器「关闭标签页」快捷键）', 'warn'); } catch (err) {} }
+      return;
+    }
+  }
   if (e.code === 'F8') {
     const el = $('audioDebug');
     if (el) el.classList.toggle('hidden');
@@ -9226,7 +9235,7 @@ const TUT2_SHORT = [
   '开到小楼门口',
   '按 F 下车',
   '走到门口按 F 进屋',
-  'Ctrl 蹲下 + 按住 E 搜刮',
+  'C 蹲下 + 按住 E 搜刮',
   '鼠标左键开枪（子弹有限）',
   '被扑倒：快速点击 / 连打空格',
   '按 B 用绷带止血',
@@ -9237,7 +9246,7 @@ const TUT2_TITLE = [
   '用 WASD 把车开到箭头指着的小楼门口',
   '停稳了，按 F 下车',
   '走到小楼门口，按 F 进屋',
-  '按住 E 搜刮物资（Ctrl 蹲下更安静）',
+  '按住 E 搜刮物资（C 蹲下更安静）',
   '按鼠标左键开一枪 —— 注意子弹数字！',
   '被扑倒了！快速点击 / 连打空格 甩开它！',
   '流血了！按 B 用绷带止血',
@@ -9246,7 +9255,7 @@ const TUT2_TITLE = [
 ];
 const TUT2_TEXT = [
   '你是搜刮者：进楼找物资 → 回车上 → 开进绿圈撤离。左下角三条命：装甲 / 燃油 / 弹药；小地图上的黄菱形 = 目标。',
-  '车停稳后按 F 下车。下车后 Shift 跑、Ctrl 蹲；车不会丢。',
+  '车停稳后按 F 下车。下车后 Shift 跑、C 蹲（别用 Ctrl——Ctrl+W 会被浏览器当成关标签页）；车不会丢。',
   '门口在小楼南侧，靠近按 F 进屋。屋里可能有丧尸 —— 蹲着走安静得多。',
   '搜到的东西结算时换积分；背包只有 3 格，满了要取舍（按 1/2/3 丢东西）。',
   '手枪只有 6+6 发，车载机枪 150 发 —— 打一发少一发！打光就射不出来了：回大厅『库存 → 补满油弹』补满，局内按 Tab 也能买「弹药补给」。',
@@ -9879,7 +9888,7 @@ function exitCar() {
   $('interiorTag').classList.add('hidden');
   $('minimap').style.display = '';
   Sound.ui();
-  toast('下车：Shift 跑 · Ctrl 蹲 · F 上车 · 门口按 F 进入', 'warn');
+  toast('下车：Shift 跑 · C 蹲 · F 上车 · 门口按 F 进入', 'warn');
 }
 
 function transferPack() {
@@ -10115,7 +10124,7 @@ function enterInterior(door) {
   clearTimeout(showMissionIntro._t);
   Sound.ui();
   if (Math.random() < 0.18 && !run.training) maybeScavengeEvent();
-  toast('进屋了。蹲下（Ctrl）压脚步；锁着的门按 E 撬锁。', 'warn');
+  toast('进屋了。蹲下（C）压脚步；锁着的门按 E 撬锁。', 'warn');
 }
 
 function exitInterior() {
@@ -14065,7 +14074,18 @@ function initGame() {
   if (!loaded) saveGame(true);
 }
 
-window.addEventListener('beforeunload', () => { try { saveGame(true); } catch (e) {} });
+window.addEventListener('beforeunload', (e) => {
+  try { saveGame(true); } catch (err) {}
+  /* v0.22：局内误触浏览器快捷键（Ctrl+W 关标签 / 刷新 / 后退）→ 让浏览器先弹「确定离开？」确认框，避免一把直接闪退 */
+  try {
+    const testing = (typeof localStorage !== 'undefined') && localStorage.getItem('wd_skip_tour') === '1';
+    if (!testing && typeof run !== 'undefined' && run && run.active && !run.finished) {
+      e.preventDefault();
+      e.returnValue = '正在局内：离开会丢掉这趟进度（基地状态已自动存档）';
+      return e.returnValue;
+    }
+  } catch (err) {}
+});
 
 /* test / debug hooks — harmless for players */
 window.__WD = {
