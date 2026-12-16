@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0908">
-<title>废土车手 v0.33</title>
+<title>废土车手 v0.34</title>
 <style>/* ============================================================
    废土车手：市区搜刮 — v0.3 UI
    Self-contained stylesheet. No external fonts / CDN.
@@ -1206,7 +1206,7 @@ body.hud-combat #objectiveCard{opacity:.5}
     <div class="brand">
       <div class="mark" id="brandMark"><i class="pxi pxi-ic_car"></i></div>
       <div>
-        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.33</span></h1>
+        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.34</span></h1>
         <p id="ticker">幸存者电台：军方清城倒计时已经启动，别在外面磨蹭……</p>
       </div>
     </div>
@@ -2646,6 +2646,44 @@ const Sound = {
       this.tone(240, 0.06, 'square', 0.05, 170);
     } catch (e) {}
   },
+  /* v0.34：让老周「真的说话」—— 用浏览器自带的离线中文语音（speechSynthesis，zh-CN）把台词读出来：
+     压低音高、放慢语速，像无线电那头的中年人。没有中文语音 / 被浏览器禁用时返回 false，让调用方回退到合成电台声。 */
+  radioSpeak(text, dur) {
+    if (!this.enabled) return false;
+    try {
+      const synth = window.speechSynthesis;
+      const Utter = window.SpeechSynthesisUtterance;
+      if (!synth || !Utter || typeof synth.speak !== 'function') return false;
+      const voices = (typeof synth.getVoices === 'function' && synth.getVoices()) || [];
+      if (!voices.length) return false;
+      const zh = voices.find(v => /^zh([-_]|$)/i.test(v.lang || '') && /CN|Hans|国语|普通话|中文/i.test((v.lang || '') + ' ' + (v.name || '')))
+        || voices.find(v => /^zh([-_]|$)/i.test(v.lang || ''));
+      if (!zh) return false;
+      this._radioUtter = new Utter(String(text || ''));
+      const u = this._radioUtter;
+      u.lang = zh.lang || 'zh-CN';
+      try { u.voice = zh; } catch (e2) {}
+      u.rate = 0.92;     /* 慢一点 */
+      u.pitch = 0.7;     /* 压低：老周的中年男声 */
+      u.volume = 1.0;
+      try { synth.cancel(); } catch (e3) {}
+      synth.speak(u);
+      this._radioSpoke = { text: String(text || ''), dur: +dur || 0 };
+      return true;
+    } catch (e) { return false; }
+  },
+  radioSpeakStop() {
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  },
+  /* 只查有没有可用的中文语音（不发声），给「预计时长 / 是否显示 TTS 提示」用 */
+  radioSpeakAvailable() {
+    try {
+      const synth = window.speechSynthesis;
+      if (!synth || !window.SpeechSynthesisUtterance || typeof synth.speak !== 'function') return false;
+      const voices = (typeof synth.getVoices === 'function' && synth.getVoices()) || [];
+      return voices.some(v => /^zh([-_]|$)/i.test(v.lang || ''));
+    } catch (e) { return false; }
+  },
   /* 无线电里的「有人说话」：锯齿波（基频 95–165Hz）过两个共振峰带通（约 480–900Hz + 其 1.9–2.5 倍）的音节串；
      听不清字但听得出口型与停顿。时长按字数估：约 0.14s/字，夹 0.4–4.6s */
   radioVoice(dur, seed) {
@@ -2670,7 +2708,7 @@ const Sound = {
         const g1 = this.ctx.createGain(); g1.gain.value = 1.0;
         const g2 = this.ctx.createGain(); g2.gain.value = 0.55;
         const g = this.ctx.createGain();
-        const peak = 0.22 + rnd() * 0.08;
+        const peak = 0.30 + rnd() * 0.10;
         g.gain.setValueAtTime(0.0001, t);
         g.gain.exponentialRampToValueAtTime(peak, t + 0.014);
         g.gain.exponentialRampToValueAtTime(0.0001, t + syl);
@@ -2678,8 +2716,8 @@ const Sound = {
         o.start(t); o.stop(t + syl + 0.03);
         t += syl + gap; i++;
       }
-      /* 话音下面垫一点电台底噪（比纯电流声轻） */
-      this.radioStatic(Math.min(1.5, total + 0.15), 0.05);
+      /* 话音下面垫一点点电台底噪（比纯电流声轻得多，免得把话音盖成「只有滋滋声」） */
+      this.radioStatic(Math.min(1.5, total + 0.15), 0.024);
     } catch (e) {}
   },
   tone(freq, dur, type, vol, slide) {
@@ -10889,6 +10927,14 @@ function narrativePlayLine(id) {
   el.classList.remove('hidden', 'silent');
   if (kicker) kicker.textContent = `幸存者电台 · 03.7 · ${line.who || '老周'}`;
   if (wave) wave.classList.remove('off');
+  const restoreBgm = () => {
+    try {
+      if (typeof Sound !== 'undefined' && Sound.setBgmVolume && narrativePlayLine._bgm !== undefined) {
+        Sound.setBgmVolume(narrativePlayLine._bgm);
+        narrativePlayLine._bgm = undefined;
+      }
+    } catch (e) {}
+  };
   const reveal = () => {
     el.classList.remove('silent');
     if (wave) wave.classList.remove('off');
@@ -10897,37 +10943,43 @@ function narrativePlayLine(id) {
       textEl.classList.remove('in'); void textEl.offsetWidth; textEl.classList.add('in');
     }
     narrativeLogLine(id);
-    /* v0.31：开口 —— 开麦咔哒 + 无线电「有人说话」的含混话音（0.14s/字） */
+    /* v0.34：开口 —— 开麦咔哒 + 优先用系统中文语音把台词「读出来」；没有中文语音才回退到合成电台话音 */
     try {
       if (typeof Sound !== 'undefined') {
         if (!Sound.ready && Sound.init) Sound.init();
         if (Sound.radioSquelch) Sound.radioSquelch();
-        if (Sound.radioVoice) Sound.radioVoice((line.text || '').length * 0.14, (line.text || '').length + 11);
+        let spoke = false;
+        try { spoke = (typeof Sound.radioSpeak === 'function') && Sound.radioSpeak(line.text, (line.text || '').length * 0.14); } catch (e2) { spoke = false; }
+        narrativePlayLine._spoke = spoke;
+        if (spoke) {
+          const u = Sound._radioUtter;
+          if (u) u.onend = () => { restoreBgm(); };
+        } else if (Sound.radioVoice) {
+          Sound.radioVoice((line.text || '').length * 0.14, (line.text || '').length + 11);
+        }
       }
     } catch (e) {}
   };
   /* v0.31：电台音效 —— 开麦咔哒；有 silence 的句子先播「只有电流声」2 秒，再开口
-     v0.33：台词期间把 BGM 压低一点（duck），电台声音才听得清；结束后恢复 */
+     v0.33：台词期间把 BGM 压低一点（duck），电台声音才听得清；结束后恢复
+     v0.34：若走系统语音（TTS），按更慢的语速估时长，并在 onend 时提前恢复 BGM */
   try {
     if (typeof Sound !== 'undefined') {
       if (!Sound.ready && Sound.init) Sound.init();
       if (Sound.radioSquelch) Sound.radioSquelch();
       if (Sound.setBgmVolume && typeof Sound.bgmVolume === 'number') {
         if (narrativePlayLine._bgm === undefined) narrativePlayLine._bgm = Sound.bgmVolume;
-        Sound.setBgmVolume(Math.max(0.08, narrativePlayLine._bgm * 0.35));
+        Sound.setBgmVolume(Math.max(0.06, narrativePlayLine._bgm * 0.3));
       }
     }
   } catch (e) {}
-  const totalMs = Math.max(300, Math.round(((+line.silence || 0) + (line.text || '').length * 0.14 + 0.5) * 1000));
+  const chars = (line.text || '').length;
+  let ttsOk = false;
+  try { ttsOk = (typeof Sound !== 'undefined' && typeof Sound.radioSpeakAvailable === 'function') ? Sound.radioSpeakAvailable() : false; } catch (e) {}
+  const speakEst = chars * (ttsOk ? 0.26 : 0.14);
+  const totalMs = Math.max(400, Math.round(((+line.silence || 0) + Math.max(speakEst, chars * 0.14) + 0.7) * 1000));
   clearTimeout(narrativePlayLine._restore);
-  narrativePlayLine._restore = setTimeout(() => {
-    try {
-      if (typeof Sound !== 'undefined' && Sound.setBgmVolume && narrativePlayLine._bgm !== undefined) {
-        Sound.setBgmVolume(narrativePlayLine._bgm);
-        narrativePlayLine._bgm = undefined;
-      }
-    } catch (e) {}
-  }, totalMs);
+  narrativePlayLine._restore = setTimeout(restoreBgm, totalMs);
   if (line.silence) {
     /* 「只有电流声」：先静音 2 秒（波形打平、无台词），再开口 */
     el.classList.add('silent');

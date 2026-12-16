@@ -1,10 +1,18 @@
-# 废土车手 v0.33
+# 废土车手 v0.34
 
 单文件、离线可玩的 2D 俯视角废土驾驶搜刮游戏（HTML5 Canvas）+ 15 秒内嵌开场 CG + 像素美术（153 张精灵，含废土大地图）+ 自制 / CC0 配乐。
 
-**当前版本：** https://s2512615-bit.github.io/wasteland-driver/v0.33/
+**当前版本：** https://s2512615-bit.github.io/wasteland-driver/v0.34/
 **最新版（根地址）：** https://s2512615-bit.github.io/wasteland-driver/
 **历史版本：** /v0.22/（蹲下改 C）· /v0.21/（扑倒反击 + 新手教程）· /v0.20/（调色 + 场景像素化）· /v0.19/（美术 / 配乐重做）· /v0.18/（世界会记住）· /v0.17/（坚守 20 秒）· /v0.16/（生存性）· /v0.15/（D-5 调优）· /v0.14/（三结局）· /v0.13/（15 秒开场 CG）· /v0.12/ · /v0.11/ · /v0.10/ · /v0.9/ · /v0.8/ · /v0.7/ · /v0.6/ · /v0.5.1/ · /v0.5/ · /v0.4/ · /v0.3/
+
+## v0.34
+
+- **老周真的「说话」了**：用浏览器自带离线中文语音（`speechSynthesis`，zh-CN 优先）把台词读出来 —— `Sound.radioSpeak()`：pitch 0.7（压低）、rate 0.92（放慢）、volume 1，开麦咔哒 → 台词 → 播完恢复 BGM（期间 BGM 压到 30%）；gotList 仍先 2 秒只有电流声再开口
+- **回退更可靠**：无中文语音 / `speak` 抛错 → 自动回退合成电台话音（峰值 0.30–0.40、底噪压到 0.024；实测 RMS 0.015 vs 底噪 0.0048），不再被「滋滋声」盖住；设置→音效关闭时两者都静默
+- 测试：新增 `v034.mjs` 6/6（mock zh-CN 语音：intro 由 TTS 读出原文 lang=zh-CN/pitch=0.7/rate=0.92 且不叠合成话音；gotList 前 2 秒无 TTS、2 秒后读出；无语音回退 radioVoice；回退话音 RMS 实测；speak 抛错回退）
+- 回归：v031 11/11、v033 6/6、narrative 13/13、tutorial021 29/29、v024 19/19；0 console 报错
+- 说明文档：**[v0.34 说明](https://raw.githubusercontent.com/s2512615-bit/wasteland-driver/main/v0.34/NOTES.md)**
 
 ## v0.33
 
