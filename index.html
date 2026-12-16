@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0908">
-<title>废土车手 v0.31</title>
+<title>废土车手 v0.32</title>
 <style>/* ============================================================
    废土车手：市区搜刮 — v0.3 UI
    Self-contained stylesheet. No external fonts / CDN.
@@ -1134,6 +1134,9 @@ body.hud-combat #objectiveCard{opacity:.5}
   .hall-side{margin-top:0}
 }
 
+/* ---------- v0.32：修复「跳过教程」确认框被导览层盖住（#tourLayer z=120 > .modal z=50）---------- */
+#confirmModal{z-index:160}
+
 /* ---------- v0.19 pixel icons (generated) ---------- */
 .pxi{display:inline-block;width:1.12em;height:1.12em;vertical-align:-0.16em;background-repeat:no-repeat;background-size:contain;image-rendering:pixelated;flex:none}
 .pxi-ic_admin{background-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABmElEQVR4nGNgoDJgJKRAS4znPzL/2qsvBPXgNez/72coGN0CdMCCLoCh4cc9Bob728DMWydOg2lWdq56VX6mBmwuZkQ37OrdHQw4wf1tDNouk8DMq3vywLS2yyQUQzFciBcoejFc3YMpzMrOVf/757dGog28tRysFgzUIuvhQQBy3e2P/8BeJ9rLs7MTUPj2NooMahamDLN7VoH5E3a8ANMwbzMSMgymAQYKPCQYDlz7wLB0XhrYUHsbRbB4YM1xsKFMcMOggYwNrG+xZDCQ48AfLgyQsAQbSAg0zjqPIQZLQugAbCDIqbDkAAtwZHDh0Q8wxgYOHrmPwofHMthQZQ9wogYnDUUvePggA1D41acZwg2asOMFGMNiGyXZgAyF55T728Cxie51dMNuIyUbUFrETDZYIgc5vGCGpZaEYc0pTFgDBqoQFq4gl8IwzGUgAEuLrOxc9TB9GEURzMswr4AKAeR8C5ODFQ63oepgWQ9r2QazEaQJlJCRASzcQAbA1MEMw2kgNhfDALqL0AFRpS9yGOEzDCQHAFeM34CldqWJAAAAAElFTkSuQmCC)}
@@ -1203,7 +1206,7 @@ body.hud-combat #objectiveCard{opacity:.5}
     <div class="brand">
       <div class="mark" id="brandMark"><i class="pxi pxi-ic_car"></i></div>
       <div>
-        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.31</span></h1>
+        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.32</span></h1>
         <p id="ticker">幸存者电台：军方清城倒计时已经启动，别在外面磨蹭……</p>
       </div>
     </div>
