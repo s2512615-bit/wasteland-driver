@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0908">
-<title>废土车手 v0.30</title>
+<title>废土车手 v0.31</title>
 <style>/* ============================================================
    废土车手：市区搜刮 — v0.3 UI
    Self-contained stylesheet. No external fonts / CDN.
@@ -1121,6 +1121,19 @@ body.hud-combat #objectiveCard{opacity:.5}
 .cargo-row.quest{background:linear-gradient(90deg,rgba(242,177,52,.10),rgba(0,0,0,0))}
 .cargo-row.quest .vl{color:#f2b134;font-weight:700;white-space:nowrap}
 
+/* ---------- v0.31：大厅布局修复 —— 内容过高时改为容器内滚动，不再向上溢出压住顶栏 ---------- */
+.hall-main{padding-top:10px}
+.hall-side,.hall-zones{max-height:100%;overflow-y:auto;overflow-x:hidden;padding-right:4px;scrollbar-width:thin}
+.hall-side::-webkit-scrollbar,.hall-zones::-webkit-scrollbar{width:6px}
+.hall-side::-webkit-scrollbar-thumb,.hall-zones::-webkit-scrollbar-thumb{background:rgba(242,177,52,.35);border-radius:3px}
+@media (max-width:860px){
+  /* 手机/窄窗：整列从顶部排 + 整页滚动（原来 justify-content:flex-end 会让超高内容向上溢出、钻到顶栏后面） */
+  .hall-main{justify-content:flex-start;align-items:stretch;overflow-y:auto;padding-top:8px}
+  .hall-side,.hall-zones{max-height:none;overflow:visible;padding-right:0}
+  .hall-zones{margin-top:auto}
+  .hall-side{margin-top:0}
+}
+
 /* ---------- v0.19 pixel icons (generated) ---------- */
 .pxi{display:inline-block;width:1.12em;height:1.12em;vertical-align:-0.16em;background-repeat:no-repeat;background-size:contain;image-rendering:pixelated;flex:none}
 .pxi-ic_admin{background-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABmElEQVR4nGNgoDJgJKRAS4znPzL/2qsvBPXgNez/72coGN0CdMCCLoCh4cc9Bob728DMWydOg2lWdq56VX6mBmwuZkQ37OrdHQw4wf1tDNouk8DMq3vywLS2yyQUQzFciBcoejFc3YMpzMrOVf/757dGog28tRysFgzUIuvhQQBy3e2P/8BeJ9rLs7MTUPj2NooMahamDLN7VoH5E3a8ANMwbzMSMgymAQYKPCQYDlz7wLB0XhrYUHsbRbB4YM1xsKFMcMOggYwNrG+xZDCQ48AfLgyQsAQbSAg0zjqPIQZLQugAbCDIqbDkAAtwZHDh0Q8wxgYOHrmPwofHMthQZQ9wogYnDUUvePggA1D41acZwg2asOMFGMNiGyXZgAyF55T728Cxie51dMNuIyUbUFrETDZYIgc5vGCGpZaEYc0pTFgDBqoQFq4gl8IwzGUgAEuLrOxc9TB9GEURzMswr4AKAeR8C5ODFQ63oepgWQ9r2QazEaQJlJCRASzcQAbA1MEMw2kgNhfDALqL0AFRpS9yGOEzDCQHAFeM34CldqWJAAAAAElFTkSuQmCC)}
@@ -1190,7 +1203,7 @@ body.hud-combat #objectiveCard{opacity:.5}
     <div class="brand">
       <div class="mark" id="brandMark"><i class="pxi pxi-ic_car"></i></div>
       <div>
-        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.30</span></h1>
+        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.31</span></h1>
         <p id="ticker">幸存者电台：军方清城倒计时已经启动，别在外面磨蹭……</p>
       </div>
     </div>
@@ -2596,6 +2609,66 @@ const Sound = {
     } catch (e) {}
   },
   burst(dur, vol, cutoff, pan) { this.noise(dur, vol, cutoff, pan); },
+  /* v0.31：电台音效 —— 电流声 / 开麦咔哒 / 无线电里「有人说话」的含混话音（纯合成，不依赖外部音频） */
+  radioStatic(dur) {
+    if (!this.ready || !this.enabled || !this.noiseBuf) return;
+    try {
+      const t = this.ctx.currentTime;
+      const d = Math.max(0.15, +dur || 2);
+      const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf; src.loop = true;
+      const hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900;
+      const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 0.55;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.05, t + 0.06);
+      g.gain.setValueAtTime(0.05, Math.max(t + 0.08, t + d - 0.12));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.04);
+      /* 轻微载波起伏：让「空信号」有活气，而不是一条死噪声 */
+      try {
+        const lfo = this.ctx.createOscillator(); lfo.type = 'triangle'; lfo.frequency.value = 5.2;
+        const lg = this.ctx.createGain(); lg.gain.value = 0.011;
+        lfo.connect(lg); lg.connect(g.gain);
+        lfo.start(t); lfo.stop(t + d + 0.06);
+      } catch (e2) {}
+      src.connect(hp); hp.connect(bp); bp.connect(g); g.connect(this.master);
+      src.start(t); src.stop(t + d + 0.08);
+    } catch (e) {}
+  },
+  radioSquelch() {
+    if (!this.ready || !this.enabled) return;
+    try {
+      this.burst(0.055, 0.045, 3200);
+      this.tone(220, 0.05, 'square', 0.026, 160);
+    } catch (e) {}
+  },
+  /* 无线电里的「有人说话」：带通噪声的音节串（听不清字，但听得出口型/节奏），时长按字数估：约 0.14s/字，夹 0.4–4.6s */
+  radioVoice(dur, seed) {
+    if (!this.ready || !this.enabled || !this.noiseBuf) return;
+    try {
+      const total = Math.max(0.4, Math.min(4.6, +dur || 1));
+      const t0 = this.ctx.currentTime + 0.02;
+      let t = t0, i = 0;
+      let x = ((seed || 7) + Math.floor(total * 1000)) >>> 0;
+      const rnd = () => { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; };
+      while (t < t0 + total - 0.09) {
+        const syl = 0.085 + rnd() * 0.085;
+        const gap = rnd() < 0.22 ? 0.07 + rnd() * 0.09 : 0.018;
+        const f1 = 320 + rnd() * 520;
+        const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf; src.loop = true;
+        const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f1; bp.Q.value = 1.5;
+        const bp2 = this.ctx.createBiquadFilter(); bp2.type = 'bandpass'; bp2.frequency.value = f1 * 2.3; bp2.Q.value = 2.3;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.07, t + 0.018);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + syl);
+        src.connect(bp); src.connect(bp2); bp.connect(g); bp2.connect(g); g.connect(this.master);
+        src.start(t, (i * 0.047) % 1.2); src.stop(t + syl + 0.03);
+        t += syl + gap; i++;
+      }
+      /* 话音下面垫一点电台底噪 */
+      this.radioStatic(Math.min(1.4, total + 0.1));
+    } catch (e) {}
+  },
   tone(freq, dur, type, vol, slide) {
     if (!this.ready || !this.enabled) return;
     try {
@@ -10811,17 +10884,32 @@ function narrativePlayLine(id) {
       textEl.classList.remove('in'); void textEl.offsetWidth; textEl.classList.add('in');
     }
     narrativeLogLine(id);
+    /* v0.31：开口 —— 开麦咔哒 + 无线电「有人说话」的含混话音（0.14s/字） */
+    try {
+      if (typeof Sound !== 'undefined') {
+        if (!Sound.ready && Sound.init) Sound.init();
+        if (Sound.radioSquelch) Sound.radioSquelch();
+        if (Sound.radioVoice) Sound.radioVoice((line.text || '').length * 0.14, (line.text || '').length + 11);
+      }
+    } catch (e) {}
   };
+  /* v0.31：电台音效 —— 开麦咔哒；有 silence 的句子先播「只有电流声」2 秒，再开口 */
+  try {
+    if (typeof Sound !== 'undefined') {
+      if (!Sound.ready && Sound.init) Sound.init();
+      if (Sound.radioSquelch) Sound.radioSquelch();
+    }
+  } catch (e) {}
   if (line.silence) {
     /* 「只有电流声」：先静音 2 秒（波形打平、无台词），再开口 */
     el.classList.add('silent');
     if (wave) wave.classList.add('off');
     if (textEl) { textEl.textContent = '……（只有电流声）'; textEl.classList.remove('in'); void textEl.offsetWidth; textEl.classList.add('in'); }
+    try { if (typeof Sound !== 'undefined' && Sound.radioStatic) Sound.radioStatic(+line.silence || 2); } catch (e) {}
     narrativePlayLine._t = setTimeout(reveal, Math.max(300, Math.round((+line.silence || 0) * 1000)));
   } else {
     reveal();
   }
-  try { if (typeof Sound !== 'undefined' && Sound.ui) Sound.ui(); } catch (e) {}
 }
 
 /* 电台记录面板（#radioLog）：已播过的台词，最新在上 */

@@ -1,10 +1,17 @@
-# 废土车手 v0.30
+# 废土车手 v0.31
 
 单文件、离线可玩的 2D 俯视角废土驾驶搜刮游戏（HTML5 Canvas）+ 15 秒内嵌开场 CG + 像素美术（153 张精灵，含废土大地图）+ 自制 / CC0 配乐。
 
-**当前版本：** https://s2512615-bit.github.io/wasteland-driver/v0.30/
+**当前版本：** https://s2512615-bit.github.io/wasteland-driver/v0.31/
 **最新版（根地址）：** https://s2512615-bit.github.io/wasteland-driver/
 **历史版本：** /v0.22/（蹲下改 C）· /v0.21/（扑倒反击 + 新手教程）· /v0.20/（调色 + 场景像素化）· /v0.19/（美术 / 配乐重做）· /v0.18/（世界会记住）· /v0.17/（坚守 20 秒）· /v0.16/（生存性）· /v0.15/（D-5 调优）· /v0.14/（三结局）· /v0.13/（15 秒开场 CG）· /v0.12/ · /v0.11/ · /v0.10/ · /v0.9/ · /v0.8/ · /v0.7/ · /v0.6/ · /v0.5.1/ · /v0.5/ · /v0.4/ · /v0.3/
+
+## v0.31
+
+- **电台终于有声音了**：WebAudio 合成三件套 —— `Sound.radioStatic(dur)`（电流声：带通噪声 + 5.2Hz 载波起伏）、`Sound.radioSquelch()`（开麦咔哒）、`Sound.radioVoice(dur)`（无线电里「有人说话」的含混话音，约 0.14s/字）；`gotList` 先 2 秒只有电流声再开麦+话音，`intro`/`metZhou` 直接开麦+话音；零外部音频文件
+- **修大厅 UI 错乱**：原 `.hall-main` 的 `flex-end` 对齐在内容超高（v0.30 加了电台横幅后更易触发）/窄窗/浏览器缩放时会向上溢出压住顶栏；桌面改为左右栏各自 `max-height:100%; overflow-y:auto` 内部滚动，≤860px 窄窗改为从顶部排 + 整页滚动（`justify-content:flex-start` + `.hall-zones{margin-top:auto}`）
+- 测试：新增 `v031.mjs` 11/11（8 个视口含 706×614≈882 窗 125% 缩放，均无顶栏重叠/越界/横向滚动；音效函数就位 + gotList 的 2 秒内无话音、2 秒后开麦+话音时长=字数×0.14 + intro 直接开麦）；回归 narrative 13/13、tutorial021 29/29、v029 7/7、v024 19/19、logic
+- 说明文档：**[v0.31 说明](https://raw.githubusercontent.com/s2512615-bit/wasteland-driver/main/v0.31/NOTES.md)**（含 UI 错乱的根因分析）
 
 ## v0.30
 
