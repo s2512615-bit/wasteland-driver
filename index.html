@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0908">
-<title>废土车手 v0.28</title>
+<title>废土车手 v0.29</title>
 <style>/* ============================================================
    废土车手：市区搜刮 — v0.3 UI
    Self-contained stylesheet. No external fonts / CDN.
@@ -1167,7 +1167,7 @@ body.hud-combat #objectiveCard{opacity:.5}
     <div class="brand">
       <div class="mark" id="brandMark"><i class="pxi pxi-ic_car"></i></div>
       <div>
-        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.28</span></h1>
+        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.29</span></h1>
         <p id="ticker">幸存者电台：军方清城倒计时已经启动，别在外面磨蹭……</p>
       </div>
     </div>
@@ -1447,7 +1447,7 @@ body.hud-combat #objectiveCard{opacity:.5}
 
       <div class="hud-right">
         <canvas id="minimap" width="264" height="264"></canvas>
-        <div class="tip" id="mapTip">▸ 黄菱形 = 目标 · 冷光菱形 = 城市节点 · 绿圈 = 撤离点 · 黄圈 = 惊动半径（内圈 = 隔墙/室内，声音被挡）</div>
+        <div class="tip" id="mapTip">▸ 黄菱形 = 目标 · 冷光菱形 = 城市节点 · 绿圈 = 撤离点 · 黄圈 = 惊动半径（内圈 = 隔 1 堵墙/室内；每多一道墙再衰减）</div>
       </div>
     </div>
     <!-- v0.28：潜行观测面板（F10 开关）—— 把噪音数值 / 两段听觉 / 感知计数摊开给玩家和评测者看 -->
@@ -1671,7 +1671,7 @@ body.hud-combat #objectiveCard{opacity:.5}
       <div class="k"><span class="kbd">空格</span></div><div class="v">手刹漂移：甩尾、快速掉头，但会掉速</div>
       <div class="k"><span class="kbd">Shift</span></div><div class="v">驾驶：氮气（需液氮改装）／步行：奔跑（极吵）</div>
       <div class="k"><span class="kbd">C</span></div><div class="v">步行蹲伏：几乎无声，适合潜行搜刮</div>
-      <div class="k"><span class="kbd">噪音</span></div><div class="v">HUD 噪音条旁显示当前「惊动半径 / 隔墙半径」：敌人头上有 <b style="color:#ffd27a">?</b>＝听见动静了（在半径内，朝你慢摸），<b style="color:#ff4b4b">!</b>＝已锁定你。建筑/墙体挡声音：隔墙时听觉半径降到 55%（室内 60%）—— 所以躲墙后能甩掉。小地图黄圈＝惊动半径，内圈＝隔墙后的半径。蹲下(C)几乎无声 · 奔跑(Shift)很吵 · 开枪/引擎/搜刮都会加噪音。</div>
+      <div class="k"><span class="kbd">噪音</span></div><div class="v">HUD 噪音条旁显示当前「惊动半径 / 隔墙半径」：敌人头上有 <b style="color:#ffd27a">?</b>＝听见动静了（在半径内，朝你慢摸），<b style="color:#ff4b4b">!</b>＝已锁定你。建筑/墙体挡声音，而且<b>每多一道墙再乘一次</b>：车外每道墙 ×0.55、室内每道墙 ×0.60，下限 0.12 倍（1 道墙 179m → 2 道墙 ≈98m → 3 道墙 ≈54m，噪音 60 时）—— 躲进楼里/隔两堵墙基本就听不到你了。小地图黄圈＝开阔半径，内圈＝隔 1 堵墙后的半径。蹲下(C)几乎无声 · 奔跑(Shift)很吵 · 开枪/引擎/搜刮都会加噪音。按 <b>F10</b> 可看实时数值。</div>
       <div class="k"><span class="kbd">F</span></div><div class="v">下车 / 上车 / 进入建筑 / 离开建筑 / 上下楼</div>
       <div class="k"><span class="kbd">鼠标左键</span></div><div class="v">车载武器或手枪开火（手机为右侧开火键，自动索敌）</div>
       <div class="k"><span class="kbd">E</span></div><div class="v">长按搜刮 / 目标交互；对锁着的门按 E 撬锁</div>
@@ -2379,7 +2379,8 @@ const toastQueue = [];
 function toast(msg, kind) {
   const wrap = $('toasts');
   if (!wrap) return;
-  while (wrap.children.length >= 4) wrap.removeChild(wrap.firstChild);
+  /* v0.29：顶部最多同时 2 条 toast（窄窗下不再叠成一面墙） */
+  while (wrap.children.length >= 2) wrap.removeChild(wrap.firstChild);
   const el = document.createElement('div');
   el.className = 'toast' + (kind ? ' ' + kind : '');
   el.textContent = msg;
@@ -7610,8 +7611,9 @@ function updateEnemies(dt, onFoot) {
       /* v0.26：两段式听觉反馈 —— 惊动半径内先「听见（?，朝声源慢摸）」，近距离/视线才「锁定（! 追击）」
          v0.27：建筑/大树等障碍物挡声音 —— 视线被挡时听觉半径 ×0.55 */
       if (!e.alerted) {
+        /* v0.27：障碍挡声音；v0.29：多道墙递减叠加 —— 每多一道墙再 ×0.55（下限 0.12） */
         let occl = 1;
-        if (run.obstacles && run.obstacles.length && !hasLOS(e, target, run.obstacles)) occl = 0.55;
+        if (run.obstacles && run.obstacles.length) occl = hearWallFactor(countWallsBetween(e, target, run.obstacles), false);
         const full = (e.type === 'runner' ? 430 * powerMul : aggroR) * occl;
         if (d < full * 0.58) {
           e.alerted = true;
@@ -7774,12 +7776,57 @@ function updateEnemies(dt, onFoot) {
   }
 }
 
+/* v0.29：精确线段-AABB 相交（Liang–Barsky）。原来的 segmentHitsRect 只取 5 个采样点，
+   对细墙会漏判；遮挡/数墙改用这个，保证「穿过几道墙」数得准。 */
+function segIntersectsRect(x1, y1, x2, y2, r) {
+  const minx = r.x, maxx = r.x + r.w, miny = r.y, maxy = r.y + r.h;
+  let t0 = 0, t1 = 1;
+  const dx = x2 - x1, dy = y2 - y1;
+  if (Math.abs(dx) < 1e-9) {
+    if (x1 < minx || x1 > maxx) return false;
+  } else {
+    let ta = (minx - x1) / dx, tb = (maxx - x1) / dx;
+    if (ta > tb) { const tmp = ta; ta = tb; tb = tmp; }
+    t0 = Math.max(t0, ta); t1 = Math.min(t1, tb);
+    if (t0 > t1) return false;
+  }
+  if (Math.abs(dy) < 1e-9) {
+    if (y1 < miny || y1 > maxy) return false;
+  } else {
+    let ta = (miny - y1) / dy, tb = (maxy - y1) / dy;
+    if (ta > tb) { const tmp = ta; ta = tb; tb = tmp; }
+    t0 = Math.max(t0, ta); t1 = Math.min(t1, tb);
+    if (t0 > t1) return false;
+  }
+  return true;
+}
+
 function hasLOS(a, b, rects) {
   for (const r of rects) {
     if (r.type === 'lot' || r.low) continue;
-    if (segmentHitsRect(a.x, a.y, b.x, b.y, r)) return false;
+    if (segIntersectsRect(a.x, a.y, b.x, b.y, r)) return false;
   }
   return true;
+}
+
+/* v0.29：多道墙递减叠加 —— 数一数两点之间穿过几道墙/建筑（与 hasLOS 同一套跳过规则与精确相交） */
+function countWallsBetween(a, b, rects) {
+  let n = 0;
+  if (!rects) return 0;
+  for (const r of rects) {
+    if (r.type === 'lot' || r.low) continue;
+    if (segIntersectsRect(a.x, a.y, b.x, b.y, r)) n++;
+  }
+  return n;
+}
+/* 每多穿一道墙，听觉半径再乘一次：车外/街面 0.55（室内墙 0.60、每多一道再乘）；下限 0.12 倍 */
+const HEAR_WALL_MUL = 0.55;
+const HEAR_WALL_MUL_IN = 0.60;
+const HEAR_WALL_MIN = 0.12;
+function hearWallFactor(wallCount, indoor) {
+  if (!wallCount || wallCount <= 0) return 1;
+  const m = indoor ? HEAR_WALL_MUL_IN : HEAR_WALL_MUL;
+  return Math.max(HEAR_WALL_MIN, Math.pow(m, wallCount));
 }
 
 function updateLoot(dt) {
@@ -8483,11 +8530,12 @@ function noiseHearRadius() {
   }
   return 250;
 }
-/* v0.27：隔墙/室内遮挡后的听觉半径（车外 ×0.55；室内 ×0.60）—— 与 updateEnemies / updateInteriorZombies 的系数一致 */
+/* v0.27：隔 1 堵墙/室内遮挡后的听觉半径（车外 ×0.55；室内 ×0.60）—— 与 updateEnemies / updateInteriorZombies 的系数一致
+   v0.29：每多一道墙再乘一次（0.55ⁿ / 0.60ⁿ，下限 0.12）—— HUD/F10 显示的是 1 道墙的值 */
 function noiseHearRadiusOccluded() {
   const r = noiseHearRadius();
-  if (typeof run !== 'undefined' && run && run.mode === 'interior') return r * 0.60;
-  return r * 0.55;
+  if (typeof run !== 'undefined' && run && run.mode === 'interior') return r * HEAR_WALL_MUL_IN;
+  return r * HEAR_WALL_MUL;
 }
 
 /* v0.28：潜行观测面板（F10）—— 把当前噪音数值、开阔/隔墙半径、? 与 ! 计数、最近惊动距离摊开 */
@@ -8516,11 +8564,11 @@ function updateStealthPanel() {
   el.innerHTML = `<div class="sp-h"><span>潜行观测</span><span class="sp-k">F10</span></div>
     <div class="sp-row"><span>噪音</span><b>${n} / 100（${lvl}）</b></div>
     <div class="sp-row"><span>开阔惊动半径</span><b>${hr} m</b></div>
-    <div class="sp-row"><span>隔墙半径（车外 ×0.55 / 室内 ×0.60）</span><b>${ho} m</b></div>
+    <div class="sp-row"><span>隔 1 堵墙半径（×0.55 / 室内 ×0.60）</span><b>${ho} m</b></div>
     <div class="sp-row"><span>听见动静 ?</span><b class="sp-warn">${sus}</b></div>
     <div class="sp-row"><span>已锁定你 !</span><b class="sp-bad">${alr}</b></div>
     <div class="sp-row"><span>最近惊动敌人</span><b>${isFinite(near) ? Math.round(near) + ' m' : '—'}</b></div>
-    <div class="sp-note">实际判定：视线被建筑/墙体挡住时按隔墙半径算（×0.55；室内墙 ×0.60），否则按开阔半径。这里显示的就是敌人 AI 当前用的数值。</div>`;
+    <div class="sp-note">实际判定：按「穿过的墙数」逐道折算 —— 车外每道墙 ×0.55、室内每道墙 ×0.60，每多一道再乘一次，下限 0.12 倍（2 道墙 ≈ ×0.30 / 室内 ×0.36）。开阔按开阔半径。这里显示的就是敌人 AI 当前用的数值。</div>`;
 }
 
 function emergencyExtract() {
@@ -11196,8 +11244,9 @@ function firePistol() {
   if (run.mode === 'interior' && run.interior) {
     const alertR = 210 + w.noise * 7;
     for (const z of run.interior.zombies) {
-      /* v0.27：枪声也被墙衰减 —— 隔墙的丧尸只听到 55% 距离 */
-      const occl = (it.walls && it.walls.length && !hasLOS(z, p, it.walls)) ? 0.55 : 1;
+      /* v0.27：枪声也被墙衰减 —— 隔墙的丧尸只听到 55% 距离；v0.29：每多一道墙再 ×0.55 */
+      const gunWalls = run.interior.walls || [];
+      const occl = gunWalls.length ? hearWallFactor(countWallsBetween(z, p, gunWalls), false) : 1;
       if (dist(z.x, z.y, p.x, p.y) < alertR * occl) z.alerted = true;
     }
   }
@@ -11676,9 +11725,9 @@ function updateInteriorZombies(dt) {
       /* v0.18 W4：power 通电 → 室内丧尸发现距离 ×interiorDetectMult（演练场回基线） */
       const detectMul = (typeof World !== 'undefined' && World.has('power')) ? (+World.effect('power', 'interiorDetectMult') || 1) : 1;
       /* v0.26：两段式听觉 —— 听见（?，慢摸）→ 太近/看见才锁定（!，追击）
-         v0.27：室内墙体挡声音 —— 视线被墙挡住时听觉半径 ×0.60 */
+         v0.27：室内墙体挡声音（×0.60）；v0.29：多道墙递减叠加（每多一道墙再 ×0.60，下限 0.12） */
       let occl = 1;
-      if (it.walls && it.walls.length && !hasLOS(z, p, it.walls)) occl = 0.60;
+      if (it.walls && it.walls.length) occl = hearWallFactor(countWallsBetween(z, p, it.walls), true);
       const full = Math.max((110 + p.noise * 2.4) * detectMul, p.noise > 45 ? 330 * detectMul : 0) * occl;
       if (d < full * 0.58) {
         z.alerted = true;
