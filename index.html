@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0908">
-<title>废土车手 v0.27</title>
+<title>废土车手 v0.28</title>
 <style>/* ============================================================
    废土车手：市区搜刮 — v0.3 UI
    Self-contained stylesheet. No external fonts / CDN.
@@ -1088,6 +1088,17 @@ body.hud-combat #mapTip{opacity:0}
 body.hud-combat #objectiveCard{opacity:.5}
 #hudNoiseText{font-size:10px;letter-spacing:0;white-space:nowrap}
 
+/* ---------- v0.28：潜行观测面板（F10）---------- */
+.stealth-panel{position:fixed;right:14px;top:268px;z-index:70;width:262px;padding:8px 10px;border:1px solid rgba(242,177,52,.5);border-radius:10px;background:rgba(10,8,6,.88);color:#e6d8c2;font-size:11.5px;line-height:1.5;box-shadow:0 6px 22px rgba(0,0,0,.55)}
+.stealth-panel.hidden{display:none}
+.stealth-panel .sp-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-weight:800;color:#ffe3a3;letter-spacing:.06em}
+.stealth-panel .sp-k{font:800 9px var(--mono);background:#f2b134;color:#1b1208;border-radius:4px;padding:1px 5px}
+.stealth-panel .sp-row{display:flex;justify-content:space-between;gap:8px;padding:1px 0;border-bottom:1px dashed rgba(255,255,255,.06)}
+.stealth-panel .sp-row b{color:#ffe3a3;white-space:nowrap}
+.stealth-panel .sp-row b.sp-warn{color:#ffd27a}
+.stealth-panel .sp-row b.sp-bad{color:#ff4b4b}
+.stealth-panel .sp-note{margin-top:5px;font-size:10px;color:#a89d90;line-height:1.45}
+
 /* ---------- v0.19 pixel icons (generated) ---------- */
 .pxi{display:inline-block;width:1.12em;height:1.12em;vertical-align:-0.16em;background-repeat:no-repeat;background-size:contain;image-rendering:pixelated;flex:none}
 .pxi-ic_admin{background-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAABmElEQVR4nGNgoDJgJKRAS4znPzL/2qsvBPXgNez/72coGN0CdMCCLoCh4cc9Bob728DMWydOg2lWdq56VX6mBmwuZkQ37OrdHQw4wf1tDNouk8DMq3vywLS2yyQUQzFciBcoejFc3YMpzMrOVf/757dGog28tRysFgzUIuvhQQBy3e2P/8BeJ9rLs7MTUPj2NooMahamDLN7VoH5E3a8ANMwbzMSMgymAQYKPCQYDlz7wLB0XhrYUHsbRbB4YM1xsKFMcMOggYwNrG+xZDCQ48AfLgyQsAQbSAg0zjqPIQZLQugAbCDIqbDkAAtwZHDh0Q8wxgYOHrmPwofHMthQZQ9wogYnDUUvePggA1D41acZwg2asOMFGMNiGyXZgAyF55T728Cxie51dMNuIyUbUFrETDZYIgc5vGCGpZaEYc0pTFgDBqoQFq4gl8IwzGUgAEuLrOxc9TB9GEURzMswr4AKAeR8C5ODFQ63oepgWQ9r2QazEaQJlJCRASzcQAbA1MEMw2kgNhfDALqL0AFRpS9yGOEzDCQHAFeM34CldqWJAAAAAElFTkSuQmCC)}
@@ -1156,7 +1167,7 @@ body.hud-combat #objectiveCard{opacity:.5}
     <div class="brand">
       <div class="mark" id="brandMark"><i class="pxi pxi-ic_car"></i></div>
       <div>
-        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.27</span></h1>
+        <h1>废土车手 <em>·</em> 市区搜刮 <span class="ver">v0.28</span></h1>
         <p id="ticker">幸存者电台：军方清城倒计时已经启动，别在外面磨蹭……</p>
       </div>
     </div>
@@ -1439,6 +1450,8 @@ body.hud-combat #objectiveCard{opacity:.5}
         <div class="tip" id="mapTip">▸ 黄菱形 = 目标 · 冷光菱形 = 城市节点 · 绿圈 = 撤离点 · 黄圈 = 惊动半径（内圈 = 隔墙/室内，声音被挡）</div>
       </div>
     </div>
+    <!-- v0.28：潜行观测面板（F10 开关）—— 把噪音数值 / 两段听觉 / 感知计数摊开给玩家和评测者看 -->
+    <div class="stealth-panel hidden" id="stealthPanel"></div>
 
     <div class="prompt hidden" id="centerPrompt">
       <div class="pt" id="promptTitle">按住 E 搜刮</div>
@@ -1665,6 +1678,7 @@ body.hud-combat #objectiveCard{opacity:.5}
       <div class="k"><span class="kbd">R</span></div><div class="v">步行：换弹 / 驾驶：用油桶</div>
       <div class="k"><span class="kbd">Tab</span></div><div class="v">快速改装：修装甲 / 升机枪 / 加装甲，买完立即回到驾驶（仅车内）；打开后按 <b>1 / 2 / 3</b> 直接买</div>
       <div class="k"><span class="kbd">Q</span></div><div class="v">在撤离圈内紧急撤离：丢弃 35% 货舱（会先弹确认框列出要丢几件、值多少积分）</div>
+      <div class="k"><span class="kbd">F10</span></div><div class="v">潜行观测面板（观测/调试用）：实时显示噪音数值、开阔与隔墙惊动半径、附近「听见 ? / 锁定 !」的敌人数与最近距离 —— 用来验证躲墙后有没有真的甩掉</div>
       <div class="k"><span class="kbd">R</span></div><div class="v">消耗货舱里的汽油桶紧急补油</div>
       <div class="k"><span class="kbd">Esc</span></div><div class="v">暂停 / 紧急脱离</div>
     </div>
@@ -6894,7 +6908,7 @@ function startRun(zoneId, opts) {
 
   document.body.classList.remove('foot', 'interior', 'slowmo', 'blind', 'hud-combat');
   Sound.setBlind(false);
-  ['footHud', 'btnContext', 'interiorTag', 'tutorialHud', 'packCompare', 'audioDebug', 'pounceHud', 'bleedHud', 'tutBanner'].forEach(id => { const el = $(id); if (el) el.classList.add('hidden'); });
+  ['footHud', 'btnContext', 'interiorTag', 'tutorialHud', 'packCompare', 'audioDebug', 'pounceHud', 'bleedHud', 'tutBanner', 'stealthPanel'].forEach(id => { const el = $(id); if (el) el.classList.add('hidden'); });
   const mm = $('minimap'); if (mm) mm.style.display = '';
 
   $('hudZone').textContent = zone.name;
@@ -8056,6 +8070,7 @@ function updateHUD(dt) {
     }
   }
   document.body.classList.toggle('hud-combat', danger);
+  updateStealthPanel();
 
   const hasFuelCan = state.cargo.includes('fuel');
   $('btnUseFuel').classList.toggle('hidden', !hasFuelCan || state.fuel >= st.maxFuel);
@@ -8187,7 +8202,7 @@ function endRun(success, opts) {
   /* v0.19 A1：结算短句（撤离成功 / 失败） */
   if (!abandoned && !run.training && Sound.stinger) Sound.stinger(success ? 'evac' : 'fail');
   document.body.classList.remove('foot', 'interior', 'slowmo', 'blind', 'hud-combat');
-  ['footHud', 'btnContext', 'interiorTag', 'tutorialHud', 'packCompare', 'audioDebug', 'pounceHud', 'bleedHud', 'tutBanner'].forEach(id => { const el = $(id); if (el) el.classList.add('hidden'); });
+  ['footHud', 'btnContext', 'interiorTag', 'tutorialHud', 'packCompare', 'audioDebug', 'pounceHud', 'bleedHud', 'tutBanner', 'stealthPanel'].forEach(id => { const el = $(id); if (el) el.classList.add('hidden'); });
   $('pauseModal').classList.add('hidden');
   $('upgradeModal').classList.add('hidden');
   $('extractBanner').classList.add('hidden');
@@ -8475,6 +8490,39 @@ function noiseHearRadiusOccluded() {
   return r * 0.55;
 }
 
+/* v0.28：潜行观测面板（F10）—— 把当前噪音数值、开阔/隔墙半径、? 与 ! 计数、最近惊动距离摊开 */
+function updateStealthPanel() {
+  const el = $('stealthPanel');
+  if (!el || el.classList.contains('hidden') || !run || run.finished) return;
+  const onFootNow = run.mode === 'foot' && run.player;
+  const inInterior = run.mode === 'interior' && run.interior;
+  const lx = onFootNow ? run.player.x : run.car.x;
+  const ly = onFootNow ? run.player.y : run.car.y;
+  const list = inInterior ? run.interior.zombies : run.enemies;
+  const n = Math.round(run.noise);
+  const hr = Math.round(noiseHearRadius());
+  const ho = Math.round(noiseHearRadiusOccluded());
+  let sus = 0, alr = 0, near = Infinity;
+  for (const e of list) {
+    if (e.type === 'turret') continue;
+    if (e.alerted) alr++;
+    else if (e.suspect) sus++;
+    if (e.alerted || e.suspect) {
+      const d = Math.hypot(e.x - lx, e.y - ly);
+      if (d < near) near = d;
+    }
+  }
+  const lvl = n < 45 ? '低' : n < 75 ? '警戒' : '尸潮！';
+  el.innerHTML = `<div class="sp-h"><span>潜行观测</span><span class="sp-k">F10</span></div>
+    <div class="sp-row"><span>噪音</span><b>${n} / 100（${lvl}）</b></div>
+    <div class="sp-row"><span>开阔惊动半径</span><b>${hr} m</b></div>
+    <div class="sp-row"><span>隔墙半径（车外 ×0.55 / 室内 ×0.60）</span><b>${ho} m</b></div>
+    <div class="sp-row"><span>听见动静 ?</span><b class="sp-warn">${sus}</b></div>
+    <div class="sp-row"><span>已锁定你 !</span><b class="sp-bad">${alr}</b></div>
+    <div class="sp-row"><span>最近惊动敌人</span><b>${isFinite(near) ? Math.round(near) + ' m' : '—'}</b></div>
+    <div class="sp-note">实际判定：视线被建筑/墙体挡住时按隔墙半径算（×0.55；室内墙 ×0.60），否则按开阔半径。这里显示的就是敌人 AI 当前用的数值。</div>`;
+}
+
 function emergencyExtract() {
   if (!run || !run.active) return;
   if (!run.inExtract) { toast('必须在撤离圈内才能紧急撤离', 'warn'); return; }
@@ -8520,7 +8568,15 @@ function doEmergencyExtract() {
 
 /* ---------------- input ---------------- */
 window.addEventListener('keydown', (e) => {
-  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab', 'F8', 'F9'].includes(e.code)) e.preventDefault();
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab', 'F8', 'F9', 'F10'].includes(e.code)) e.preventDefault();
+  if (e.code === 'F10') {
+    const el = $('stealthPanel');
+    if (el) {
+      el.classList.toggle('hidden');
+      toast(el.classList.contains('hidden') ? '潜行观测关闭' : '潜行观测开启：F10 关闭，显示噪音数值与敌人感知状态', 'warn');
+    }
+    return;
+  }
   if (e.code === 'F8') {
     const el = $('audioDebug');
     if (el) el.classList.toggle('hidden');
